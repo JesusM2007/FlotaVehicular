@@ -1,3 +1,7 @@
 <Solution>
+  <Project Path="../P.Application/P.Application.csproj" Id="a884b11f-fc96-4a71-8cd0-fdadb800a797" />
+  <Project Path="../P.Domain/P.Domain.csproj" Id="53a2cbdf-887e-479f-814c-61025f393ef5" />
+  <Project Path="../P.Infraestructure/P.Infraestructure.csproj" Id="7951d5e2-7afb-4f10-875e-5e850524691d" />
+  <Project Path="../P.Shared/P.Shared.csproj" Id="3caea7f3-e31b-4e05-a0f4-500d00f1ac81" />
   <Project Path="ProyectoMaquinaIndustrial.csproj" />
 </Solution>
