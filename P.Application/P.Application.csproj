@@ -11,4 +11,10 @@
     <Folder Include="Interface\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\P.Domain\P.Domain.csproj" />
+    <ProjectReference Include="..\P.Infraestructure\P.Infraestructure.csproj" />
+    <ProjectReference Include="..\P.Shared\P.Shared.csproj" />
+  </ItemGroup>
+
 </Project>
