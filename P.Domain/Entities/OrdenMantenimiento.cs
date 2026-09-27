@@ -21,7 +21,7 @@ public record class OrdenMantenimiento
     public virtual EstadoOrden EstadoOrden { get; set; } = null!;
     public virtual Usuario UsuarioSolicitante { get; set; } = null!;
     public virtual ICollection<OrdenTecnico> OrdenTecnicos { get; set; } = new List<OrdenTecnico>();
-    public virtual ICollection<DetalleRepuestoOrden> DetallesRepuestoOrden { get; set; } = new List<DetalleRepuestoOrden>();
+    public virtual RepuestosUtilizados RepuestosUtilizados { get; set; } = null!;
     public virtual ICollection<RepuestoPendienteOrden> RepuestosPendientesOrden { get; set; } = new List<RepuestoPendienteOrden>();
     public virtual ICollection<HistorialEstadoOrden> HistorialesEstadoOrden { get; set; } = new List<HistorialEstadoOrden>();
 }

@@ -17,6 +17,7 @@ public record class Activo
     public string Ubicacion { get; set; } = null!;
     public string Criticidad { get; set; } = null!;
     public decimal HorasUsoUltimoPreventivo { get; set; }
+    public decimal IntervaloMantenimientoHoras { get; set; }
 
     public virtual CategoriaActivo CategoriaActivo { get; set; } = null!;
     public virtual EstadoActivo EstadoActivo { get; set; } = null!;
