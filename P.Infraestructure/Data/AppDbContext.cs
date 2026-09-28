@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
+using P.Infraestructure.Data.Seed;
 
 namespace P.Infraestructure.Data;
 
@@ -420,5 +421,8 @@ public class AppDbContext : DbContext
                 .HasForeignKey(d => d.IdUsuario)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        // Seed maestro de catálogos estáticos (HasData). Datos dinámicos: UseSeeding (MasterSeeder).
+        modelBuilder.SeedCatalogs();
     }
 }

@@ -1,6 +1,7 @@
 using P.Application.Implementation;
 using P.Application.Interfaces;
 using P.Infraestructure.Data;
+using P.Infraestructure.Data.Seed;
 using P.Infraestructure.Implementation;
 using P.Infraestructure.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -60,6 +61,23 @@ builder.Services.AddTransient<IHistorialEstadoOrdenService, HistorialEstadoOrden
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
+        // Datos dinámicos en tiempo de seed (nunca HasData): MasterSeeder + demo solo en Development
+        .UseSeeding((context, _) =>
+        {
+            MasterSeeder.Seed(context);
+            if (builder.Environment.IsDevelopment())
+            {
+                DevelopmentSeeder.Seed(context);
+            }
+        })
+        .UseAsyncSeeding(async (context, _, cancellationToken) =>
+        {
+            await MasterSeeder.SeedAsync(context, cancellationToken);
+            if (builder.Environment.IsDevelopment())
+            {
+                await DevelopmentSeeder.SeedAsync(context, cancellationToken);
+            }
+        })
 );
 
 var app = builder.Build();
