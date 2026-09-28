@@ -33,7 +33,7 @@ public abstract class Repository<TEntity, TKey> : IRepository<TEntity, TKey>
             .SingleOrDefaultAsync(CreateKeyPredicate(id), cancellationToken);
     }
 
-    public async Task<TEntity> AddAsync(TEntity entity, CancellationToken cancellationToken = default)
+    public virtual async Task<TEntity> AddAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();

@@ -6,7 +6,15 @@ namespace P.Application.Implementation;
 
 public class HistorialEstadoOrdenService : Service<HistorialEstadoOrden, int>, IHistorialEstadoOrdenService
 {
+    private readonly IHistorialEstadoOrdenRepository _repository;
+
     public HistorialEstadoOrdenService(IHistorialEstadoOrdenRepository repository) : base(repository)
     {
+        _repository = repository;
+    }
+
+    public override async Task<IReadOnlyList<HistorialEstadoOrden>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        return await _repository.GetAllAsync(cancellationToken);
     }
 }
