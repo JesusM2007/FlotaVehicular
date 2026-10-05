@@ -1,25 +1,100 @@
+using MapsterMapper;
 using P.Application.Interfaces;
+using P.Domain.DTO;
 using P.Domain.Entities;
 using P.Infraestructure.Interfaces;
 
 namespace P.Application.Implementation;
 
-public class ActivoService : Service<Activo, int>, IActivoService
+public class ActivoService : IActivoService
 {
     private readonly IActivoRepository _repository;
+    private readonly IMapper _mapper;
 
-    public ActivoService(IActivoRepository repository) : base(repository)
+    public ActivoService(IActivoRepository repository, IMapper mapper)
     {
         _repository = repository;
+        _mapper = mapper;
     }
 
-    public override async Task<IReadOnlyList<Activo>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ActivoDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _repository.GetAllAsync(cancellationToken);
+        var response = await _repository.GetAllAsync(cancellationToken);
+        var dto = _mapper.Map<List<ActivoDto>>(response);
+        return dto;
     }
 
-    public override async Task<Activo?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<ActivoDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await _repository.GetByIdAsync(id, cancellationToken);
+        var response = await _repository.GetByIdAsync(id, cancellationToken);
+        if (response is null)
+            return null;
+
+        var dto = _mapper.Map<ActivoDto>(response);
+        return dto;
     }
+
+    public async Task<IReadOnlyList<ActivoDto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await _repository.GetAllOrderDescAsync(cancellationToken);
+        var dto = _mapper.Map<List<ActivoDto>>(response);
+        return dto;
+    }
+
+    public async Task<IReadOnlyList<ActivoDto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
+        var dto = _mapper.Map<List<ActivoDto>>(response);
+        return dto;
+    }
+
+    public Task<int> CountAsync(CancellationToken cancellationToken = default)
+        => _repository.CountAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ActivoDto>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    {
+        var response = await _repository.FindByNameAsync(name, cancellationToken);
+        var dto = _mapper.Map<List<ActivoDto>>(response);
+        return dto;
+    }
+
+    public Task<bool> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default)
+        => _repository.ExistsByDescriptionAsync(description, cancellationToken);
+
+    public async Task<IReadOnlyList<ActivoDto>> GetByCategoriaActivoAsync(int idCategoriaActivo, CancellationToken cancellationToken = default)
+    {
+        var response = await _repository.GetByCategoriaActivoAsync(idCategoriaActivo, cancellationToken);
+        var dto = _mapper.Map<List<ActivoDto>>(response);
+        return dto;
+    }
+
+    public async Task<IReadOnlyList<ActivoDto>> GetByEstadoActivoAsync(int idEstadoActivo, CancellationToken cancellationToken = default)
+    {
+        var response = await _repository.GetByEstadoActivoAsync(idEstadoActivo, cancellationToken);
+        var dto = _mapper.Map<List<ActivoDto>>(response);
+        return dto;
+    }
+
+    public async Task<IReadOnlyList<ActivoDto>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
+    {
+        var response = await _repository.GetPriceAsync(price, cancellationToken);
+        var dto = _mapper.Map<List<ActivoDto>>(response);
+        return dto;
+    }
+
+    public async Task<IReadOnlyList<ActivoDto>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await _repository.GetTop10PriceAsync(cancellationToken);
+        var dto = _mapper.Map<List<ActivoDto>>(response);
+        return dto;
+    }
+
+    public Task<Activo> AddAsync(Activo entity, CancellationToken cancellationToken = default)
+        => _repository.AddAsync(entity, cancellationToken);
+
+    public Task<bool> UpdateAsync(Activo entity, CancellationToken cancellationToken = default)
+        => _repository.UpdateAsync(entity, cancellationToken);
+
+    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+        => _repository.DeleteAsync(id, cancellationToken);
 }
