@@ -18,18 +18,20 @@ public abstract class Repository<TEntity, TKey> : IRepository<TEntity, TKey>
         _entities = context.Set<TEntity>();
     }
 
+    protected virtual IQueryable<TEntity> ReadQuery => _entities.AsNoTracking();
+
     protected abstract TKey GetKey(TEntity entity);
 
     protected abstract Expression<Func<TEntity, bool>> CreateKeyPredicate(TKey id);
 
     public async Task<IReadOnlyList<TEntity>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _entities.AsNoTracking().ToListAsync(cancellationToken);
+        return await ReadQuery.ToListAsync(cancellationToken);
     }
 
     public async Task<TEntity?> GetByIdAsync(TKey id, CancellationToken cancellationToken = default)
     {
-        return await _entities.AsNoTracking()
+        return await ReadQuery
             .SingleOrDefaultAsync(CreateKeyPredicate(id), cancellationToken);
     }
 

@@ -17,4 +17,8 @@ public interface IUsuarioRepository : IRepository<Usuario, int>
     Task<Usuario?> GetByIdWithRolAsync(int id, CancellationToken cancellationToken = default);
 
     Task<int> CountAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Usuario>> FindByNameAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Usuario>> GetByRolAsync(int idRol, CancellationToken cancellationToken = default);
 }

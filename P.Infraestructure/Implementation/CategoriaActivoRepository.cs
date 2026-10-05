@@ -29,4 +29,57 @@ public class CategoriaActivoRepository : Repository<CategoriaActivo, int>, ICate
 
     protected override Expression<Func<CategoriaActivo, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdCategoriaActivo == id;
+
+    public async Task<IReadOnlyList<CategoriaActivo>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .OrderByDescending(entity => entity.Nombre)
+            .ThenBy(entity => entity.IdCategoriaActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<CategoriaActivo>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan((long)(pageNumber - 1) * pageSize, int.MaxValue);
+
+        var response = await ReadQuery
+            .OrderBy(entity => entity.IdCategoriaActivo)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .CountAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<CategoriaActivo>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        name = name.Trim();
+
+        var response = await ReadQuery
+            .Where(entity => entity.Nombre.Contains(name))
+            .OrderBy(entity => entity.IdCategoriaActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<bool> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        description = description.Trim();
+
+        var response = await ReadQuery
+            .AnyAsync(entity => entity.Descripcion.Contains(description), cancellationToken);
+        return response;
+    }
 }

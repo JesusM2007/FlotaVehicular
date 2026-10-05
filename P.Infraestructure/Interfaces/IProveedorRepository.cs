@@ -5,4 +5,12 @@ namespace P.Infraestructure.Interfaces;
 public interface IProveedorRepository : IRepository<Proveedor, int>
 {
     new Task<Proveedor> AddAsync(Proveedor entity, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Proveedor>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Proveedor>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+
+    Task<int> CountAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Proveedor>> FindByNameAsync(string name, CancellationToken cancellationToken = default);
 }

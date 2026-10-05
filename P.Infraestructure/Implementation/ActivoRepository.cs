@@ -29,4 +29,96 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
 
     protected override Expression<Func<Activo, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdActivo == id;
+
+    public async Task<IReadOnlyList<Activo>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .OrderByDescending(entity => entity.Nombre)
+            .ThenBy(entity => entity.IdActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<Activo>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan((long)(pageNumber - 1) * pageSize, int.MaxValue);
+
+        var response = await ReadQuery
+            .OrderBy(entity => entity.IdActivo)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .CountAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<Activo>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        name = name.Trim();
+
+        var response = await ReadQuery
+            .Where(entity => entity.Nombre.Contains(name))
+            .OrderBy(entity => entity.IdActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<bool> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        description = description.Trim();
+
+        var response = await ReadQuery
+            .AnyAsync(entity => entity.Descripcion.Contains(description), cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<Activo>> GetByCategoriaActivoAsync(int idCategoriaActivo, CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .Where(entity => entity.IdCategoriaActivo == idCategoriaActivo)
+            .OrderBy(entity => entity.IdActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<Activo>> GetByEstadoActivoAsync(int idEstadoActivo, CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .Where(entity => entity.IdEstadoActivo == idEstadoActivo)
+            .OrderBy(entity => entity.IdActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<Activo>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(price);
+
+        var response = await ReadQuery
+            .Where(entity => entity.CostoReferencia >= price)
+            .OrderBy(entity => entity.IdActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<Activo>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .OrderByDescending(entity => entity.CostoReferencia)
+            .ThenBy(entity => entity.IdActivo)
+            .Take(10)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
 }

@@ -29,4 +29,57 @@ public class RepuestoRepository : Repository<Repuesto, int>, IRepuestoRepository
 
     protected override Expression<Func<Repuesto, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdRepuesto == id;
+
+    public async Task<IReadOnlyList<Repuesto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .OrderByDescending(entity => entity.Nombre)
+            .ThenBy(entity => entity.IdRepuesto)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<Repuesto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan((long)(pageNumber - 1) * pageSize, int.MaxValue);
+
+        var response = await ReadQuery
+            .OrderBy(entity => entity.IdRepuesto)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .CountAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<Repuesto>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        name = name.Trim();
+
+        var response = await ReadQuery
+            .Where(entity => entity.Nombre.Contains(name))
+            .OrderBy(entity => entity.IdRepuesto)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<bool> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        description = description.Trim();
+
+        var response = await ReadQuery
+            .AnyAsync(entity => entity.Descripcion.Contains(description), cancellationToken);
+        return response;
+    }
 }

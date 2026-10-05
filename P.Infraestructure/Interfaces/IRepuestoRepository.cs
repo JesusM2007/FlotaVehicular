@@ -5,4 +5,14 @@ namespace P.Infraestructure.Interfaces;
 public interface IRepuestoRepository : IRepository<Repuesto, int>
 {
     new Task<Repuesto> AddAsync(Repuesto entity, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Repuesto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Repuesto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+
+    Task<int> CountAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Repuesto>> FindByNameAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<bool> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
 }

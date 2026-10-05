@@ -29,4 +29,53 @@ public class LecturaUsoActivoRepository : Repository<LecturaUsoActivo, int>, ILe
 
     protected override Expression<Func<LecturaUsoActivo, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdLecturaUsoActivo == id;
+
+    public async Task<IReadOnlyList<LecturaUsoActivo>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .OrderByDescending(entity => entity.FechaLectura)
+            .ThenBy(entity => entity.IdLecturaUsoActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<LecturaUsoActivo>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan((long)(pageNumber - 1) * pageSize, int.MaxValue);
+
+        var response = await ReadQuery
+            .OrderBy(entity => entity.IdLecturaUsoActivo)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .CountAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<LecturaUsoActivo>> GetByActivoAsync(int idActivo, CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .Where(entity => entity.IdActivo == idActivo)
+            .OrderBy(entity => entity.IdLecturaUsoActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<LecturaUsoActivo>> GetByUsuarioRegistroAsync(int idUsuarioRegistro, CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .Where(entity => entity.IdUsuarioRegistro == idUsuarioRegistro)
+            .OrderBy(entity => entity.IdLecturaUsoActivo)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
 }

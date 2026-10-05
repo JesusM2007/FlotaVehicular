@@ -29,4 +29,65 @@ public class RepuestosUtilizadosRepository : Repository<RepuestosUtilizados, int
 
     protected override Expression<Func<RepuestosUtilizados, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdRepuestosUtilizados == id;
+
+    public async Task<IReadOnlyList<RepuestosUtilizados>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .OrderByDescending(entity => entity.FechaRegistro)
+            .ThenBy(entity => entity.IdRepuestosUtilizados)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<RepuestosUtilizados>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan((long)(pageNumber - 1) * pageSize, int.MaxValue);
+
+        var response = await ReadQuery
+            .OrderBy(entity => entity.IdRepuestosUtilizados)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .CountAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<RepuestosUtilizados>> GetByOrdenMantenimientoAsync(int idOrdenMantenimiento, CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .Where(entity => entity.IdOrdenMantenimiento == idOrdenMantenimiento)
+            .OrderBy(entity => entity.IdRepuestosUtilizados)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<RepuestosUtilizados>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(price);
+
+        var response = await ReadQuery
+            .Where(entity => entity.CostoTotal >= price)
+            .OrderBy(entity => entity.IdRepuestosUtilizados)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
+
+    public async Task<IReadOnlyList<RepuestosUtilizados>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .OrderByDescending(entity => entity.CostoTotal)
+            .ThenBy(entity => entity.IdRepuestosUtilizados)
+            .Take(10)
+            .ToListAsync(cancellationToken);
+        return response;
+    }
 }
