@@ -9,7 +9,6 @@ using P.Infraestructure.Data.Seed;
 using P.Infraestructure.Implementation;
 using P.Infraestructure.Interfaces;
 using Scalar.AspNetCore;
-using MapsterMapper;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -88,13 +87,16 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Mapster: Pattern Mapper 
 // https://code-maze.com/mapster-aspnetcore-introduction/
 // 1. Trigger custom configurations 
-MapsterConfig.RegisterMaps();
+MapsterConfig.Configure();
 // 2. Grab global settings or create a new config instance
 var config = TypeAdapterConfig.GlobalSettings;
 // 3. Register Mapster into the Service Collection. It can use it with D.I.
 builder.Services.AddSingleton(config);
 builder.Services.AddScoped<IMapper, ServiceMapper>();
 builder.Services.AddMapster();
+builder.Services.AddScoped<IRolRepository, RolRepository>();
+builder.Services.AddScoped<IRolService, RolService>();
+
 
 
 var app = builder.Build();

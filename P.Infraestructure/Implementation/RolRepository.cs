@@ -25,6 +25,20 @@ public class RolRepository : Repository<Rol, int>, IRolRepository
         return entity;
     }
 
+    public async Task<IReadOnlyList<Rol>> FindByNameAsync(string nombre, CancellationToken cancellationToken = default)
+    {
+        return await _context.Rol
+            .AsNoTracking()
+            .Where(r => r.Nombre.Contains(nombre))
+            .OrderBy(r => r.Nombre)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Rol.CountAsync(cancellationToken);
+    }
+
     protected override int GetKey(Rol entity) => entity.IdRol;
 
     protected override Expression<Func<Rol, bool>> CreateKeyPredicate(int id)
