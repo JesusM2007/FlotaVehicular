@@ -16,7 +16,7 @@ public class RepuestoController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<RepuestoDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<RepuestoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
         if (!response.Any())
@@ -26,7 +26,7 @@ public class RepuestoController : ControllerBase
     }
 
     [HttpGet("{idRepuesto:int}")]
-    public async Task<ActionResult<RepuestoDto>> GetByIdAsync(int idRepuesto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<RepuestoDetailDto>> GetByIdAsync(int idRepuesto, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idRepuesto, cancellationToken);
         if (response is null)
@@ -36,7 +36,7 @@ public class RepuestoController : ControllerBase
     }
 
     [HttpGet("SortDesc")]
-    public async Task<ActionResult<IReadOnlyList<RepuestoDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<RepuestoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
         if (!response.Any())
@@ -46,7 +46,7 @@ public class RepuestoController : ControllerBase
     }
 
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
-    public async Task<ActionResult<IReadOnlyList<RepuestoDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<RepuestoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         if (pageNumber < 1 || pageSize < 1 || pageSize > 100 || (long)(pageNumber - 1) * pageSize > int.MaxValue)
             return BadRequest("La paginación no es válida: revisa el número de página y usa un tamaño de 1 a 100.");
@@ -66,7 +66,7 @@ public class RepuestoController : ControllerBase
     }
 
     [HttpGet("{name}/Name")]
-    public async Task<ActionResult<IReadOnlyList<RepuestoDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<RepuestoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(name))
             return BadRequest("Debe indicar el texto a buscar.");

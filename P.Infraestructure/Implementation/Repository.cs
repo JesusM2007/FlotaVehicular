@@ -29,7 +29,7 @@ public abstract class Repository<TEntity, TKey> : IRepository<TEntity, TKey>
         return await ReadQuery.ToListAsync(cancellationToken);
     }
 
-    public async Task<TEntity?> GetByIdAsync(TKey id, CancellationToken cancellationToken = default)
+    public virtual async Task<TEntity?> GetByIdAsync(TKey id, CancellationToken cancellationToken = default)
     {
         return await ReadQuery
             .SingleOrDefaultAsync(CreateKeyPredicate(id), cancellationToken);

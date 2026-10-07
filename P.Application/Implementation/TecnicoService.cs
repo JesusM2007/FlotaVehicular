@@ -17,58 +17,58 @@ public class TecnicoService : ITecnicoService
         _mapper = mapper;
     }
 
-    public async Task<IReadOnlyList<TecnicoDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TecnicoListDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
-        var dto = _mapper.Map<List<TecnicoDto>>(response);
+        var dto = _mapper.Map<List<TecnicoListDto>>(response);
         return dto;
     }
 
-    public async Task<TecnicoDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<TecnicoDetailDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);
         if (response is null)
             return null;
 
-        var dto = _mapper.Map<TecnicoDto>(response);
+        var dto = _mapper.Map<TecnicoDetailDto>(response);
         return dto;
     }
 
-    public async Task<IReadOnlyList<TecnicoDto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TecnicoListDto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
-        var dto = _mapper.Map<List<TecnicoDto>>(response);
+        var dto = _mapper.Map<List<TecnicoListDto>>(response);
         return dto;
     }
 
-    public async Task<IReadOnlyList<TecnicoDto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TecnicoListDto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = _mapper.Map<List<TecnicoDto>>(response);
+        var dto = _mapper.Map<List<TecnicoListDto>>(response);
         return dto;
     }
 
     public Task<int> CountAsync(CancellationToken cancellationToken = default)
         => _repository.CountAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<TecnicoDto>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TecnicoListDto>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var response = await _repository.FindByNameAsync(name, cancellationToken);
-        var dto = _mapper.Map<List<TecnicoDto>>(response);
+        var dto = _mapper.Map<List<TecnicoListDto>>(response);
         return dto;
     }
 
-    public async Task<IReadOnlyList<TecnicoDto>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TecnicoListDto>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetPriceAsync(price, cancellationToken);
-        var dto = _mapper.Map<List<TecnicoDto>>(response);
+        var dto = _mapper.Map<List<TecnicoListDto>>(response);
         return dto;
     }
 
-    public async Task<IReadOnlyList<TecnicoDto>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<TecnicoListDto>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetTop10PriceAsync(cancellationToken);
-        var dto = _mapper.Map<List<TecnicoDto>>(response);
+        var dto = _mapper.Map<List<TecnicoListDto>>(response);
         return dto;
     }
 

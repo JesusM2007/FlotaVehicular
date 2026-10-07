@@ -30,6 +30,34 @@ public class OrdenMantenimientoRepository : Repository<OrdenMantenimiento, int>,
     protected override Expression<Func<OrdenMantenimiento, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdOrdenMantenimiento == id;
 
+    // Las listas muestran nombres de Activo, TipoMantenimiento, EstadoOrden y UsuarioSolicitante:
+    // el Include es lo que necesita OrdenMantenimientoListDto.
+    protected override IQueryable<OrdenMantenimiento> ReadQuery
+        => base.ReadQuery
+            .Include(entity => entity.Activo)
+            .Include(entity => entity.TipoMantenimiento)
+            .Include(entity => entity.EstadoOrden)
+            .Include(entity => entity.UsuarioSolicitante);
+
+    // Detalle: carga anticipada (Eager Loading) de todas las ramas que anida OrdenMantenimientoDetailDto.
+    // Tres colecciones en la misma consulta: AsSplitQuery evita la explosion cartesiana.
+    public override async Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .Include(entity => entity.OrdenTecnicos)
+                .ThenInclude(ot => ot.Tecnico)
+            .Include(entity => entity.RepuestosUtilizados)
+                .ThenInclude(ru => ru.DetallesRepuestoOrden)
+                .ThenInclude(d => d.Repuesto)
+            .Include(entity => entity.HistorialesEstadoOrden)
+                .ThenInclude(h => h.EstadoAnterior)
+            .Include(entity => entity.HistorialesEstadoOrden)
+                .ThenInclude(h => h.EstadoNuevo)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(CreateKeyPredicate(id), cancellationToken);
+        return response;
+    }
+
     public async Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await ReadQuery

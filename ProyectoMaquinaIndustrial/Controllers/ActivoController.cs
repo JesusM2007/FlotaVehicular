@@ -16,7 +16,7 @@ public class ActivoController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<ActivoDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<ActivoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
         if (!response.Any())
@@ -26,7 +26,7 @@ public class ActivoController : ControllerBase
     }
 
     [HttpGet("{idActivo:int}")]
-    public async Task<ActionResult<ActivoDto>> GetByIdAsync(int idActivo, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<ActivoDetailDto>> GetByIdAsync(int idActivo, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idActivo, cancellationToken);
         if (response is null)
@@ -36,7 +36,7 @@ public class ActivoController : ControllerBase
     }
 
     [HttpGet("SortDesc")]
-    public async Task<ActionResult<IReadOnlyList<ActivoDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<ActivoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
         if (!response.Any())
@@ -46,7 +46,7 @@ public class ActivoController : ControllerBase
     }
 
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
-    public async Task<ActionResult<IReadOnlyList<ActivoDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         if (pageNumber < 1 || pageSize < 1 || pageSize > 100 || (long)(pageNumber - 1) * pageSize > int.MaxValue)
             return BadRequest("La paginación no es válida: revisa el número de página y usa un tamaño de 1 a 100.");
@@ -66,7 +66,7 @@ public class ActivoController : ControllerBase
     }
 
     [HttpGet("{name}/Name")]
-    public async Task<ActionResult<IReadOnlyList<ActivoDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<ActivoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(name))
             return BadRequest("Debe indicar el texto a buscar.");
@@ -89,7 +89,7 @@ public class ActivoController : ControllerBase
     }
 
     [HttpGet("by-categoria-activo/{idCategoriaActivo:int}")]
-    public async Task<ActionResult<IReadOnlyList<ActivoDto>>> GetByCategoriaActivoAsync(int idCategoriaActivo, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<ActivoListDto>>> GetByCategoriaActivoAsync(int idCategoriaActivo, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByCategoriaActivoAsync(idCategoriaActivo, cancellationToken);
         if (!response.Any())
@@ -99,7 +99,7 @@ public class ActivoController : ControllerBase
     }
 
     [HttpGet("by-estado-activo/{idEstadoActivo:int}")]
-    public async Task<ActionResult<IReadOnlyList<ActivoDto>>> GetByEstadoActivoAsync(int idEstadoActivo, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<ActivoListDto>>> GetByEstadoActivoAsync(int idEstadoActivo, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByEstadoActivoAsync(idEstadoActivo, cancellationToken);
         if (!response.Any())
@@ -109,7 +109,7 @@ public class ActivoController : ControllerBase
     }
 
     [HttpGet("{price:decimal}/PriceHigher")]
-    public async Task<ActionResult<IReadOnlyList<ActivoDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<ActivoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
     {
         if (price < 0)
             return BadRequest("El costo o tarifa no puede ser negativo.");
@@ -122,7 +122,7 @@ public class ActivoController : ControllerBase
     }
 
     [HttpGet("TopPrice")]
-    public async Task<ActionResult<IReadOnlyList<ActivoDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IReadOnlyList<ActivoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetTop10PriceAsync(cancellationToken);
         if (!response.Any())

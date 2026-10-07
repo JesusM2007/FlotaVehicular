@@ -30,6 +30,17 @@ public class RepuestoRepository : Repository<Repuesto, int>, IRepuestoRepository
     protected override Expression<Func<Repuesto, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdRepuesto == id;
 
+    // Detalle: el RepuestoDetailDto anida los proveedores; la tabla intermedia
+    // RepuestoProveedor no se expone, se llega a Proveedor con ThenInclude.
+    public override async Task<Repuesto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .Include(entity => entity.RepuestoProveedores)
+                .ThenInclude(rp => rp.Proveedor)
+            .SingleOrDefaultAsync(CreateKeyPredicate(id), cancellationToken);
+        return response;
+    }
+
     public async Task<IReadOnlyList<Repuesto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await ReadQuery

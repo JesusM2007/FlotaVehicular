@@ -30,6 +30,13 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
     protected override Expression<Func<Activo, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdActivo == id;
 
+    // Las listas muestran el nombre de la categoria y del estado, y la margen de aviso
+    // de la categoria: lo que necesita ActivoListDto.
+    protected override IQueryable<Activo> ReadQuery
+        => base.ReadQuery
+            .Include(entity => entity.CategoriaActivo)
+            .Include(entity => entity.EstadoActivo);
+
     public async Task<IReadOnlyList<Activo>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await ReadQuery

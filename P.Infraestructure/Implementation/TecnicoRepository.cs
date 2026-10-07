@@ -30,6 +30,17 @@ public class TecnicoRepository : Repository<Tecnico, int>, ITecnicoRepository
     protected override Expression<Func<Tecnico, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdTecnico == id;
 
+    // Detalle: el TecnicoDetailDto anida las especialidades; la tabla intermedia
+    // TecnicoEspecialidad no se expone, se llega a Especialidad con ThenInclude.
+    public override async Task<Tecnico?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var response = await ReadQuery
+            .Include(entity => entity.TecnicoEspecialidades)
+                .ThenInclude(te => te.Especialidad)
+            .SingleOrDefaultAsync(CreateKeyPredicate(id), cancellationToken);
+        return response;
+    }
+
     public async Task<IReadOnlyList<Tecnico>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await ReadQuery

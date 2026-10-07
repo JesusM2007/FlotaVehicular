@@ -17,44 +17,44 @@ public class RepuestoService : IRepuestoService
         _mapper = mapper;
     }
 
-    public async Task<IReadOnlyList<RepuestoDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<RepuestoListDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
-        var dto = _mapper.Map<List<RepuestoDto>>(response);
+        var dto = _mapper.Map<List<RepuestoListDto>>(response);
         return dto;
     }
 
-    public async Task<RepuestoDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<RepuestoDetailDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);
         if (response is null)
             return null;
 
-        var dto = _mapper.Map<RepuestoDto>(response);
+        var dto = _mapper.Map<RepuestoDetailDto>(response);
         return dto;
     }
 
-    public async Task<IReadOnlyList<RepuestoDto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<RepuestoListDto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
-        var dto = _mapper.Map<List<RepuestoDto>>(response);
+        var dto = _mapper.Map<List<RepuestoListDto>>(response);
         return dto;
     }
 
-    public async Task<IReadOnlyList<RepuestoDto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<RepuestoListDto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = _mapper.Map<List<RepuestoDto>>(response);
+        var dto = _mapper.Map<List<RepuestoListDto>>(response);
         return dto;
     }
 
     public Task<int> CountAsync(CancellationToken cancellationToken = default)
         => _repository.CountAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<RepuestoDto>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<RepuestoListDto>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var response = await _repository.FindByNameAsync(name, cancellationToken);
-        var dto = _mapper.Map<List<RepuestoDto>>(response);
+        var dto = _mapper.Map<List<RepuestoListDto>>(response);
         return dto;
     }
 
