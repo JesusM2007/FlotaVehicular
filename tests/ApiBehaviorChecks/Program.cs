@@ -76,7 +76,7 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 127, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 4, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 7, "Cambió el número de operaciones de escritura");
     foreach (var action in getActions)
     {
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
@@ -121,12 +121,22 @@ try
         if (status == 500) Check(!body.ToString().Contains("detalle-interno"), "Se filtró información interna");
     }
     await Get("api/ruta-inexistente", 404);
-    using (var response = await client.PostAsync("api/Activo", null))
+    using (var response = await client.PatchAsync("api/Activo", null))
     {
         Check((int)response.StatusCode == 405, "Verbo inválido no devuelve 405");
         var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
         Check(body.GetProperty("status").GetInt32() == 405 && body.TryGetProperty("traceId", out _), "405 sin contrato uniforme");
     }
+    // Escrituras de Activo (alta, edicion, baja logica): validacion 400 y 404 sin tocar la base.
+    using (var response = await client.PostAsJsonAsync("api/Activo", new { codigo = "X" }))
+        Check((int)response.StatusCode == 400, "POST api/Activo invalido debe responder 400");
+    var activoValido = new { codigo = "ACT-1", nombre = "Activo", descripcion = "Descripcion", idCategoriaActivo = 1,
+        fechaAdquisicion = "2024-01-15", costoReferencia = 10, marca = "Marca", modelo = "M1", numeroSerie = "SN-1",
+        ubicacion = "Planta", criticidad = "Media", horasUsoUltimoPreventivo = 0, intervaloMantenimientoHoras = 100 };
+    using (var response = await client.PutAsJsonAsync("api/Activo/999", activoValido))
+        Check((int)response.StatusCode == 404, "PUT api/Activo de un activo ausente debe responder 404");
+    using (var response = await client.DeleteAsync("api/Activo/999"))
+        Check((int)response.StatusCode == 404, "DELETE api/Activo de un activo ausente debe responder 404");
     using (var scope = app.Services.CreateScope())
     {
         var service = scope.ServiceProvider.GetRequiredService<IActivoService>();
@@ -236,7 +246,7 @@ try
     Check(openapi.Contains("traceId") && openapi.Contains("totalRecords") && openapi.Contains("pageNumber"), "OpenAPI no describe el nuevo contrato");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Inicio ")), "Falta log de inicio");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Fin ")), "Falta log de éxito");
-    Console.WriteLine($"OK: {checks} comprobaciones; 127 consultas y 4 escrituras, validaciones, errores 400/404/405/409/500, logs y OpenAPI. Sin base de datos.");
+    Console.WriteLine($"OK: {checks} comprobaciones; 127 consultas y 7 escrituras, validaciones, errores 400/404/405/409/500, logs y OpenAPI. Sin base de datos.");
 }
 finally { await app.StopAsync(); }
 
@@ -249,7 +259,7 @@ public class FakeRepository : DispatchProxy
         Interlocked.Increment(ref Calls);
         var resultType = method!.ReturnType.GetGenericArguments()[0];
         object? value = null;
-        if (resultType == typeof(int)) value = 12;
+        if (resultType == typeof(int) || resultType == typeof(int?)) value = 12;
         else if (resultType == typeof(bool)) value = false;
         else if (resultType.IsGenericType && resultType.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
             value = Array.CreateInstance(resultType.GetGenericArguments()[0], 0);

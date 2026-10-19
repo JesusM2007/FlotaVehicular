@@ -24,7 +24,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
         return StatusCode(response.Status, response);
     }
 
-    [HttpGet("{idActivo:int}")]
+    [HttpGet("{idActivo:int}", Name = "GetActivoById")]
     public async Task<ActionResult<Result<ActivoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idActivo, cancellationToken);
@@ -91,6 +91,51 @@ public class ActivoController : ApiControllerBase<ActivoController>
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetTop10PriceAsync(cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    // =====================================================================
+    // REGISTRAR / ACTUALIZAR / DAR DE BAJA (baja logica)
+    // =====================================================================
+    [HttpPost]
+    [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Registrar activo")]
+    [EndpointDescription("Crea un activo en estado \"Operativo\". Responde 409 si el código ya existe y 404 si la categoría no existe.")]
+    public async Task<ActionResult<Result<ActivoDetailDto>>> CrearAsync([FromBody] ActivoGuardarDto activo, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.CrearAsync(activo, cancellationToken);
+
+        if (!response.IsSuccess)
+            return StatusCode(response.Status, response);
+
+        // 201 Created + encabezado Location: /api/Activo/{id}
+        return CreatedAtRoute("GetActivoById", new { idActivo = response.Data!.IdActivo }, response);
+    }
+
+    [HttpPut("{idActivo:int}")]
+    [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Actualizar activo")]
+    [EndpointDescription("Reemplaza los datos del activo. No cambia el estado ni permite editar uno dado de baja. Responde 409 si el código pertenece a otro activo.")]
+    public async Task<ActionResult<Result<ActivoDetailDto>>> ActualizarAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, [FromBody] ActivoGuardarDto activo, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.ActualizarAsync(idActivo, activo, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpDelete("{idActivo:int}")]
+    [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Dar de baja un activo")]
+    [EndpointDescription("Baja lógica: marca Eliminado, registra FechaBaja y pasa el estado a \"Dado de Baja\". No borra la fila ni sus órdenes.")]
+    public async Task<ActionResult<Result<bool>>> DarDeBajaAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.DarDeBajaAsync(idActivo, cancellationToken);
         return StatusCode(response.Status, response);
     }
 }

@@ -71,6 +71,19 @@ namespace P.Application.Mapper
                 .Map(dest => dest.NombreCategoria, src => src.CategoriaActivo.Nombre)
                 .Map(dest => dest.NombreEstado, src => src.EstadoActivo.Nombre);
 
+            // ActivoGuardarDto -> Activo (alta y edicion): el cliente no define id, estado, baja ni navegaciones.
+            TypeAdapterConfig<ActivoGuardarDto, Activo>.NewConfig()
+                .Map(dest => dest.FechaAdquisicion, src => src.FechaAdquisicion!.Value)
+                .Ignore(dest => dest.IdActivo)
+                .Ignore(dest => dest.IdEstadoActivo)
+                .Ignore(dest => dest.Eliminado)
+                .Ignore(dest => dest.FechaBaja)
+                .Ignore(dest => dest.CategoriaActivo)
+                .Ignore(dest => dest.EstadoActivo)
+                .Ignore(dest => dest.LecturasUsoActivo)
+                .Ignore(dest => dest.OrdenesMantenimiento)
+                .Ignore(dest => dest.HistorialesEstadoActivo);
+
             // =====================================================================
             // MODULO D - CATEGORIA DE ACTIVO
             // =====================================================================

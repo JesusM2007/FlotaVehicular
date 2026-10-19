@@ -20,9 +20,42 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();
 
+        // La clave no es identity (ValueGeneratedNever): se calcula Max + 1, contando tambien los dados de baja.
+        var lastId = await _context.Activo
+            .MaxAsync(activo => (int?)activo.IdActivo, cancellationToken) ?? 0;
+        entity.IdActivo = lastId + 1;
+
         _context.Entry(entity).State = EntityState.Added;
         await _context.SaveChangesAsync(cancellationToken);
         return entity;
+    }
+
+    public Task<bool> CodigoExistsAsync(string codigo, int? excluirId = null, CancellationToken cancellationToken = default)
+        => _context.Activo.AnyAsync(
+            activo => activo.Codigo == codigo && (excluirId == null || activo.IdActivo != excluirId),
+            cancellationToken);
+
+    public Task<bool> CategoriaActivoExistsAsync(int idCategoriaActivo, CancellationToken cancellationToken = default)
+        => _context.CategoriaActivo.AnyAsync(categoria => categoria.IdCategoriaActivo == idCategoriaActivo, cancellationToken);
+
+    public async Task<int?> GetIdEstadoPorNombreAsync(string nombre, CancellationToken cancellationToken = default)
+        => await _context.EstadoActivo
+            .Where(estado => estado.Nombre == nombre)
+            .Select(estado => (int?)estado.IdEstadoActivo)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<bool> DarDeBajaAsync(int id, int idEstadoBaja, DateTime fechaBaja, CancellationToken cancellationToken = default)
+    {
+        var existing = await _context.Activo
+            .SingleOrDefaultAsync(activo => activo.IdActivo == id && !activo.Eliminado, cancellationToken);
+        if (existing is null)
+            return false;
+
+        existing.Eliminado = true;
+        existing.FechaBaja = fechaBaja;
+        existing.IdEstadoActivo = idEstadoBaja;
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     protected override int GetKey(Activo entity) => entity.IdActivo;
@@ -34,6 +67,7 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
     // de la categoria: lo que necesita ActivoListDto.
     protected override IQueryable<Activo> ReadQuery
         => base.ReadQuery
+            .Where(entity => !entity.Eliminado)
             .Include(entity => entity.CategoriaActivo)
             .Include(entity => entity.EstadoActivo);
 

@@ -25,7 +25,7 @@ public class CategoriaActivoRepository : ICategoriaActivoRepository
     public async Task<CategoriaActivo?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var result = await ReadQuery
-            .Include(c => c.Activos).ThenInclude(a => a.EstadoActivo)
+            .Include(c => c.Activos.Where(a => !a.Eliminado)).ThenInclude(a => a.EstadoActivo)
             .SingleOrDefaultAsync(c => c.IdCategoriaActivo == id, cancellationToken);
         return result;
     }
@@ -53,7 +53,7 @@ public class CategoriaActivoRepository : ICategoriaActivoRepository
     // GROUP BY y COUNT se ejecutan en SQL, sin cargar los activos de cada lista.
     public async Task<IReadOnlyDictionary<int, int>> CountActivosByCategoriaAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
     {
-        var result = await _context.Activo.Where(a => ids.Contains(a.IdCategoriaActivo))
+        var result = await _context.Activo.Where(a => !a.Eliminado && ids.Contains(a.IdCategoriaActivo))
             .GroupBy(a => a.IdCategoriaActivo)
             .Select(group => new { Id = group.Key, Cantidad = group.Count() })
             .ToDictionaryAsync(item => item.Id, item => item.Cantidad, cancellationToken);
@@ -62,7 +62,7 @@ public class CategoriaActivoRepository : ICategoriaActivoRepository
 
     public async Task<int> CountActivosAsync(int id, CancellationToken cancellationToken = default)
     {
-        var result = await _context.Activo.CountAsync(a => a.IdCategoriaActivo == id, cancellationToken);
+        var result = await _context.Activo.CountAsync(a => !a.Eliminado && a.IdCategoriaActivo == id, cancellationToken);
         return result;
     }
 
@@ -97,6 +97,7 @@ public class CategoriaActivoRepository : ICategoriaActivoRepository
         return result;
     }
 
+    // Incluye los activos dados de baja a proposito: siguen en la tabla y la FK (Restrict) impide borrar la categoria.
     public async Task<bool> HasActivosAsync(int id, CancellationToken cancellationToken = default)
     {
         var result = await _context.Activo.AnyAsync(a => a.IdCategoriaActivo == id, cancellationToken);
