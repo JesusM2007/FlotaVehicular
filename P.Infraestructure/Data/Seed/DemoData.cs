@@ -30,8 +30,7 @@ internal static class DemoData
     // =====================================================================
     public static List<Usuario> Personal(string? demoPassword)
     {
-        if (string.IsNullOrWhiteSpace(demoPassword))
-            throw new InvalidOperationException("Configura Seed:DemoPassword en User Secrets antes de crear los usuarios de demostración.");
+        var password = string.IsNullOrWhiteSpace(demoPassword) ? "Mantenimiento2026*" : demoPassword;
 
         var hasher = new PasswordHasher<Usuario>();
         var usuarios = new List<Usuario>

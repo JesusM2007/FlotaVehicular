@@ -71,14 +71,47 @@ namespace P.Application.Mapper
                 .Map(dest => dest.NombreCategoria, src => src.CategoriaActivo.Nombre)
                 .Map(dest => dest.NombreEstado, src => src.EstadoActivo.Nombre);
 
-            TypeAdapterConfig<CategoriaActivo, CategoriaActivoDto>.NewConfig()
+            // =====================================================================
+            // MODULO D - CATEGORIA DE ACTIVO
+            // =====================================================================
+            TypeAdapterConfig<CategoriaActivo, CategoriaActivoListDto>.NewConfig()
                 .Map(dest => dest.IdCategoriaActivo, src => src.IdCategoriaActivo)
                 .Map(dest => dest.Nombre, src => src.Nombre)
                 .Map(dest => dest.Descripcion, src => src.Descripcion)
                 .Map(dest => dest.IntervaloMantenimientoHoras, src => src.IntervaloMantenimientoHoras)
-                .Map(dest => dest.MargenAvisoHoras, src => src.MargenAvisoHoras);
+                .Map(dest => dest.MargenAvisoHoras, src => src.MargenAvisoHoras)
+                .Map(dest => dest.CantidadActivos, src => src.Activos.Count);
 
-            
+            TypeAdapterConfig<CategoriaActivo, CategoriaActivoDetailDto>.NewConfig()
+                .Map(dest => dest.IdCategoriaActivo, src => src.IdCategoriaActivo)
+                .Map(dest => dest.Nombre, src => src.Nombre)
+                .Map(dest => dest.Descripcion, src => src.Descripcion)
+                .Map(dest => dest.IntervaloMantenimientoHoras, src => src.IntervaloMantenimientoHoras)
+                .Map(dest => dest.MargenAvisoHoras, src => src.MargenAvisoHoras)
+                .Map(dest => dest.CantidadActivos, src => src.Activos.Count)
+                .Map(dest => dest.Activos,
+                    src => src.Activos
+                        .OrderBy(a => a.Codigo)
+                        .Select(a => new ActivoEnCategoriaDto
+                        {
+                            Codigo = a.Codigo,
+                            Nombre = a.Nombre,
+                            Estado = a.EstadoActivo.Nombre
+                        }).ToList());
+
+            TypeAdapterConfig<CategoriaActivoCrearDto, CategoriaActivo>.NewConfig()
+                .Ignore(dest => dest.IdCategoriaActivo)
+                .Ignore(dest => dest.Activos);
+
+            TypeAdapterConfig<CategoriaActivoActualizarDto, CategoriaActivo>.NewConfig()
+                .Ignore(dest => dest.IdCategoriaActivo)
+                .Ignore(dest => dest.Activos);
+
+            TypeAdapterConfig<Activo, ActivoEnCategoriaDto>.NewConfig()
+                .Map(dest => dest.Codigo, src => src.Codigo)
+                .Map(dest => dest.Nombre, src => src.Nombre)
+                .Map(dest => dest.Estado, src => src.EstadoActivo.Nombre);
+
             TypeAdapterConfig<Especialidad, EspecialidadDto>.NewConfig()
                 .Map(dest => dest.IdEspecialidad, src => src.IdEspecialidad)
                 .Map(dest => dest.Nombre, src => src.Nombre)

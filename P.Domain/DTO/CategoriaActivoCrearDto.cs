@@ -1,0 +1,22 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace P.Domain.DTO;
+
+/// <summary>
+/// DTO de ENTRADA para crear una categoría de activo.
+/// </summary>
+public record class CategoriaActivoCrearDto
+{
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 100 caracteres.")]
+    public string Nombre { get; set; } = "";
+
+    [StringLength(500, ErrorMessage = "La descripción no puede exceder 500 caracteres.")]
+    public string? Descripcion { get; set; }
+
+    [Range(1, 10000, ErrorMessage = "El intervalo de mantenimiento preventivo debe estar entre 1 y 10000 horas.")]
+    public decimal IntervaloMantenimientoHoras { get; set; }
+
+    [Range(0, 1000, ErrorMessage = "El margen de aviso debe estar entre 0 y 1000 horas.")]
+    public decimal MargenAvisoHoras { get; set; }
+}
