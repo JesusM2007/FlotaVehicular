@@ -12,7 +12,7 @@ namespace P.Domain.DTO;
 ///    System.Text.Json descarta las propiedades desconocidas del cuerpo.
 ///  - El codigo correlativo tambien lo genera el servidor.
 /// </summary>
-public record class OrdenMantenimientoCrearDto
+public record class OrdenMantenimientoCreateDto
 {
     /// <summary>Toda orden debe quedar vinculada a un unico activo valido y existente (G9).</summary>
     [Range(1, int.MaxValue, ErrorMessage = "El activo es obligatorio y debe existir.")]

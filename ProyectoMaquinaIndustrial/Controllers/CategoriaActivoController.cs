@@ -91,9 +91,9 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Registrar una categoria de activo")]
     [EndpointDescription("El nombre debe ser unico. Responde 409 si ya existe.")]
-    public async Task<ActionResult<Result<CategoriaActivoDetailDto>>> CrearAsync([FromBody] CategoriaActivoCrearDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<CategoriaActivoDetailDto>>> AddAsync([FromBody] CategoriaActivoCreateDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await _service.CrearAsync(dto, cancellationToken);
+        var response = await _service.AddAsync(dto, cancellationToken);
         if (!response.IsSuccess)
             return StatusCode(response.Status, response);
 
@@ -107,9 +107,9 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Actualizar una categoria de activo")]
     [EndpointDescription("El nombre debe ser unico. Responde 409 si ya existe. 404 si no existe.")]
-    public async Task<ActionResult<Result<CategoriaActivoDetailDto>>> ActualizarAsync([FromRoute][Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int id, [FromBody] CategoriaActivoActualizarDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<CategoriaActivoDetailDto>>> UpdateAsync([FromRoute][Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int id, [FromBody] CategoriaActivoUpdateDto dto, CancellationToken cancellationToken = default)
     {
-        var response = await _service.ActualizarAsync(id, dto, cancellationToken);
+        var response = await _service.UpdateAsync(id, dto, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
@@ -119,9 +119,9 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Eliminar una categoria de activo")]
     [EndpointDescription("Responde 409 si tiene activos asociados. 404 si no existe.")]
-    public async Task<ActionResult<Result<int>>> EliminarAsync([FromRoute][Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<int>>> DeleteAsync([FromRoute][Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int id, CancellationToken cancellationToken = default)
     {
-        var response = await _service.EliminarAsync(id, cancellationToken);
+        var response = await _service.DeleteAsync(id, cancellationToken);
         return StatusCode(response.Status, response);
     }
 }

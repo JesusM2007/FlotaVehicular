@@ -20,9 +20,9 @@ public interface ICategoriaActivoService
     Task<Result<bool>> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
 
     // --- Escrituras (rubros D2, D7, D8) ---
-    Task<Result<CategoriaActivoDetailDto>> CrearAsync(CategoriaActivoCrearDto dto, CancellationToken cancellationToken = default);
+    Task<Result<CategoriaActivoDetailDto>> AddAsync(CategoriaActivoCreateDto dto, CancellationToken cancellationToken = default);
 
-    Task<Result<CategoriaActivoDetailDto>> ActualizarAsync(int id, CategoriaActivoActualizarDto dto, CancellationToken cancellationToken = default);
+    Task<Result<CategoriaActivoDetailDto>> UpdateAsync(int id, CategoriaActivoUpdateDto dto, CancellationToken cancellationToken = default);
 
-    Task<Result<int>> EliminarAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

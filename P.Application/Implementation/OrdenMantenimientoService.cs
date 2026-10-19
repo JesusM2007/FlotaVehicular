@@ -105,7 +105,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
     // =====================================================================
     // CREAR SOLICITUD  (rubros G2, G9 y G10)
     // =====================================================================
-    public async Task<Result<OrdenMantenimientoDetailDto>> CrearSolicitudAsync(OrdenMantenimientoCrearDto solicitud, CancellationToken cancellationToken = default)
+    public async Task<Result<OrdenMantenimientoDetailDto>> AddAsync(OrdenMantenimientoCreateDto solicitud, CancellationToken cancellationToken = default)
     {
         // 1. Validaciones de formato (DataAnnotations) con detalle por campo -> 400
         var errors = DtoValidator.Validate(solicitud);

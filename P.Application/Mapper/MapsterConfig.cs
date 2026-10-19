@@ -80,7 +80,7 @@ namespace P.Application.Mapper
                 .Map(dest => dest.Descripcion, src => src.Descripcion)
                 .Map(dest => dest.IntervaloMantenimientoHoras, src => src.IntervaloMantenimientoHoras)
                 .Map(dest => dest.MargenAvisoHoras, src => src.MargenAvisoHoras)
-                .Map(dest => dest.CantidadActivos, src => src.Activos.Count);
+                .Ignore(dest => dest.CantidadActivos); // COUNT en SQL, asignado por el servicio.
 
             TypeAdapterConfig<CategoriaActivo, CategoriaActivoDetailDto>.NewConfig()
                 .Map(dest => dest.IdCategoriaActivo, src => src.IdCategoriaActivo)
@@ -88,7 +88,7 @@ namespace P.Application.Mapper
                 .Map(dest => dest.Descripcion, src => src.Descripcion)
                 .Map(dest => dest.IntervaloMantenimientoHoras, src => src.IntervaloMantenimientoHoras)
                 .Map(dest => dest.MargenAvisoHoras, src => src.MargenAvisoHoras)
-                .Map(dest => dest.CantidadActivos, src => src.Activos.Count)
+                .Ignore(dest => dest.CantidadActivos) // Lo obtiene el repositorio mediante COUNT en SQL.
                 .Map(dest => dest.Activos,
                     src => src.Activos
                         .OrderBy(a => a.Codigo)
@@ -99,11 +99,13 @@ namespace P.Application.Mapper
                             Estado = a.EstadoActivo.Nombre
                         }).ToList());
 
-            TypeAdapterConfig<CategoriaActivoCrearDto, CategoriaActivo>.NewConfig()
+            TypeAdapterConfig<CategoriaActivoCreateDto, CategoriaActivo>.NewConfig()
+                .Map(dest => dest.Nombre, src => src.Nombre.Trim())
                 .Ignore(dest => dest.IdCategoriaActivo)
                 .Ignore(dest => dest.Activos);
 
-            TypeAdapterConfig<CategoriaActivoActualizarDto, CategoriaActivo>.NewConfig()
+            TypeAdapterConfig<CategoriaActivoUpdateDto, CategoriaActivo>.NewConfig()
+                .Map(dest => dest.Nombre, src => src.Nombre.Trim())
                 .Ignore(dest => dest.IdCategoriaActivo)
                 .Ignore(dest => dest.Activos);
 
@@ -193,7 +195,7 @@ namespace P.Application.Mapper
             // DTO de entrada -> entidad. Se ignoran explicitamente los campos que el
             // cliente NO controla (rubro G10): el estado lo pone el servicio siempre en
             // "Solicitada" y el codigo correlativo tambien.
-            TypeAdapterConfig<OrdenMantenimientoCrearDto, OrdenMantenimiento>.NewConfig()
+            TypeAdapterConfig<OrdenMantenimientoCreateDto, OrdenMantenimiento>.NewConfig()
                 .Ignore(dest => dest.IdOrdenMantenimiento)      // lo calcula el repositorio (Max + 1)
                 .Ignore(dest => dest.Codigo)                     // lo arma el servicio (ORD-AAAA-NNNN)
                 .Ignore(dest => dest.IdEstadoOrden)              // lo fuerza el servicio en "Solicitada"

@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Identity;
+using P.Infraestructure.Data.Seed;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
@@ -31,6 +35,8 @@ builder.Services.AddScoped<IMapper, ServiceMapper>();
 foreach (var contract in typeof(IActivoRepository).Assembly.GetTypes()
     .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Repository")))
     builder.Services.AddSingleton(contract, DispatchProxy.Create(contract, typeof(FakeRepository)));
+var categories = new FakeCategoriaRepository();
+builder.Services.AddSingleton<ICategoriaActivoRepository>(categories);
 foreach (var contract in typeof(IActivoService).Assembly.GetTypes()
     .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Service")))
 {
@@ -68,8 +74,10 @@ try
 
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
-    Check(actions.Length == 129, $"Se modificaron las rutas existentes: {actions.Length}");
-    foreach (var action in actions)
+    var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
+    Check(getActions.Length == 127, $"Cambió el número de consultas: {getActions.Length}");
+    Check(actions.Length - getActions.Length == 4, "Cambió el número de operaciones de escritura");
+    foreach (var action in getActions)
     {
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
             match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", "price" => "0", var id when id.StartsWith("id") => "999", _ => "prueba" });
@@ -79,8 +87,9 @@ try
             Check(body.GetProperty("codigo").GetString() == "NO_ENCONTRADO", "Código de recurso ausente");
         if (action.MethodInfo.Name == "GetPaginationAsync")
         {
-            Check(body.GetProperty("totalRecords").GetInt32() == 12, "TotalRecords incorrecto");
-            Check(body.GetProperty("totalPages").GetInt32() == 2, "TotalPages incorrecto");
+            var expectedCount = action.ControllerName == "CategoriaActivo" ? 0 : 12;
+            Check(body.GetProperty("totalRecords").GetInt32() == expectedCount, "TotalRecords incorrecto");
+            Check(body.GetProperty("totalPages").GetInt32() == (int)Math.Ceiling(expectedCount / 10d), "TotalPages incorrecto");
         }
     }
     var detail = await Get("api/Activo/1", 200);
@@ -125,17 +134,116 @@ try
         var invalid = await service.GetPaginationAsync(int.MaxValue, 100);
         Check(!invalid.IsSuccess && invalid.Status == 400 && FakeRepository.Calls == calls, "Paginación inválida directa al servicio");
     }
+    async Task<JsonElement> Write(HttpMethod method, string path, object? payload, int status)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        if (payload is not null) request.Content = JsonContent.Create(payload);
+        using var response = await client.SendAsync(request);
+        var json = await response.Content.ReadAsStringAsync();
+        Check((int)response.StatusCode == status, $"{method} {path}: {response.StatusCode}: {json}");
+        var body = JsonDocument.Parse(json).RootElement.Clone();
+        Check(body.GetProperty("status").GetInt32() == status, "Status de escritura inconsistente");
+        Check(body.GetProperty("isSuccess").GetBoolean() == (status < 400), "IsSuccess de escritura inconsistente");
+        Check(!string.IsNullOrWhiteSpace(body.GetProperty("traceId").GetString()), "Escritura sin traceId");
+        if (status == 201)
+        {
+            Check(response.Headers.Location is not null, "Creación sin Location");
+            using var readBack = await client.GetAsync(response.Headers.Location);
+            Check(readBack.IsSuccessStatusCode, "Location no permite consultar el recurso creado");
+        }
+        return body;
+    }
+
+    foreach (var description in new string?[] { null, "", "   " })
+    {
+        var before = categories.Writes;
+        var error = await Write(HttpMethod.Post, "api/CategoriaActivo", new {
+            Nombre = "Prueba", Descripcion = description, IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 400);
+        Check(error.GetProperty("errores").TryGetProperty("Descripcion", out _), "Falta error de descripción");
+        Check(categories.Writes == before, "La validación de descripción permitió guardar");
+        await Write(HttpMethod.Put, "api/CategoriaActivo/1", new {
+            Nombre = "Prueba", Descripcion = description, IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 400);
+        Check(categories.Writes == before, "La actualización inválida permitió guardar");
+    }
+    await Write(HttpMethod.Post, "api/CategoriaActivo", new {
+        Nombre = " A ", Descripcion = "Nombre demasiado corto", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 400);
+    await Write(HttpMethod.Post, "api/CategoriaActivo", new {
+        Nombre = "Sin descripción", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 400);
+    var created = await Write(HttpMethod.Post, "api/CategoriaActivo", new {
+        Nombre = "  Bombas  ", Descripcion = "Bombas industriales", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 201);
+    Check(created.GetProperty("data").GetProperty("nombre").GetString() == "Bombas", "Nombre no normalizado");
+    var categoryId = created.GetProperty("data").GetProperty("idCategoriaActivo").GetInt32();
+    await Write(HttpMethod.Post, "api/CategoriaActivo", new {
+        Nombre = "Bombas", Descripcion = "Duplicada", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 409);
+    categories.AddActivo(categoryId);
+    var categoryDetail = await Get($"api/CategoriaActivo/{categoryId}", 200);
+    Check(categoryDetail.GetProperty("data").GetProperty("activos")[0].GetProperty("estado").GetString() == "Operativo", "Falta estado del activo");
+    var categoryList = await Get("api/CategoriaActivo", 200);
+    Check(categoryList.GetProperty("data")[0].GetProperty("cantidadActivos").GetInt32() == 1, "No se utilizó el conteo agregado");
+    Check(categoryDetail.GetProperty("data").GetProperty("cantidadActivos").GetInt32() == 1, "Conteo incorrecto en detalle");
+    var updated = await Write(HttpMethod.Put, $"api/CategoriaActivo/{categoryId}", new {
+        IdCategoriaActivo = 999, Nombre = "Bombas", Descripcion = "Descripción actualizada", IntervaloMantenimientoHoras = 200, MargenAvisoHoras = 20 }, 200);
+    Check(updated.GetProperty("data").GetProperty("idCategoriaActivo").GetInt32() == categoryId, "El mapeo cambió la clave");
+    Check(updated.GetProperty("data").GetProperty("activos").GetArrayLength() == 1, "El mapeo eliminó relaciones");
+    var readUpdated = await Get($"api/CategoriaActivo/{categoryId}", 200);
+    Check(readUpdated.GetProperty("data").GetProperty("descripcion").GetString() == "Descripción actualizada", "No se guardó la actualización");
+    await Write(HttpMethod.Delete, $"api/CategoriaActivo/{categoryId}", null, 409);
+    await Write(HttpMethod.Put, "api/CategoriaActivo/999", new {
+        Nombre = "No existe", Descripcion = "Categoría inexistente", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 404);
+    var emptyCategory = await Write(HttpMethod.Post, "api/CategoriaActivo", new {
+        Nombre = "Sin activos", Descripcion = "Categoría vacía", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 201);
+    var emptyId = emptyCategory.GetProperty("data").GetProperty("idCategoriaActivo").GetInt32();
+    await Write(HttpMethod.Put, $"api/CategoriaActivo/{emptyId}", new {
+        Nombre = "Bombas", Descripcion = "Nombre duplicado", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 409);
+    var emptyList = await Get("api/CategoriaActivo", 200);
+    Check(emptyList.GetProperty("data").EnumerateArray().Single(c => c.GetProperty("idCategoriaActivo").GetInt32() == emptyId)
+        .GetProperty("cantidadActivos").GetInt32() == 0, "Una categoría sin grupo debe tener conteo cero");
+    await Write(HttpMethod.Delete, $"api/CategoriaActivo/{emptyId}", null, 200);
+    await Get($"api/CategoriaActivo/{emptyId}", 404);
+    await Write(HttpMethod.Delete, $"api/CategoriaActivo/{emptyId}", null, 404);
+
+    await Write(HttpMethod.Post, "api/OrdenMantenimiento", new { IdActivo = 0, Motivo = "corto" }, 400);
+    await Write(HttpMethod.Post, "api/OrdenMantenimiento", new {
+        IdActivo = 999, IdTipoMantenimiento = 1, Motivo = "Solicitud de prueba", Prioridad = "Alta" }, 404);
+    var order = await Write(HttpMethod.Post, "api/OrdenMantenimiento", new {
+        IdActivo = 1, IdTipoMantenimiento = 1, Motivo = "Solicitud de prueba", Prioridad = "Alta", IdEstadoOrden = 99 }, 201);
+    Check(order.GetProperty("data").GetProperty("idEstadoOrden").GetInt32() == 1, "El cliente pudo imponer el estado inicial");
+    Check(order.GetProperty("data").GetProperty("nombreEstadoOrden").GetString() == "Solicitada", "Estado inicial incorrecto");
+
+    // Verifica los seeders sin DbContext: clave requerida y almacenamiento mediante hash.
+    var seedMethods = new[] {
+        typeof(MasterSeeder).GetMethod("CreateAdmin", BindingFlags.NonPublic | BindingFlags.Static)!,
+        typeof(MasterSeeder).Assembly.GetType("P.Infraestructure.Data.Seed.DemoData")!
+            .GetMethod("Personal", BindingFlags.Public | BindingFlags.Static)!
+    };
+    foreach (var method in seedMethods)
+    {
+        foreach (var missing in new string?[] { null, "", "   " })
+        {
+            var rejected = false;
+            try { method.Invoke(null, [missing]); }
+            catch (TargetInvocationException error) when (error.InnerException is InvalidOperationException) { rejected = true; }
+            Check(rejected, "El seeder permitió una contraseña ausente");
+        }
+        var password = Guid.NewGuid().ToString("N");
+        var result = method.Invoke(null, [password]);
+        var users = result is Usuario singleUser ? new[] { singleUser } : (IEnumerable<Usuario>)result!;
+        foreach (var user in users)
+            Check(new PasswordHasher<Usuario>().VerifyHashedPassword(user, user.PasswordHash, password)
+                != PasswordVerificationResult.Failed, "El seeder no usó la contraseña configurada");
+    }
     var openapi = await client.GetStringAsync("openapi/v1.json");
     Check(openapi.Contains("traceId") && openapi.Contains("totalRecords") && openapi.Contains("pageNumber"), "OpenAPI no describe el nuevo contrato");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Inicio ")), "Falta log de inicio");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Fin ")), "Falta log de éxito");
-    Console.WriteLine($"OK: {checks} comprobaciones; 129 acciones, validaciones, errores 400/404/405/409/500, logs y OpenAPI. Sin base de datos.");
+    Console.WriteLine($"OK: {checks} comprobaciones; 127 consultas y 4 escrituras, validaciones, errores 400/404/405/409/500, logs y OpenAPI. Sin base de datos.");
 }
 finally { await app.StopAsync(); }
 
 public class FakeRepository : DispatchProxy
 {
     public static int Calls;
+    private OrdenMantenimiento? _createdOrder;
     protected override object? Invoke(MethodInfo? method, object?[]? args)
     {
         Interlocked.Increment(ref Calls);
@@ -154,6 +262,24 @@ public class FakeRepository : DispatchProxy
             if (id == 5) throw new InvalidOperationException("detalle-interno");
             if (id == 1) value = new Activo { IdActivo = 1, Nombre = "Activo de prueba",
                 CategoriaActivo = new CategoriaActivo { Nombre = "Categoría" }, EstadoActivo = new EstadoActivo { Nombre = "Operativo" } };
+        }
+        if (method.DeclaringType == typeof(IOrdenMantenimientoRepository))
+        {
+            if (method.Name is "ActivoExistsAsync" or "TipoMantenimientoExistsAsync" or "UsuarioExistsAsync")
+                value = (int)args![0]! == 1;
+            if (method.Name == "GetIdEstadoPorNombreAsync") value = (int?)1;
+            if (method.Name == "AddAsync")
+            {
+                _createdOrder = (OrdenMantenimiento)args![0]!;
+                _createdOrder.IdOrdenMantenimiento = 13;
+                _createdOrder.Activo = new Activo { Codigo = "ACT-TEST", Nombre = "Equipo", CategoriaActivo = new CategoriaActivo { Nombre = "Bombas" }, EstadoActivo = new EstadoActivo { Nombre = "Operativo" } };
+                _createdOrder.TipoMantenimiento = new TipoMantenimiento { Nombre = "Preventivo" };
+                _createdOrder.EstadoOrden = new EstadoOrden { Nombre = "Solicitada" };
+                _createdOrder.UsuarioSolicitante = new Usuario { NombreCompleto = "Usuario de prueba" };
+                value = _createdOrder;
+            }
+            if (method.Name == "GetByIdAsync" && (int)args![0]! == _createdOrder?.IdOrdenMantenimiento)
+                value = _createdOrder;
         }
         return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(resultType).Invoke(null, [value]);
     }

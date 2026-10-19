@@ -34,5 +34,5 @@ public interface IOrdenMantenimientoService
     /// Crea una solicitud de mantenimiento. El estado lo asigna el servidor siempre
     /// en "Solicitada" y el cliente no puede indicar otro (rubro G10).
     /// </summary>
-    Task<Result<OrdenMantenimientoDetailDto>> CrearSolicitudAsync(OrdenMantenimientoCrearDto solicitud, CancellationToken cancellationToken = default);
+    Task<Result<OrdenMantenimientoDetailDto>> AddAsync(OrdenMantenimientoCreateDto solicitud, CancellationToken cancellationToken = default);
 }

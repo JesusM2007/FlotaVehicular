@@ -3,17 +3,17 @@ using System.ComponentModel.DataAnnotations;
 namespace P.Domain.DTO;
 
 /// <summary>
-/// DTO de ENTRADA para actualizar una categoría de activo.
-/// El Id viene por la ruta, no en el cuerpo.
+/// DTO de ENTRADA para crear una categoría de activo.
 /// </summary>
-public record class CategoriaActivoActualizarDto
+public record class CategoriaActivoCreateDto
 {
     [Required(ErrorMessage = "El nombre es obligatorio.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 100 caracteres.")]
     public string Nombre { get; set; } = "";
 
+    [Required(ErrorMessage = "La descripción es obligatoria.")]
     [StringLength(500, ErrorMessage = "La descripción no puede exceder 500 caracteres.")]
-    public string? Descripcion { get; set; }
+    public string Descripcion { get; set; } = "";
 
     [Range(1, 10000, ErrorMessage = "El intervalo de mantenimiento preventivo debe estar entre 1 y 10000 horas.")]
     public decimal IntervaloMantenimientoHoras { get; set; }

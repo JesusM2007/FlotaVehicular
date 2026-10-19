@@ -21,7 +21,9 @@ Las consultas paginadas agregan `pageNumber`, `pageSize`, `totalRecords` y `tota
 
 Cada controlador recibe `ILogger<TController>`. La clase base registra inicio y resultado con la operación, identificadores del recurso y `traceId`; no registra cuerpos ni textos de búsqueda. Las excepciones se registran en el middleware.
 
-Este cambio cubre las consultas existentes y la infraestructura común. Los DTO de creación/actualización y las reglas de escritura se implementarán con cada módulo.
+Además de las consultas, el contrato se utiliza en las escrituras de categorías y en la creación de solicitudes de mantenimiento. Los métodos usan AddAsync, UpdateAsync y DeleteAsync, con DTO Create/Update, como ERP9. Las rutas HTTP existentes se conservan.
+
+Las categorías requieren descripción tanto al crear como al actualizar. Sus conteos de activos se calculan en SQL; el detalle carga los activos con su estado. El servicio valida y mapea con Mapster, y el repositorio guarda los cambios.
 
 ## Verificación sin base de datos
 

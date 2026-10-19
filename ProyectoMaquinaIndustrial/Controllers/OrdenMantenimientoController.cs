@@ -126,9 +126,9 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [EndpointSummary("Crear solicitud de mantenimiento")]
     [EndpointDescription("Registra una nueva solicitud. El estado se asigna siempre en \"Solicitada\" y el cliente no puede indicar otro. Responde 404 si el activo, el tipo de mantenimiento o el usuario solicitante no existen.")]
-    public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> CrearSolicitudAsync([FromBody] OrdenMantenimientoCrearDto solicitud, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> AddAsync([FromBody] OrdenMantenimientoCreateDto solicitud, CancellationToken cancellationToken = default)
     {
-        var response = await _service.CrearSolicitudAsync(solicitud, cancellationToken);
+        var response = await _service.AddAsync(solicitud, cancellationToken);
 
         if (!response.IsSuccess)
             return StatusCode(response.Status, response);

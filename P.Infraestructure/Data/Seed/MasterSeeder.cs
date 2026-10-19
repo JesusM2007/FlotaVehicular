@@ -37,7 +37,8 @@ public static class MasterSeeder
 
     private static Usuario CreateAdmin(string? adminPassword)
     {
-        var password = string.IsNullOrWhiteSpace(adminPassword) ? "TemporalAvance1*" : adminPassword;
+        if (string.IsNullOrWhiteSpace(adminPassword))
+            throw new InvalidOperationException("Configura Seed:AdminPassword en User Secrets (Development) o en una variable de entorno antes de crear los usuarios iniciales.");
 
         var admin = new Usuario
         {

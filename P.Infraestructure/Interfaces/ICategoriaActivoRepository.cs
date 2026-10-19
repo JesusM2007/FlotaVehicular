@@ -17,16 +17,18 @@ public interface ICategoriaActivoRepository
     Task<IReadOnlyList<CategoriaActivo>> FindByNameAsync(string name, CancellationToken cancellationToken = default);
     Task<bool> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyDictionary<int, int>> CountActivosByCategoriaAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
+    Task<int> CountActivosAsync(int id, CancellationToken cancellationToken = default);
+    Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default);
+    Task<bool> HasActivosAsync(int id, CancellationToken cancellationToken = default);
+
     // Verificaciones de negocio
     Task<bool> NombreExisteAsync(string nombre, int? excluirId = null, CancellationToken cancellationToken = default);
-
-    // GetById para actualizar (sin AsNoTracking -> ChangeTracker activo)
-    Task<CategoriaActivo?> GetForUpdateAsync(int id, CancellationToken cancellationToken = default);
 
     // Escritura
     Task<CategoriaActivo> AddAsync(CategoriaActivo entity, CancellationToken cancellationToken = default);
 
-    // Actualizar: el repositorio no necesita metodo especial; el servicio mapea y llama SaveChanges.
+    Task UpdateAsync(CategoriaActivo entity, CancellationToken cancellationToken = default);
     // Eliminar
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }
