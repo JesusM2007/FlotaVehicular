@@ -8,14 +8,14 @@ using P.Infraestructure.Data;
 using P.Infraestructure.Data.Seed;
 using P.Infraestructure.Implementation;
 using P.Infraestructure.Interfaces;
-using ProyectoMaquinaIndustrial.Middleware;
+using ProyectoMaquinaIndustrial.Configuration;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddApiControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -122,9 +122,8 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
-// Red de seguridad para excepciones no controladas: los casos de negocio
-// (400 / 404 / 409) los traduce la capa Application mediante Result<T>.
-app.UseMiddleware<ExceptionHandlingMiddleware>();
+// Traduce las excepciones de negocio y los fallos inesperados al contrato Result<T>.
+app.UseApiErrorHandling();
 
 app.UseAuthorization();
 

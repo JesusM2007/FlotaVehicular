@@ -1,3 +1,5 @@
+using P.Domain.DTO.PatternResult;
+using P.Application.Validation;
 using MapsterMapper;
 using P.Application.Interfaces;
 using P.Domain.DTO;
@@ -17,59 +19,64 @@ public class RepuestoPendienteOrdenService : IRepuestoPendienteOrdenService
         _mapper = mapper;
     }
 
-    public async Task<IReadOnlyList<RepuestoPendienteOrdenDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<RepuestoPendienteOrdenDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
         var dto = _mapper.Map<List<RepuestoPendienteOrdenDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<RepuestoPendienteOrdenDto>>.Success(dto);
     }
 
-    public async Task<RepuestoPendienteOrdenDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Result<RepuestoPendienteOrdenDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);
         if (response is null)
-            return null;
+            return Result<RepuestoPendienteOrdenDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
         var dto = _mapper.Map<RepuestoPendienteOrdenDto>(response);
-        return dto;
+        return Result<RepuestoPendienteOrdenDto>.Success(dto);
     }
 
-    public async Task<IReadOnlyList<RepuestoPendienteOrdenDto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<RepuestoPendienteOrdenDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
         var dto = _mapper.Map<List<RepuestoPendienteOrdenDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<RepuestoPendienteOrdenDto>>.Success(dto);
     }
 
-    public async Task<IReadOnlyList<RepuestoPendienteOrdenDto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<RepuestoPendienteOrdenDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
+        var errors = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize });
+        if (errors.Count > 0)
+            return Result<IReadOnlyList<RepuestoPendienteOrdenDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
         var dto = _mapper.Map<List<RepuestoPendienteOrdenDto>>(response);
-        return dto;
+        var totalRecords = await _repository.CountAsync(cancellationToken);
+        return Result<IReadOnlyList<RepuestoPendienteOrdenDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
     }
 
-    public Task<int> CountAsync(CancellationToken cancellationToken = default)
-        => _repository.CountAsync(cancellationToken);
+    public async Task<Result<int>> CountAsync(CancellationToken cancellationToken = default)
+        => Result<int>.Success(await _repository.CountAsync(cancellationToken));
 
-    public async Task<IReadOnlyList<RepuestoPendienteOrdenDto>> FindByEstadoAsync(string estado, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<RepuestoPendienteOrdenDto>>> FindByEstadoAsync(string estado, CancellationToken cancellationToken = default)
     {
         var response = await _repository.FindByEstadoAsync(estado, cancellationToken);
         var dto = _mapper.Map<List<RepuestoPendienteOrdenDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<RepuestoPendienteOrdenDto>>.Success(dto);
     }
 
-    public async Task<IReadOnlyList<RepuestoPendienteOrdenDto>> GetByOrdenMantenimientoAsync(int idOrdenMantenimiento, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<RepuestoPendienteOrdenDto>>> GetByOrdenMantenimientoAsync(int idOrdenMantenimiento, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByOrdenMantenimientoAsync(idOrdenMantenimiento, cancellationToken);
         var dto = _mapper.Map<List<RepuestoPendienteOrdenDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<RepuestoPendienteOrdenDto>>.Success(dto);
     }
 
-    public async Task<IReadOnlyList<RepuestoPendienteOrdenDto>> GetByRepuestoAsync(int idRepuesto, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<RepuestoPendienteOrdenDto>>> GetByRepuestoAsync(int idRepuesto, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByRepuestoAsync(idRepuesto, cancellationToken);
         var dto = _mapper.Map<List<RepuestoPendienteOrdenDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<RepuestoPendienteOrdenDto>>.Success(dto);
     }
 
     public Task<RepuestoPendienteOrden> AddAsync(RepuestoPendienteOrden entity, CancellationToken cancellationToken = default)

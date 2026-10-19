@@ -1,3 +1,5 @@
+using P.Domain.DTO.PatternResult;
+using P.Application.Validation;
 using MapsterMapper;
 using P.Application.Interfaces;
 using P.Domain.DTO;
@@ -17,52 +19,57 @@ public class LecturaUsoActivoService : ILecturaUsoActivoService
         _mapper = mapper;
     }
 
-    public async Task<IReadOnlyList<LecturaUsoActivoDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<LecturaUsoActivoDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
         var dto = _mapper.Map<List<LecturaUsoActivoDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<LecturaUsoActivoDto>>.Success(dto);
     }
 
-    public async Task<LecturaUsoActivoDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Result<LecturaUsoActivoDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);
         if (response is null)
-            return null;
+            return Result<LecturaUsoActivoDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
         var dto = _mapper.Map<LecturaUsoActivoDto>(response);
-        return dto;
+        return Result<LecturaUsoActivoDto>.Success(dto);
     }
 
-    public async Task<IReadOnlyList<LecturaUsoActivoDto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<LecturaUsoActivoDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
         var dto = _mapper.Map<List<LecturaUsoActivoDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<LecturaUsoActivoDto>>.Success(dto);
     }
 
-    public async Task<IReadOnlyList<LecturaUsoActivoDto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<LecturaUsoActivoDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
+        var errors = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize });
+        if (errors.Count > 0)
+            return Result<IReadOnlyList<LecturaUsoActivoDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
         var dto = _mapper.Map<List<LecturaUsoActivoDto>>(response);
-        return dto;
+        var totalRecords = await _repository.CountAsync(cancellationToken);
+        return Result<IReadOnlyList<LecturaUsoActivoDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
     }
 
-    public Task<int> CountAsync(CancellationToken cancellationToken = default)
-        => _repository.CountAsync(cancellationToken);
+    public async Task<Result<int>> CountAsync(CancellationToken cancellationToken = default)
+        => Result<int>.Success(await _repository.CountAsync(cancellationToken));
 
-    public async Task<IReadOnlyList<LecturaUsoActivoDto>> GetByActivoAsync(int idActivo, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<LecturaUsoActivoDto>>> GetByActivoAsync(int idActivo, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByActivoAsync(idActivo, cancellationToken);
         var dto = _mapper.Map<List<LecturaUsoActivoDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<LecturaUsoActivoDto>>.Success(dto);
     }
 
-    public async Task<IReadOnlyList<LecturaUsoActivoDto>> GetByUsuarioRegistroAsync(int idUsuarioRegistro, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<LecturaUsoActivoDto>>> GetByUsuarioRegistroAsync(int idUsuarioRegistro, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByUsuarioRegistroAsync(idUsuarioRegistro, cancellationToken);
         var dto = _mapper.Map<List<LecturaUsoActivoDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<LecturaUsoActivoDto>>.Success(dto);
     }
 
     public Task<LecturaUsoActivo> AddAsync(LecturaUsoActivo entity, CancellationToken cancellationToken = default)

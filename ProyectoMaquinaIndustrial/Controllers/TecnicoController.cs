@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using P.Domain.DTO.PatternResult;
 using Microsoft.AspNetCore.Mvc;
 using P.Application.Interfaces;
 using P.Domain.DTO;
@@ -6,98 +8,68 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class TecnicoController : ControllerBase
+public class TecnicoController : ApiControllerBase<TecnicoController>
 {
     private readonly ITecnicoService _service;
 
-    public TecnicoController(ITecnicoService service)
+    public TecnicoController(ITecnicoService service, ILogger<TecnicoController> logger) : base(logger)
     {
         _service = service;
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<TecnicoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
-        if (!response.Any())
-            return NotFound("No se encontraron registros.");
-
-        return Ok(response);
+        return StatusCode(response.Status, response);
     }
 
     [HttpGet("{idTecnico:int}")]
-    public async Task<ActionResult<TecnicoDetailDto>> GetByIdAsync(int idTecnico, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<TecnicoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTecnico, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idTecnico, cancellationToken);
-        if (response is null)
-            return NotFound("No se encontraron registros.");
-
-        return Ok(response);
+        return StatusCode(response.Status, response);
     }
 
     [HttpGet("SortDesc")]
-    public async Task<ActionResult<IReadOnlyList<TecnicoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
-        if (!response.Any())
-            return NotFound("No se encontraron registros.");
-
-        return Ok(response);
+        return StatusCode(response.Status, response);
     }
 
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
-    public async Task<ActionResult<IReadOnlyList<TecnicoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
     {
-        if (pageNumber < 1 || pageSize < 1 || pageSize > 100 || (long)(pageNumber - 1) * pageSize > int.MaxValue)
-            return BadRequest("La paginación no es válida: revisa el número de página y usa un tamaño de 1 a 100.");
-
-        var response = await _service.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        if (!response.Any())
-            return NotFound("No se encontraron registros.");
-
-        return Ok(response);
+        var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
+        return StatusCode(response.Status, response);
     }
 
     [HttpGet("Count")]
-    public async Task<ActionResult<int>> CountAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.CountAsync(cancellationToken);
-        return Ok(response);
+        return StatusCode(response.Status, response);
     }
 
     [HttpGet("{name}/Name")]
-    public async Task<ActionResult<IReadOnlyList<TecnicoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            return BadRequest("Debe indicar el texto a buscar.");
-
         var response = await _service.FindByNameAsync(name, cancellationToken);
-        if (!response.Any())
-            return NotFound("No se encontraron registros.");
-
-        return Ok(response);
+        return StatusCode(response.Status, response);
     }
 
     [HttpGet("{price:decimal}/PriceHigher")]
-    public async Task<ActionResult<IReadOnlyList<TecnicoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetPriceAsync([Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "El costo o tarifa no puede ser negativo.")] decimal price, CancellationToken cancellationToken = default)
     {
-        if (price < 0)
-            return BadRequest("El costo o tarifa no puede ser negativo.");
-
         var response = await _service.GetPriceAsync(price, cancellationToken);
-        if (!response.Any())
-            return NotFound("No se encontraron registros.");
-
-        return Ok(response);
+        return StatusCode(response.Status, response);
     }
 
     [HttpGet("TopPrice")]
-    public async Task<ActionResult<IReadOnlyList<TecnicoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetTop10PriceAsync(cancellationToken);
-        if (!response.Any())
-            return NotFound("No se encontraron registros.");
-
-        return Ok(response);
+        return StatusCode(response.Status, response);
     }
 }

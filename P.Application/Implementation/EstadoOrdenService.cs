@@ -1,3 +1,5 @@
+using P.Domain.DTO.PatternResult;
+using P.Application.Validation;
 using MapsterMapper;
 using P.Application.Interfaces;
 using P.Domain.DTO;
@@ -17,45 +19,50 @@ public class EstadoOrdenService : IEstadoOrdenService
         _mapper = mapper;
     }
 
-    public async Task<IReadOnlyList<EstadoOrdenDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<EstadoOrdenDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
         var dto = _mapper.Map<List<EstadoOrdenDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<EstadoOrdenDto>>.Success(dto);
     }
 
-    public async Task<EstadoOrdenDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Result<EstadoOrdenDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);
         if (response is null)
-            return null;
+            return Result<EstadoOrdenDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
         var dto = _mapper.Map<EstadoOrdenDto>(response);
-        return dto;
+        return Result<EstadoOrdenDto>.Success(dto);
     }
 
-    public async Task<IReadOnlyList<EstadoOrdenDto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<EstadoOrdenDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
         var dto = _mapper.Map<List<EstadoOrdenDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<EstadoOrdenDto>>.Success(dto);
     }
 
-    public async Task<IReadOnlyList<EstadoOrdenDto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<EstadoOrdenDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
+        var errors = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize });
+        if (errors.Count > 0)
+            return Result<IReadOnlyList<EstadoOrdenDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
         var dto = _mapper.Map<List<EstadoOrdenDto>>(response);
-        return dto;
+        var totalRecords = await _repository.CountAsync(cancellationToken);
+        return Result<IReadOnlyList<EstadoOrdenDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
     }
 
-    public Task<int> CountAsync(CancellationToken cancellationToken = default)
-        => _repository.CountAsync(cancellationToken);
+    public async Task<Result<int>> CountAsync(CancellationToken cancellationToken = default)
+        => Result<int>.Success(await _repository.CountAsync(cancellationToken));
 
-    public async Task<IReadOnlyList<EstadoOrdenDto>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<EstadoOrdenDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var response = await _repository.FindByNameAsync(name, cancellationToken);
         var dto = _mapper.Map<List<EstadoOrdenDto>>(response);
-        return dto;
+        return Result<IReadOnlyList<EstadoOrdenDto>>.Success(dto);
     }
 
     public Task<EstadoOrden> AddAsync(EstadoOrden entity, CancellationToken cancellationToken = default)
