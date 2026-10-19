@@ -1,30 +1,57 @@
 using Microsoft.EntityFrameworkCore;
+using P.Domain.Entities;
 
 namespace P.Infraestructure.Data.Seed;
 
 /// <summary>
-/// Seed de datos demo SOLO para el entorno Development.
-/// Se invoca junto a MasterSeeder desde UseSeeding/UseAsyncSeeding en Program.cs,
-/// condicionado a builder.Environment.IsDevelopment().
-/// Nunca mezclar con HasData.
+/// SEED DE DESARROLLO (UseAsyncSeeding, solo si el ambiente es Development).
+/// Datos operativos ficticios: personal, activos, tecnicos, repuestos, proveedores
+/// y ordenes de mantenimiento. Nunca llega a produccion.
+///
+/// Los catalogos (estados, roles, categorias, especialidades y tipos de
+/// mantenimiento) NO se siembran aqui: viajan dentro de la migracion via HasData.
+/// Esta clase solo inserta lo que depende de esos catalogos.
 /// </summary>
 public static class DevelopmentSeeder
 {
-    /// <summary>
-    /// TODO: datos demo (técnicos, activos, repuestos...) usando DemoData.
-    /// Idempotente: validar existencia antes de insertar.
-    /// </summary>
-    public static void Seed(DbContext context)
-    {
-        _ = context;
-    }
+    public static void Seed(DbContext context) =>
+        SeedAsync(context, CancellationToken.None).GetAwaiter().GetResult();
 
-    /// <summary>
-    /// Contraparte asincrónica para UseAsyncSeeding.
-    /// </summary>
-    public static Task SeedAsync(DbContext context, CancellationToken cancellationToken)
+    public static async Task SeedAsync(DbContext context, CancellationToken ct)
     {
-        Seed(context);
-        return Task.CompletedTask;
+        // Idempotencia: Activo solo lo siembra esta clase, asi que es un buen centinela.
+        // No se puede usar Usuario como centinela porque MasterSeeder ya creo el admin.
+        if (await context.Set<Activo>().AnyAsync(ct))
+            return;
+
+        // Todo o nada: si Migrate dejo una transaccion abierta se participa en ella;
+        // si no, se abre una propia. Asi nunca quedan datos a medias.
+        await using var transaction = context.Database.CurrentTransaction is null
+            ? await context.Database.BeginTransactionAsync(ct)
+            : null;
+
+        // 1. Entidades base (sus FK apuntan a catalogos con IDs estables)
+        context.Set<Usuario>().AddRange(DemoData.Personal());
+        await context.SaveChangesAsync(ct);
+
+        context.Set<Activo>().AddRange(DemoData.Activos());
+        context.Set<Tecnico>().AddRange(DemoData.Tecnicos());
+        context.Set<Repuesto>().AddRange(DemoData.Repuestos());
+        context.Set<Proveedor>().AddRange(DemoData.Proveedores());
+        await context.SaveChangesAsync(ct);
+
+        // 2. Tablas puente N:N con sus atributos propios
+        //    (nivel de certificacion / precio y tiempo de entrega)
+        context.Set<TecnicoEspecialidad>().AddRange(DemoData.TecnicoEspecialidades());
+        context.Set<RepuestoProveedor>().AddRange(DemoData.RepuestoProveedores());
+        await context.SaveChangesAsync(ct);
+
+        // 3. Entidades operativas: ordenes de mantenimiento.
+        //    Todas nacen en estado Solicitada y con el usuario solicitante ya sembrado.
+        context.Set<OrdenMantenimiento>().AddRange(DemoData.Ordenes());
+        await context.SaveChangesAsync(ct);
+
+        if (transaction is not null)
+            await transaction.CommitAsync(ct);
     }
 }

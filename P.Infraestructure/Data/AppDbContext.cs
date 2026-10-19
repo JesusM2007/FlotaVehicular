@@ -41,7 +41,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<CategoriaActivo>(entity =>
         {
             entity.HasKey(e => e.IdCategoriaActivo);
-            entity.HasIndex(e => e.Nombre);
+            entity.HasIndex(e => e.Nombre).IsUnique();
             entity.Property(e => e.IdCategoriaActivo).ValueGeneratedNever();
             entity.Property(e => e.Nombre).HasMaxLength(100);
             entity.Property(e => e.Descripcion).HasMaxLength(500);
@@ -69,6 +69,7 @@ public class AppDbContext : DbContext
             entity.Property(e => e.HorasUsoUltimoPreventivo).HasPrecision(18, 2);
             entity.Property(e => e.IntervaloMantenimientoHoras).HasPrecision(18, 2);
             entity.Property(e => e.FechaAdquisicion).HasColumnType("date");
+            entity.Property(e => e.FechaBaja).IsRequired(false);
 
             entity.HasOne(d => d.CategoriaActivo)
                 .WithMany(p => p.Activos)

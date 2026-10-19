@@ -1,37 +1,55 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using P.Domain.Entities;
 
 namespace P.Infraestructure.Data.Seed;
 
 /// <summary>
-/// Seed de datos dinámicos vía UseSeeding (nunca HasData).
-/// Aquí va lo que no puede ir en migraciones: contraseñas con hash,
-/// usuarios creados en tiempo de ejecución, valores calculados, etc.
-/// Se invoca desde Program.cs al configurar el DbContext.
+/// SEED MAESTRO EN TIEMPO DE EJECUCIÓN (UseSeeding).
+/// Datos indispensables en TODOS los ambientes que requieren lógica.
+/// Aquí vive el usuario administrador, porque OrdenMantenimiento.IdUsuarioSolicitante
+/// es obligatorio: sin un usuario previo no se puede crear ni una sola orden.
 /// </summary>
 public static class MasterSeeder
 {
-    /// <summary>
-    /// Ejecutado por UseSeeding (síncrono). Idempotente: validar existencia antes de insertar.
-    /// TODO: sembrar Usuario Admin (Rol de CatalogSeeder + PasswordHash generado).
-    /// </summary>
-    public static void Seed(DbContext context)
+    private const string AdminLogin = "admin";
+
+    // Versión síncrona: la usan las herramientas de EF (dotnet ef database update).
+    public static void Seed(DbContext context, string adminPassword)
     {
-        // Ejemplo 
-        // if (!context.Set<Usuario>().Any(u => u.Login == "admin"))
-        // {
-        //     context.Set<Usuario>().Add(new Usuario { ... PasswordHash = <hash> ... });
-        //     context.SaveChanges();
-        // }
-        _ = context;
+        // Idempotencia: si el administrador ya existe, no se hace nada.
+        if (context.Set<Usuario>().Any(u => u.Login == AdminLogin))
+            return;
+
+        context.Set<Usuario>().Add(CreateAdmin(adminPassword));
+        context.SaveChanges();
     }
 
-    /// <summary>
-    /// Ejecutado por UseAsyncSeeding (contraparte asincrónica obligatoria de UseSeeding).
-    /// TODO: mismo flujo que Seed pero con async/await y CancellationToken.
-    /// </summary>
-    public static Task SeedAsync(DbContext context, CancellationToken cancellationToken)
+    // Versión asíncrona: la usa la aplicación (Database.MigrateAsync en Program.cs).
+    public static async Task SeedAsync(DbContext context, string adminPassword, CancellationToken cancellationToken)
     {
-        Seed(context);
-        return Task.CompletedTask;
+        if (await context.Set<Usuario>().AnyAsync(u => u.Login == AdminLogin, cancellationToken))
+            return;
+
+        context.Set<Usuario>().Add(CreateAdmin(adminPassword));
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static Usuario CreateAdmin(string adminPassword)
+    {
+        var admin = new Usuario
+        {
+            // IdUsuario es ValueGeneratedNever: se asigna explícitamente.
+            IdUsuario = 1,
+            IdRol = SeedIds.RolAdministrador,
+            NombreCompleto = "Administrador del Sistema",
+            Login = AdminLogin,
+            Activo = true,
+            FechaCreacion = new DateTime(2026, 1, 15, 8, 0, 0, DateTimeKind.Unspecified)
+        };
+
+        // Nunca texto plano: se guarda el hash (PBKDF2 con salt aleatorio).
+        admin.PasswordHash = new PasswordHasher<Usuario>().HashPassword(admin, adminPassword);
+        return admin;
     }
 }

@@ -19,6 +19,10 @@ public record class Activo
     public decimal HorasUsoUltimoPreventivo { get; set; }
     public decimal IntervaloMantenimientoHoras { get; set; }
 
+    // Baja lógica (el enunciado prohíbe el borrado físico de activos con órdenes).
+    public bool Eliminado { get; set; }
+    public DateTime? FechaBaja { get; set; }
+
     public virtual CategoriaActivo CategoriaActivo { get; set; } = null!;
     public virtual EstadoActivo EstadoActivo { get; set; } = null!;
     public virtual ICollection<LecturaUsoActivo> LecturasUsoActivo { get; set; } = new List<LecturaUsoActivo>();

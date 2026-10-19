@@ -46,8 +46,14 @@ namespace P.Infraestructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<bool>("Eliminado")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("FechaAdquisicion")
                         .HasColumnType("date");
+
+                    b.Property<DateTime?>("FechaBaja")
+                        .HasColumnType("datetime2");
 
                     b.Property<decimal>("HorasUsoUltimoPreventivo")
                         .HasPrecision(18, 2)
@@ -132,9 +138,92 @@ namespace P.Infraestructure.Migrations
 
                     b.HasKey("IdCategoriaActivo");
 
-                    b.HasIndex("Nombre");
+                    b.HasIndex("Nombre")
+                        .IsUnique();
 
                     b.ToTable("CategoriaActivo");
+
+                    b.HasData(
+                        new
+                        {
+                            IdCategoriaActivo = 1,
+                            Descripcion = "Equipos de control numérico computerizado para mecanizado de piezas de alta precisión.",
+                            IntervaloMantenimientoHoras = 250m,
+                            MargenAvisoHoras = 30m,
+                            Nombre = "Máquina CNC"
+                        },
+                        new
+                        {
+                            IdCategoriaActivo = 2,
+                            Descripcion = "Centros de mecanizado vertical y horizontal con cambiador automático de herramientas.",
+                            IntervaloMantenimientoHoras = 200m,
+                            MargenAvisoHoras = 24m,
+                            Nombre = "Centro de Maquinado"
+                        },
+                        new
+                        {
+                            IdCategoriaActivo = 3,
+                            Descripcion = "Compresores de tornillo y de pistón para la red de aire comprimido de la planta.",
+                            IntervaloMantenimientoHoras = 400m,
+                            MargenAvisoHoras = 48m,
+                            Nombre = "Compresor"
+                        },
+                        new
+                        {
+                            IdCategoriaActivo = 4,
+                            Descripcion = "Bombas y unidades de potencia hidráulica que mueven los sistemas de prensado.",
+                            IntervaloMantenimientoHoras = 300m,
+                            MargenAvisoHoras = 36m,
+                            Nombre = "Bomba Hidráulica"
+                        },
+                        new
+                        {
+                            IdCategoriaActivo = 5,
+                            Descripcion = "Hornos de tratamiento térmico y de secado para el proceso de acabado de piezas.",
+                            IntervaloMantenimientoHoras = 500m,
+                            MargenAvisoHoras = 60m,
+                            Nombre = "Horno Industrial"
+                        },
+                        new
+                        {
+                            IdCategoriaActivo = 6,
+                            Descripcion = "Cintas transportadoras y rodillos de traslado entre estaciones de trabajo.",
+                            IntervaloMantenimientoHoras = 150m,
+                            MargenAvisoHoras = 20m,
+                            Nombre = "Transportador"
+                        },
+                        new
+                        {
+                            IdCategoriaActivo = 7,
+                            Descripcion = "Rectificadoras de superficie, bancada y cilíndricas para el acabado de tolerancias.",
+                            IntervaloMantenimientoHoras = 260m,
+                            MargenAvisoHoras = 30m,
+                            Nombre = "Rectificadora"
+                        },
+                        new
+                        {
+                            IdCategoriaActivo = 8,
+                            Descripcion = "Tornos paralelos y CN con avance automático para mecanizado de barras y bujes.",
+                            IntervaloMantenimientoHoras = 220m,
+                            MargenAvisoHoras = 25m,
+                            Nombre = "Torno Mecánico"
+                        },
+                        new
+                        {
+                            IdCategoriaActivo = 9,
+                            Descripcion = "Sierras de cinta y sierras automáticas para corte de perfiles metálicos.",
+                            IntervaloMantenimientoHoras = 180m,
+                            MargenAvisoHoras = 20m,
+                            Nombre = "Sierra Industrial"
+                        },
+                        new
+                        {
+                            IdCategoriaActivo = 10,
+                            Descripcion = "Grupos electrógenos de respaldo para continuité operativa ante falla del suministro.",
+                            IntervaloMantenimientoHoras = 350m,
+                            MargenAvisoHoras = 40m,
+                            Nombre = "Generador Eléctrico"
+                        });
                 });
 
             modelBuilder.Entity("P.Domain.Entities.DetalleRepuestoOrden", b =>
@@ -191,6 +280,68 @@ namespace P.Infraestructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Especialidad");
+
+                    b.HasData(
+                        new
+                        {
+                            IdEspecialidad = 1,
+                            Descripcion = "Ajuste de servos, husillos, sistemas de backlash y calibración de ejes de máquinas CNC.",
+                            Nombre = "Mecánica CNC"
+                        },
+                        new
+                        {
+                            IdEspecialidad = 2,
+                            Descripcion = "Tableros, motores, variadores de frecuencia, protecciones y puesta a tierra.",
+                            Nombre = "Electricidad Industrial"
+                        },
+                        new
+                        {
+                            IdEspecialidad = 3,
+                            Descripcion = "Planes de lubricación, cambio de filtros y control del desgaste por fricción.",
+                            Nombre = "Lubricación"
+                        },
+                        new
+                        {
+                            IdEspecialidad = 4,
+                            Descripcion = "Red de aire comprimido, válvulas, cilindros, purgadores y unidades de tratamiento.",
+                            Nombre = "Neumática"
+                        },
+                        new
+                        {
+                            IdEspecialidad = 5,
+                            Descripcion = "Bombas, válvulas, mangueras, filtros de retorno y control de presión en sistemas hidráulicos.",
+                            Nombre = "Hidráulica"
+                        },
+                        new
+                        {
+                            IdEspecialidad = 6,
+                            Descripcion = "Soldadura de tungsteno con protección de gas para reparación de estructuras y carcasas.",
+                            Nombre = "Soldadura TIG"
+                        },
+                        new
+                        {
+                            IdEspecialidad = 7,
+                            Descripcion = "Sistemas de refrigeración por compresión, circuitos de refrigerante y control de temperatura.",
+                            Nombre = "Refrigeración Industrial"
+                        },
+                        new
+                        {
+                            IdEspecialidad = 8,
+                            Descripcion = "Programación de PLC, diagnóstico de redes industriales y ajuste de sensores.",
+                            Nombre = "Automatización y PLC"
+                        },
+                        new
+                        {
+                            IdEspecialidad = 9,
+                            Descripcion = "Medición de vibración, análisis de espectro y detección temprana de fallas mecánicas.",
+                            Nombre = "Análisis de Vibraciones"
+                        },
+                        new
+                        {
+                            IdEspecialidad = 10,
+                            Descripcion = "Muestreo y análisis de aceite para monitorear desgaste y contaminación en equipos rotativos.",
+                            Nombre = "Analítica de Aceites"
+                        });
                 });
 
             modelBuilder.Entity("P.Domain.Entities.EstadoActivo", b =>
@@ -209,6 +360,28 @@ namespace P.Infraestructure.Migrations
                         .IsUnique();
 
                     b.ToTable("EstadoActivo");
+
+                    b.HasData(
+                        new
+                        {
+                            IdEstadoActivo = 1,
+                            Nombre = "Operativo"
+                        },
+                        new
+                        {
+                            IdEstadoActivo = 2,
+                            Nombre = "En Mantenimiento"
+                        },
+                        new
+                        {
+                            IdEstadoActivo = 3,
+                            Nombre = "Fuera de Servicio"
+                        },
+                        new
+                        {
+                            IdEstadoActivo = 4,
+                            Nombre = "Dado de Baja"
+                        });
                 });
 
             modelBuilder.Entity("P.Domain.Entities.EstadoOrden", b =>
@@ -227,6 +400,28 @@ namespace P.Infraestructure.Migrations
                         .IsUnique();
 
                     b.ToTable("EstadoOrden");
+
+                    b.HasData(
+                        new
+                        {
+                            IdEstadoOrden = 1,
+                            Nombre = "Solicitada"
+                        },
+                        new
+                        {
+                            IdEstadoOrden = 2,
+                            Nombre = "En Diagnóstico"
+                        },
+                        new
+                        {
+                            IdEstadoOrden = 3,
+                            Nombre = "En Ejecución"
+                        },
+                        new
+                        {
+                            IdEstadoOrden = 4,
+                            Nombre = "Cerrada"
+                        });
                 });
 
             modelBuilder.Entity("P.Domain.Entities.HistorialEstadoActivo", b =>
@@ -625,6 +820,26 @@ namespace P.Infraestructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Rol");
+
+                    b.HasData(
+                        new
+                        {
+                            IdRol = 1,
+                            Descripcion = "Gestiona el inventario, los catálogos y las solicitudes de mantenimiento.",
+                            Nombre = "Administrador"
+                        },
+                        new
+                        {
+                            IdRol = 2,
+                            Descripcion = "Revisa y prioriza las solicitudes de mantenimiento de la planta.",
+                            Nombre = "Supervisor"
+                        },
+                        new
+                        {
+                            IdRol = 3,
+                            Descripcion = "Ejecuta las intervenciones de mantenimiento sobre los activos asignados.",
+                            Nombre = "Técnico"
+                        });
                 });
 
             modelBuilder.Entity("P.Domain.Entities.Tecnico", b =>
@@ -725,6 +940,72 @@ namespace P.Infraestructure.Migrations
                     b.HasIndex("Nombre");
 
                     b.ToTable("TipoMantenimiento");
+
+                    b.HasData(
+                        new
+                        {
+                            IdTipoMantenimiento = 1,
+                            Descripcion = "Inspección, ajuste de backlash, lubricación de guías y verificación de herramental según horas acumuladas.",
+                            IdEspecialidadRequerida = 1,
+                            Modalidad = "Preventivo",
+                            Nombre = "Preventivo Mecánico CNC"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 2,
+                            Descripcion = "Reparación de averías en husillos, ejes, servos y sistema de cambio automático de herramientas.",
+                            IdEspecialidadRequerida = 1,
+                            Modalidad = "Correctivo",
+                            Nombre = "Correctivo Mecánico CNC"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 3,
+                            Descripcion = "Apretado de conexiones, limpieza de tableros, prueba de protecciones y verificación de aislamiento.",
+                            IdEspecialidadRequerida = 2,
+                            Modalidad = "Preventivo",
+                            Nombre = "Preventivo Eléctrico"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 4,
+                            Descripcion = "Diagnóstico y reparación de motores, sensores, variadores y fallas de arranque en equipos.",
+                            IdEspecialidadRequerida = 2,
+                            Modalidad = "Correctivo",
+                            Nombre = "Correctivo Eléctrico"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 5,
+                            Descripcion = "Reemplazo de filtros de aire, aceite y combustible, y verificación de niveles en puntos de engrase.",
+                            IdEspecialidadRequerida = 3,
+                            Modalidad = "Preventivo",
+                            Nombre = "Preventivo de Lubricación"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 6,
+                            Descripcion = "Cambio de filtros de retorno y succión, verificación de presiones y reemplazo de mangueras.",
+                            IdEspecialidadRequerida = 5,
+                            Modalidad = "Correctivo",
+                            Nombre = "Mantenimiento Hidráulico"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 7,
+                            Descripcion = "Carga de refrigerante, limpieza de condensadores y control de presiones de alta y baja.",
+                            IdEspecialidadRequerida = 7,
+                            Modalidad = "Correctivo",
+                            Nombre = "Mantenimiento de Refrigeración"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 8,
+                            Descripcion = "Revisión integral de la lógica de control, sensores, alarmas y redundancias de la línea.",
+                            IdEspecialidadRequerida = 8,
+                            Modalidad = "Preventivo",
+                            Nombre = "Mantenimiento Preventivo Global"
+                        });
                 });
 
             modelBuilder.Entity("P.Domain.Entities.Usuario", b =>

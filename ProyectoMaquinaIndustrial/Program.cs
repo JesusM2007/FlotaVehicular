@@ -8,6 +8,7 @@ using P.Infraestructure.Data;
 using P.Infraestructure.Data.Seed;
 using P.Infraestructure.Implementation;
 using P.Infraestructure.Interfaces;
+using ProyectoMaquinaIndustrial.Middleware;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -43,8 +44,6 @@ builder.Services.AddTransient<IRepuestoPendienteOrdenRepository, RepuestoPendien
 builder.Services.AddTransient<IRepuestoPendienteOrdenService, RepuestoPendienteOrdenService>();
 builder.Services.AddTransient<IEstadoOrdenRepository, EstadoOrdenRepository>();
 builder.Services.AddTransient<IEstadoOrdenService, EstadoOrdenService>();
-builder.Services.AddTransient<IRolRepository, RolRepository>();
-builder.Services.AddTransient<IRolService, RolService>();
 builder.Services.AddTransient<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddTransient<IUsuarioService, UsuarioService>();
 builder.Services.AddTransient<IHistorialEstadoActivoRepository, HistorialEstadoActivoRepository>();
@@ -52,21 +51,28 @@ builder.Services.AddTransient<IHistorialEstadoActivoService, HistorialEstadoActi
 builder.Services.AddTransient<IHistorialEstadoOrdenRepository, HistorialEstadoOrdenRepository>();
 builder.Services.AddTransient<IHistorialEstadoOrdenService, HistorialEstadoOrdenService>();
 
+var adminPassword = builder.Configuration["Seed:AdminPassword"]
+    ?? "TemporalAvance1*";
+var isDevelopment = builder.Environment.IsDevelopment();
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
-        // Datos dinámicos en tiempo de seed (nunca HasData): MasterSeeder + demo solo en Development
+        // Los seeders NO se ejecutan solos: corren dentro de Migrate/MigrateAsync,
+        // que es lo que se dispara al final de este Program (ver mas abajo).
+        // Las herramientas de EF (dotnet ef database update) usan la version sincrona.
         .UseSeeding((context, _) =>
         {
-            MasterSeeder.Seed(context);
-            if (builder.Environment.IsDevelopment())
+            MasterSeeder.Seed(context, adminPassword);
+            if (isDevelopment)
             {
                 DevelopmentSeeder.Seed(context);
             }
         })
+        // La aplicacion (Database.MigrateAsync) usa la version asincrona.
         .UseAsyncSeeding(async (context, _, cancellationToken) =>
         {
-            await MasterSeeder.SeedAsync(context, cancellationToken);
-            if (builder.Environment.IsDevelopment())
+            await MasterSeeder.SeedAsync(context, adminPassword, cancellationToken);
+            if (isDevelopment)
             {
                 await DevelopmentSeeder.SeedAsync(context, cancellationToken);
             }
@@ -84,12 +90,30 @@ var config = TypeAdapterConfig.GlobalSettings;
 builder.Services.AddSingleton(config);
 builder.Services.AddScoped<IMapper, ServiceMapper>();
 builder.Services.AddMapster();
+
+// Rol: una sola registracion de por vida (Scoped), junto al resto de sus pares.
 builder.Services.AddScoped<IRolRepository, RolRepository>();
 builder.Services.AddScoped<IRolService, RolService>();
 
-
-
 var app = builder.Build();
+
+// ---------------------------------------------------------------------
+// ARRANQUE EN ENTORNO LIMPIO
+// Aplica las migraciones pendientes y, al hacerlo, dispara los seeders
+// declarados en UseSeeding/UseAsyncSeeding. Es lo que permite levantar el
+// proyecto contra una base de datos vacia y encontrarla sembrada.
+// ---------------------------------------------------------------------
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Arranque");
+
+    await context.Database.MigrateAsync();
+
+    logger.LogInformation(
+        "Base de datos lista. Migraciones aplicadas y seeders ejecutados. TraceId: {TraceId}",
+        System.Diagnostics.Activity.Current?.TraceId.ToString() ?? "inicio-aplicacion");
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -98,6 +122,9 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 
+// Red de seguridad para excepciones no controladas: los casos de negocio
+// (400 / 404 / 409) los traduce la capa Application mediante Result<T>.
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseAuthorization();
 
