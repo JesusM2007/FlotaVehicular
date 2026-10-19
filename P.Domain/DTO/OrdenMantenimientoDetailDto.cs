@@ -1,27 +1,33 @@
 namespace P.Domain.DTO;
 
 /// <summary>
-/// DTO de DETALLE (una sola orden). Mantiene todos los campos escalares de la entidad,
-/// agrega los nombres de las relaciones aplanadas y anida las colecciones:
-/// técnicos asignados, repuestos utilizados e historial de estados.
-/// Se llena con Include/ThenInclude + Mapster.
+/// DTO de DETALLE (una sola orden).
+///
+/// Alcance Avance 1 (enunciado 5.5): solo los campos minimos del rubro G1,
+/// las relaciones resueltas del rubro G6 y el campo calculado del rubro G7.
+/// No expone Diagnostico, FechaCierre, CostoTotal ni las colecciones de
+/// tecnicos, repuestos e historial: todo eso pertenece al Avance 2 (enunciado 2.2)
+/// y su presencia aqui confundiria el alcance durante la revision.
 /// </summary>
 public record class OrdenMantenimientoDetailDto
 {
+    // Campos minimos de la orden (G1).
     public int IdOrdenMantenimiento { get; set; }
     public string? Codigo { get; set; }
     public string? Motivo { get; set; }
-    public string? Diagnostico { get; set; }
     public string? Prioridad { get; set; }
     public DateTime FechaSolicitud { get; set; }
     public DateTime? FechaProgramada { get; set; }
-    public DateTime? FechaCierre { get; set; }
-    public decimal CostoTotal { get; set; }
 
-    // FKs que se mantienen para relacionar con las otras tablas + nombres para mostrar.
+    // Activo relacionado (G6): id, codigo, nombre, estado actual y categoria.
     public int IdActivo { get; set; }
     public string? CodigoActivo { get; set; }
     public string? NombreActivo { get; set; }
+    public string? EstadoActivo { get; set; }
+    public int IdCategoriaActivo { get; set; }
+    public string? CategoriaActivo { get; set; }
+
+    // Resto de relaciones resueltas.
     public int IdTipoMantenimiento { get; set; }
     public string? NombreTipoMantenimiento { get; set; }
     public int IdEstadoOrden { get; set; }
@@ -29,8 +35,6 @@ public record class OrdenMantenimientoDetailDto
     public int IdUsuarioSolicitante { get; set; }
     public string? NombreUsuarioSolicitante { get; set; }
 
-    // Colecciones anidadas (la tabla intermedia OrdenTecnico no se expone).
-    public List<TecnicoAsignadoDto> Tecnicos { get; set; } = new();
-    public List<RepuestoUtilizadoDto> Repuestos { get; set; } = new();
-    public List<EstadoOrdenCambioDto> Historial { get; set; } = new();
+    // Campo calculado, no persistido (G7).
+    public int DiasTranscurridos { get; set; }
 }

@@ -1,9 +1,13 @@
-using P.Domain.DTO.PatternResult;
 using P.Domain.DTO;
-using P.Domain.Entities;
+using P.Domain.DTO.PatternResult;
 
 namespace P.Application.Interfaces;
 
+/// <summary>
+/// Contrato de acciones del modulo G, alcance REDUCIDO del Avance 1 (enunciado 5.5).
+/// Solo crear solicitud y consultar. No hay actualizar, eliminar ni cambiar estado:
+/// la maquina de estados es del Avance 2.
+/// </summary>
 public interface IOrdenMantenimientoService
 {
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllAsync(CancellationToken cancellationToken = default);
@@ -26,13 +30,9 @@ public interface IOrdenMantenimientoService
 
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetByUsuarioSolicitanteAsync(int idUsuarioSolicitante, CancellationToken cancellationToken = default);
 
-    Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default);
-
-    Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default);
-
-    Task<OrdenMantenimiento> AddAsync(OrdenMantenimiento entity, CancellationToken cancellationToken = default);
-
-    Task<bool> UpdateAsync(OrdenMantenimiento entity, CancellationToken cancellationToken = default);
-
-    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Crea una solicitud de mantenimiento. El estado lo asigna el servidor siempre
+    /// en "Solicitada" y el cliente no puede indicar otro (rubro G10).
+    /// </summary>
+    Task<Result<OrdenMantenimientoDetailDto>> CrearSolicitudAsync(OrdenMantenimientoCrearDto solicitud, CancellationToken cancellationToken = default);
 }

@@ -14,10 +14,10 @@ namespace P.Infraestructure.Data.Seed;
 /// </summary>
 public static class DevelopmentSeeder
 {
-    public static void Seed(DbContext context) =>
-        SeedAsync(context, CancellationToken.None).GetAwaiter().GetResult();
+    public static void Seed(DbContext context, string? demoPassword) =>
+        SeedAsync(context, demoPassword, CancellationToken.None).GetAwaiter().GetResult();
 
-    public static async Task SeedAsync(DbContext context, CancellationToken ct)
+    public static async Task SeedAsync(DbContext context, string? demoPassword, CancellationToken ct)
     {
         // Idempotencia: Activo solo lo siembra esta clase, asi que es un buen centinela.
         // No se puede usar Usuario como centinela porque MasterSeeder ya creo el admin.
@@ -31,7 +31,7 @@ public static class DevelopmentSeeder
             : null;
 
         // 1. Entidades base (sus FK apuntan a catalogos con IDs estables)
-        context.Set<Usuario>().AddRange(DemoData.Personal());
+        context.Set<Usuario>().AddRange(DemoData.Personal(demoPassword));
         await context.SaveChangesAsync(ct);
 
         context.Set<Activo>().AddRange(DemoData.Activos());

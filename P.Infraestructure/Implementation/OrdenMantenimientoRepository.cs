@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
 using P.Infraestructure.Data;
@@ -6,155 +5,153 @@ using P.Infraestructure.Interfaces;
 
 namespace P.Infraestructure.Implementation;
 
-public class OrdenMantenimientoRepository : Repository<OrdenMantenimiento, int>, IOrdenMantenimientoRepository
+/// <summary>
+/// Repositorio del modulo G. Es standalone: no hereda de Repository&lt;TEntity, TKey&gt;
+/// porque el alcance del Avance 1 no expone actualizar ni eliminar ordenes.
+///
+/// AsNoTracking en todas las lecturas: solo se consultan. Las relaciones llegan
+/// cargadas con Include para que el mapper pueda aplanar sus nombres.
+/// Las validaciones NO viven aqui: las hace el DTO de entrada en la capa Application.
+/// </summary>
+public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
 {
     private readonly AppDbContext _context;
 
-    public OrdenMantenimientoRepository(AppDbContext context) : base(context)
+    public OrdenMantenimientoRepository(AppDbContext context)
     {
         _context = context;
     }
 
-    public override async Task<OrdenMantenimiento> AddAsync(OrdenMantenimiento entity, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Base de todas las lecturas. El rubro G8 exige ver el codigo y el nombre del
+    /// activo tambien en el listado, y el G6 pide su estado y su categoria, de modo
+    /// que se include la rama completa del activo.
+    /// </summary>
+    private IQueryable<OrdenMantenimiento> ReadQuery
+        => _context.OrdenMantenimiento
+            .AsNoTracking()
+            .Include(orden => orden.Activo).ThenInclude(activo => activo.CategoriaActivo)
+            .Include(orden => orden.Activo).ThenInclude(activo => activo.EstadoActivo)
+            .Include(orden => orden.TipoMantenimiento)
+            .Include(orden => orden.EstadoOrden)
+            .Include(orden => orden.UsuarioSolicitante);
+
+    public async Task<IReadOnlyList<OrdenMantenimiento>> GetAllAsync(CancellationToken cancellationToken = default)
+        => await ReadQuery
+            .OrderBy(orden => orden.IdOrdenMantenimiento)
+            .ToListAsync(cancellationToken);
+
+    public async Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        => await ReadQuery.SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
+
+    public async Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+        => await ReadQuery
+            .OrderByDescending(orden => orden.Codigo)
+            .ThenBy(orden => orden.IdOrdenMantenimiento)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OrdenMantenimiento>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+        => await ReadQuery
+            .OrderBy(orden => orden.IdOrdenMantenimiento)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+    // El conteo se resuelve con COUNT(*) en SQL Server: nunca cargando la coleccion.
+    public Task<int> CountAsync(CancellationToken cancellationToken = default)
+        => _context.OrdenMantenimiento.CountAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OrdenMantenimiento>> FindByCodigoAsync(string codigo, CancellationToken cancellationToken = default)
+        => await ReadQuery
+            .Where(orden => orden.Codigo.Contains(codigo))
+            .OrderBy(orden => orden.IdOrdenMantenimiento)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OrdenMantenimiento>> GetByActivoAsync(int idActivo, CancellationToken cancellationToken = default)
+        => await ReadQuery
+            .Where(orden => orden.IdActivo == idActivo)
+            .OrderBy(orden => orden.IdOrdenMantenimiento)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OrdenMantenimiento>> GetByTipoMantenimientoAsync(int idTipoMantenimiento, CancellationToken cancellationToken = default)
+        => await ReadQuery
+            .Where(orden => orden.IdTipoMantenimiento == idTipoMantenimiento)
+            .OrderBy(orden => orden.IdOrdenMantenimiento)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OrdenMantenimiento>> GetByEstadoOrdenAsync(int idEstadoOrden, CancellationToken cancellationToken = default)
+        => await ReadQuery
+            .Where(orden => orden.IdEstadoOrden == idEstadoOrden)
+            .OrderBy(orden => orden.IdOrdenMantenimiento)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<OrdenMantenimiento>> GetByUsuarioSolicitanteAsync(int idUsuarioSolicitante, CancellationToken cancellationToken = default)
+        => await ReadQuery
+            .Where(orden => orden.IdUsuarioSolicitante == idUsuarioSolicitante)
+            .OrderBy(orden => orden.IdOrdenMantenimiento)
+            .ToListAsync(cancellationToken);
+
+    // =====================================================================
+    // Verificaciones de relaciones (AnyAsync: no traen filas, solo[bool>)
+    // =====================================================================
+
+    // Un activo dado de baja logica (Eliminado = 1) no admite nuevas solicitudes.
+    public Task<bool> ActivoExistsAsync(int idActivo, CancellationToken cancellationToken = default)
+        => _context.Activo.AnyAsync(activo => activo.IdActivo == idActivo && !activo.Eliminado, cancellationToken);
+
+    public Task<bool> TipoMantenimientoExistsAsync(int idTipoMantenimiento, CancellationToken cancellationToken = default)
+        => _context.TipoMantenimiento.AnyAsync(tipo => tipo.IdTipoMantenimiento == idTipoMantenimiento, cancellationToken);
+
+    public Task<bool> UsuarioExistsAsync(int idUsuario, CancellationToken cancellationToken = default)
+        => _context.Usuario.AnyAsync(usuario => usuario.IdUsuario == idUsuario && usuario.Activo, cancellationToken);
+
+    /// <summary>
+    /// Resuelve el id del estado inicial por su NOMBRE y no por un numero fijo:
+    /// si el catalogo cambiara de id, la creacion seguiria funcionando.
+    /// SQL: SELECT IdEstadoOrden FROM EstadoOrden WHERE Nombre = @nombre
+    /// </summary>
+    public async Task<int?> GetIdEstadoPorNombreAsync(string nombre, CancellationToken cancellationToken = default)
+        => await _context.EstadoOrden
+            .Where(estado => estado.Nombre == nombre)
+            .Select(estado => (int?)estado.IdEstadoOrden)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// Ultimo correlativo usado, para que el servicio arme el codigo ORD-AAAA-NNNN.
+    /// SQL: SELECT TOP 1 Codigo FROM OrdenMantenimiento ORDER BY IdOrdenMantenimiento DESC
+    /// </summary>
+    public async Task<int> GetUltimoSecuencialAsync(CancellationToken cancellationToken = default)
+    {
+        var ultimo = await _context.OrdenMantenimiento
+            .OrderByDescending(orden => orden.IdOrdenMantenimiento)
+            .Select(orden => orden.Codigo)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return int.TryParse(ultimo?.Split('-').Last(), out var secuencial) ? secuencial : 0;
+    }
+
+    // =====================================================================
+    // Escritura
+    // =====================================================================
+
+    /// <summary>
+    /// IdOrdenMantenimiento es ValueGeneratedNever (no es IDENTITY en la migracion):
+    /// el siguiente numero se calcula con LINQ sobre Max.
+    /// SQL: SELECT MAX(IdOrdenMantenimiento) FROM OrdenMantenimiento
+    /// </summary>
+    public async Task<OrdenMantenimiento> AddAsync(OrdenMantenimiento entity, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();
 
-        _context.Entry(entity).State = EntityState.Added;
+        var lastId = await _context.OrdenMantenimiento
+            .MaxAsync(orden => (int?)orden.IdOrdenMantenimiento, cancellationToken) ?? 0;
+
+        entity.IdOrdenMantenimiento = lastId + 1;
+
+        await _context.OrdenMantenimiento.AddAsync(entity, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+
         return entity;
-    }
-
-    protected override int GetKey(OrdenMantenimiento entity) => entity.IdOrdenMantenimiento;
-
-    protected override Expression<Func<OrdenMantenimiento, bool>> CreateKeyPredicate(int id)
-        => entity => entity.IdOrdenMantenimiento == id;
-
-    // Las listas muestran nombres de Activo, TipoMantenimiento, EstadoOrden y UsuarioSolicitante:
-    // el Include es lo que necesita OrdenMantenimientoListDto.
-    protected override IQueryable<OrdenMantenimiento> ReadQuery
-        => base.ReadQuery
-            .Include(entity => entity.Activo)
-            .Include(entity => entity.TipoMantenimiento)
-            .Include(entity => entity.EstadoOrden)
-            .Include(entity => entity.UsuarioSolicitante);
-
-    // Detalle: carga anticipada (Eager Loading) de todas las ramas que anida OrdenMantenimientoDetailDto.
-    // Tres colecciones en la misma consulta: AsSplitQuery evita la explosion cartesiana.
-    public override async Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-    {
-        var response = await ReadQuery
-            .Include(entity => entity.OrdenTecnicos)
-                .ThenInclude(ot => ot.Tecnico)
-            .Include(entity => entity.RepuestosUtilizados)
-                .ThenInclude(ru => ru.DetallesRepuestoOrden)
-                .ThenInclude(d => d.Repuesto)
-            .Include(entity => entity.HistorialesEstadoOrden)
-                .ThenInclude(h => h.EstadoAnterior)
-            .Include(entity => entity.HistorialesEstadoOrden)
-                .ThenInclude(h => h.EstadoNuevo)
-            .AsSplitQuery()
-            .SingleOrDefaultAsync(CreateKeyPredicate(id), cancellationToken);
-        return response;
-    }
-
-    public async Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
-    {
-        var response = await ReadQuery
-            .OrderByDescending(entity => entity.Codigo)
-            .ThenBy(entity => entity.IdOrdenMantenimiento)
-            .ToListAsync(cancellationToken);
-        return response;
-    }
-
-    public async Task<IReadOnlyList<OrdenMantenimiento>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan((long)(pageNumber - 1) * pageSize, int.MaxValue);
-
-        var response = await ReadQuery
-            .OrderBy(entity => entity.IdOrdenMantenimiento)
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync(cancellationToken);
-        return response;
-    }
-
-    public async Task<int> CountAsync(CancellationToken cancellationToken = default)
-    {
-        var response = await ReadQuery
-            .CountAsync(cancellationToken);
-        return response;
-    }
-
-    public async Task<IReadOnlyList<OrdenMantenimiento>> FindByCodigoAsync(string codigo, CancellationToken cancellationToken = default)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(codigo);
-        codigo = codigo.Trim();
-
-        var response = await ReadQuery
-            .Where(entity => entity.Codigo.Contains(codigo))
-            .OrderBy(entity => entity.IdOrdenMantenimiento)
-            .ToListAsync(cancellationToken);
-        return response;
-    }
-
-    public async Task<IReadOnlyList<OrdenMantenimiento>> GetByActivoAsync(int idActivo, CancellationToken cancellationToken = default)
-    {
-        var response = await ReadQuery
-            .Where(entity => entity.IdActivo == idActivo)
-            .OrderBy(entity => entity.IdOrdenMantenimiento)
-            .ToListAsync(cancellationToken);
-        return response;
-    }
-
-    public async Task<IReadOnlyList<OrdenMantenimiento>> GetByTipoMantenimientoAsync(int idTipoMantenimiento, CancellationToken cancellationToken = default)
-    {
-        var response = await ReadQuery
-            .Where(entity => entity.IdTipoMantenimiento == idTipoMantenimiento)
-            .OrderBy(entity => entity.IdOrdenMantenimiento)
-            .ToListAsync(cancellationToken);
-        return response;
-    }
-
-    public async Task<IReadOnlyList<OrdenMantenimiento>> GetByEstadoOrdenAsync(int idEstadoOrden, CancellationToken cancellationToken = default)
-    {
-        var response = await ReadQuery
-            .Where(entity => entity.IdEstadoOrden == idEstadoOrden)
-            .OrderBy(entity => entity.IdOrdenMantenimiento)
-            .ToListAsync(cancellationToken);
-        return response;
-    }
-
-    public async Task<IReadOnlyList<OrdenMantenimiento>> GetByUsuarioSolicitanteAsync(int idUsuarioSolicitante, CancellationToken cancellationToken = default)
-    {
-        var response = await ReadQuery
-            .Where(entity => entity.IdUsuarioSolicitante == idUsuarioSolicitante)
-            .OrderBy(entity => entity.IdOrdenMantenimiento)
-            .ToListAsync(cancellationToken);
-        return response;
-    }
-
-    public async Task<IReadOnlyList<OrdenMantenimiento>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(price);
-
-        var response = await ReadQuery
-            .Where(entity => entity.CostoTotal >= price)
-            .OrderBy(entity => entity.IdOrdenMantenimiento)
-            .ToListAsync(cancellationToken);
-        return response;
-    }
-
-    public async Task<IReadOnlyList<OrdenMantenimiento>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
-    {
-        var response = await ReadQuery
-            .OrderByDescending(entity => entity.CostoTotal)
-            .ThenBy(entity => entity.IdOrdenMantenimiento)
-            .Take(10)
-            .ToListAsync(cancellationToken);
-        return response;
     }
 }

@@ -24,15 +24,15 @@ namespace P.Infraestructure.Data.Seed;
 /// </summary>
 internal static class DemoData
 {
-    // Contrasena compartida de los usuarios de prueba (solo ambiente Development)
-    private const string DevPassword = "Mantenimiento2026*";
-
     // =====================================================================
     // USUARIOS
     // El Id 1 ("admin") lo crea MasterSeeder en todos los ambientes.
     // =====================================================================
-    public static List<Usuario> Personal()
+    public static List<Usuario> Personal(string? demoPassword)
     {
+        if (string.IsNullOrWhiteSpace(demoPassword))
+            throw new InvalidOperationException("Configura Seed:DemoPassword en User Secrets antes de crear los usuarios de demostración.");
+
         var hasher = new PasswordHasher<Usuario>();
         var usuarios = new List<Usuario>
         {
@@ -65,7 +65,7 @@ internal static class DemoData
             }
         };
 
-        usuarios.ForEach(u => u.PasswordHash = hasher.HashPassword(u, DevPassword));
+        usuarios.ForEach(u => u.PasswordHash = hasher.HashPassword(u, demoPassword));
         return usuarios;
     }
 

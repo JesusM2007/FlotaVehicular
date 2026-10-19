@@ -1,8 +1,8 @@
-using P.Domain.DTO.PatternResult;
-using P.Application.Validation;
 using MapsterMapper;
 using P.Application.Interfaces;
+using P.Application.Validation;
 using P.Domain.DTO;
+using P.Domain.DTO.PatternResult;
 using P.Domain.Entities;
 using P.Infraestructure.Interfaces;
 
@@ -10,6 +10,15 @@ namespace P.Application.Implementation;
 
 public class OrdenMantenimientoService : IOrdenMantenimientoService
 {
+    /// <summary>Nombre del estado inicial en el catalogo. Se resuelve por nombre, no por id fijo.</summary>
+    private const string EstadoInicial = "Solicitada";
+
+    /// <summary>
+    /// Usuario del sistema usado cuando el cuerpo no indica solicitante.
+    /// En el Avance 1 no hay autenticacion (excluida por el enunciado 2.2).
+    /// </summary>
+    private const int UsuarioPorDefecto = 1;
+
     private readonly IOrdenMantenimientoRepository _repository;
     private readonly IMapper _mapper;
 
@@ -93,26 +102,61 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
+    // =====================================================================
+    // CREAR SOLICITUD  (rubros G2, G9 y G10)
+    // =====================================================================
+    public async Task<Result<OrdenMantenimientoDetailDto>> CrearSolicitudAsync(OrdenMantenimientoCrearDto solicitud, CancellationToken cancellationToken = default)
     {
-        var response = await _repository.GetPriceAsync(price, cancellationToken);
-        var dto = _mapper.Map<List<OrdenMantenimientoListDto>>(response);
-        return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Success(dto);
+        // 1. Validaciones de formato (DataAnnotations) con detalle por campo -> 400
+        var errors = DtoValidator.Validate(solicitud);
+        if (errors.Count > 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                400, "Bad Request", "La solicitud no cumple las validaciones de formato.", "VALIDACION", errors);
+
+        // 2. Reglas de negocio: la orden debe apuntar a un activo real (G9 -> 404)
+        if (!await _repository.ActivoExistsAsync(solicitud.IdActivo, cancellationToken))
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", $"El activo {solicitud.IdActivo} no existe o está dado de baja.", "ACTIVO_NO_EXISTE");
+
+        if (!await _repository.TipoMantenimientoExistsAsync(solicitud.IdTipoMantenimiento, cancellationToken))
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", $"El tipo de mantenimiento {solicitud.IdTipoMantenimiento} no existe.", "TIPO_NO_EXISTE");
+
+        var idUsuario = solicitud.IdUsuarioSolicitante ?? UsuarioPorDefecto;
+        if (!await _repository.UsuarioExistsAsync(idUsuario, cancellationToken))
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", $"El usuario solicitante {idUsuario} no existe o está inactivo.", "USUARIO_NO_EXISTE");
+
+        // 3. El estado lo decide el servidor: siempre "Solicitada" (G10)
+        var idEstadoInicial = await _repository.GetIdEstadoPorNombreAsync(EstadoInicial, cancellationToken);
+        if (idEstadoInicial is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                500, "Internal Server Error",
+                $"El catálogo de estados no contiene '{EstadoInicial}'. Revise CatalogSeeder.", "CATALOGO_ESTADO_INVALIDO");
+
+        // 4. DTO de entrada -> entidad. El mapper ignora Id, Codigo y las navegaciones.
+        var entity = _mapper.Map<OrdenMantenimiento>(solicitud);
+
+        // 5. Datos que define el servidor, nunca el cliente
+        entity.IdEstadoOrden = idEstadoInicial.Value;
+        entity.IdUsuarioSolicitante = idUsuario;
+        entity.FechaSolicitud = solicitud.FechaSolicitud ?? DateTime.UtcNow;
+        entity.CostoTotal = 0m;                      // el costo total es del Avance 2
+        entity.Diagnostico = null;                   // la maquina de estados es del Avance 2
+        entity.FechaCierre = null;
+
+        // 6. Codigo correlativo ORD-AAAA-NNNN, igual que el patron de los seeders
+        var fecha = entity.FechaSolicitud;
+        var secuencial = await _repository.GetUltimoSecuencialAsync(cancellationToken) + 1;
+        entity.Codigo = $"ORD-{fecha.Year}-{secuencial:0000}";
+
+        // 7. INSERT (el repositorio resuelve el IdOrdenMantenimiento con Max + 1)
+        await _repository.AddAsync(entity, cancellationToken);
+
+        // 8. Se vuelve a leer con relaciones para responder el detalle completo
+        var created = await _repository.GetByIdAsync(entity.IdOrdenMantenimiento, cancellationToken);
+        var data = _mapper.Map<OrdenMantenimientoDetailDto>(created!);
+
+        return Result<OrdenMantenimientoDetailDto>.Success(data, 201, "Created", "Solicitud registrada.");
     }
-
-    public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
-    {
-        var response = await _repository.GetTop10PriceAsync(cancellationToken);
-        var dto = _mapper.Map<List<OrdenMantenimientoListDto>>(response);
-        return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Success(dto);
-    }
-
-    public Task<OrdenMantenimiento> AddAsync(OrdenMantenimiento entity, CancellationToken cancellationToken = default)
-        => _repository.AddAsync(entity, cancellationToken);
-
-    public Task<bool> UpdateAsync(OrdenMantenimiento entity, CancellationToken cancellationToken = default)
-        => _repository.UpdateAsync(entity, cancellationToken);
-
-    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
-        => _repository.DeleteAsync(id, cancellationToken);
 }

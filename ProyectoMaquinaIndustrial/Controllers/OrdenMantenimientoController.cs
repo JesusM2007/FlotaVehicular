@@ -17,14 +17,23 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         _service = service;
     }
 
+    // El esquema del listado se declara de forma explicita: sin ProducesResponseType,
+    // el generador de OpenAPI no publica el cuerpo de las respuestas 200 en las listas.
+
     [HttpGet]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Listar ordenes de mantenimiento")]
+    [EndpointDescription("Devuelve el listado con el codigo y nombre del activo, su estado y categoria, el estado de la orden y los dias transcurridos desde la solicitud.")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
-    [HttpGet("{idOrdenMantenimiento:int}")]
+    [HttpGet("{idOrdenMantenimiento:int}", Name = "GetOrdenMantenimientoById")]
+    [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
+    [EndpointSummary("Consultar detalle de una orden")]
+    [EndpointDescription("Devuelve todos los campos de la orden, el activo relacionado con su id, codigo, nombre, estado y categoria, y los dias transcurridos desde la solicitud. Responde 404 si la orden no existe.")]
     public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idOrdenMantenimiento, cancellationToken);
@@ -32,6 +41,8 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     }
 
     [HttpGet("SortDesc")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Listar ordenes ordenadas por codigo descendente")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
@@ -39,6 +50,9 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     }
 
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Listar ordenes con paginacion")]
+    [EndpointDescription("Pagina de 1 a 100 registros. Responde 400 con el detalle por campo si la paginacion no es valida.")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
@@ -46,6 +60,8 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     }
 
     [HttpGet("Count")]
+    [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
+    [EndpointSummary("Contar ordenes de mantenimiento")]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.CountAsync(cancellationToken);
@@ -53,6 +69,8 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     }
 
     [HttpGet("{codigo}/Codigo")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Buscar ordenes por codigo")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> FindByCodigoAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string codigo, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByCodigoAsync(codigo, cancellationToken);
@@ -60,6 +78,9 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     }
 
     [HttpGet("by-activo/{idActivo:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Listar ordenes filtradas por activo")]
+    [EndpointDescription("Filtro minimo exigido por el enunciado. Cada orden incluye el codigo y el nombre del activo, su estado, su categoria y los dias transcurridos.")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetByActivoAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByActivoAsync(idActivo, cancellationToken);
@@ -67,6 +88,8 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     }
 
     [HttpGet("by-tipo-mantenimiento/{idTipoMantenimiento:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Listar ordenes por tipo de mantenimiento")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetByTipoMantenimientoAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTipoMantenimiento, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByTipoMantenimientoAsync(idTipoMantenimiento, cancellationToken);
@@ -74,6 +97,9 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     }
 
     [HttpGet("by-estado-orden/{idEstadoOrden:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Listar ordenes por estado")]
+    [EndpointDescription("En el Avance 1 todas las ordenes nacen en Solicitada; este filtro existe para consultar el catalogo de estados usado.")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetByEstadoOrdenAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEstadoOrden, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByEstadoOrdenAsync(idEstadoOrden, cancellationToken);
@@ -81,23 +107,35 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     }
 
     [HttpGet("by-usuario-solicitante/{idUsuarioSolicitante:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Listar ordenes por usuario solicitante")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetByUsuarioSolicitanteAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idUsuarioSolicitante, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByUsuarioSolicitanteAsync(idUsuarioSolicitante, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
-    [HttpGet("{price:decimal}/PriceHigher")]
-    public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetPriceAsync([Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "El costo o tarifa no puede ser negativo.")] decimal price, CancellationToken cancellationToken = default)
+    // =====================================================================
+    // CREAR SOLICITUD  (rubro G2)
+    // El cliente no envia estado: el servicio lo fuerza en "Solicitada" (G10).
+    // El DTO de entrada no tiene propiedad de estado, ni siquiera por error.
+    // =====================================================================
+    [HttpPost]
+    [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Crear solicitud de mantenimiento")]
+    [EndpointDescription("Registra una nueva solicitud. El estado se asigna siempre en \"Solicitada\" y el cliente no puede indicar otro. Responde 404 si el activo, el tipo de mantenimiento o el usuario solicitante no existen.")]
+    public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> CrearSolicitudAsync([FromBody] OrdenMantenimientoCrearDto solicitud, CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetPriceAsync(price, cancellationToken);
-        return StatusCode(response.Status, response);
-    }
+        var response = await _service.CrearSolicitudAsync(solicitud, cancellationToken);
 
-    [HttpGet("TopPrice")]
-    public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
-    {
-        var response = await _service.GetTop10PriceAsync(cancellationToken);
-        return StatusCode(response.Status, response);
+        if (!response.IsSuccess)
+            return StatusCode(response.Status, response);
+
+        // 201 Created + encabezado Location: /api/OrdenMantenimiento/{id}
+        return CreatedAtRoute("GetOrdenMantenimientoById",
+            new { idOrdenMantenimiento = response.Data!.IdOrdenMantenimiento },
+            response);
     }
 }

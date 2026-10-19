@@ -15,7 +15,7 @@ public static class MasterSeeder
     private const string AdminLogin = "admin";
 
     // Versión síncrona: la usan las herramientas de EF (dotnet ef database update).
-    public static void Seed(DbContext context, string adminPassword)
+    public static void Seed(DbContext context, string? adminPassword)
     {
         // Idempotencia: si el administrador ya existe, no se hace nada.
         if (context.Set<Usuario>().Any(u => u.Login == AdminLogin))
@@ -26,7 +26,7 @@ public static class MasterSeeder
     }
 
     // Versión asíncrona: la usa la aplicación (Database.MigrateAsync en Program.cs).
-    public static async Task SeedAsync(DbContext context, string adminPassword, CancellationToken cancellationToken)
+    public static async Task SeedAsync(DbContext context, string? adminPassword, CancellationToken cancellationToken)
     {
         if (await context.Set<Usuario>().AnyAsync(u => u.Login == AdminLogin, cancellationToken))
             return;
@@ -35,8 +35,11 @@ public static class MasterSeeder
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    private static Usuario CreateAdmin(string adminPassword)
+    private static Usuario CreateAdmin(string? adminPassword)
     {
+        if (string.IsNullOrWhiteSpace(adminPassword))
+            throw new InvalidOperationException("Configura Seed:AdminPassword en User Secrets (Development) o en una variable de entorno antes de crear el administrador inicial.");
+
         var admin = new Usuario
         {
             // IdUsuario es ValueGeneratedNever: se asigna explícitamente.

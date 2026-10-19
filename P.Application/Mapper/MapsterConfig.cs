@@ -6,6 +6,27 @@ namespace P.Application.Mapper
 {
     public static class MapsterConfig
     {
+        /// <summary>
+        /// Campo calculado del modulo G (rubros G7): dias completos transcurridos
+        /// desde la fecha de solicitud hasta hoy. No se persiste: se deriva al mapear.
+        /// Se encapsula en un metodo para que la regla este en un solo lugar y sea
+        /// facil de explicar y de probar en la defensa.
+        /// </summary>
+        public static int DiasTranscurridos(DateTime fechaSolicitud)
+        {
+            // Las fechas se guardan en UTC (UtcNow) pero las del seeder son naive y
+            // representan hora local. Se normaliza a local antes de comparar, o el
+            // calculo sale corrido segun el desfase de zona horaria del servidor.
+            var referencia = fechaSolicitud.Kind == DateTimeKind.Utc
+                ? fechaSolicitud.ToLocalTime()
+                : fechaSolicitud;
+
+            var dias = (int)(DateTime.Now.Date - referencia.Date).TotalDays;
+
+            // Una orden no puede tener días negativos: si la fecha es futura, es 0.
+            return Math.Max(dias, 0);
+        }
+
         public static void Configure()
         {
             TypeAdapterConfig<Usuario, UsuarioDto>.NewConfig()
@@ -96,17 +117,23 @@ namespace P.Application.Mapper
                 .Map(dest => dest.FechaLectura, src => src.FechaLectura)
                 .Map(dest => dest.HorasAcumuladas, src => src.HorasAcumuladas);
 
-            // OrdenMantenimiento -> OrdenMantenimientoListDto (listas): los escalares con el mismo
-            // nombre se copian solos; solo se mapean los nombres aplanados de las relaciones.
+            // =====================================================================
+            // MODULO G - ORDEN DE MANTENIMIENTO (alcance reducido del Avance 1)
+            // Escalares con el mismo nombre se copian solos; se mapean los nombres
+            // aplanados de las relaciones y el campo calculado de dias transcurridos.
+            // No se mapean Diagnostico, FechaCierre ni CostoTotal: son del Avance 2.
+            // =====================================================================
             TypeAdapterConfig<OrdenMantenimiento, OrdenMantenimientoListDto>.NewConfig()
                 .Map(dest => dest.CodigoActivo, src => src.Activo.Codigo)
                 .Map(dest => dest.NombreActivo, src => src.Activo.Nombre)
+                .Map(dest => dest.EstadoActivo, src => src.Activo.EstadoActivo.Nombre)
+                .Map(dest => dest.CategoriaActivo, src => src.Activo.CategoriaActivo.Nombre)
                 .Map(dest => dest.NombreTipoMantenimiento, src => src.TipoMantenimiento.Nombre)
                 .Map(dest => dest.NombreEstadoOrden, src => src.EstadoOrden.Nombre)
-                .Map(dest => dest.NombreUsuarioSolicitante, src => src.UsuarioSolicitante.NombreCompleto);
+                .Map(dest => dest.NombreUsuarioSolicitante, src => src.UsuarioSolicitante.NombreCompleto)
+                // Campo calculado (G7): no es columna, se deriva al mapear.
+                .Map(dest => dest.DiasTranscurridos, src => DiasTranscurridos(src.FechaSolicitud));
 
-            // OrdenMantenimiento -> OrdenMantenimientoDetailDto (detalle): escalares + nombres aplanados
-            // + colecciones anidadas. La tabla intermedia OrdenTecnico no se expone: se salta hacia Tecnico.
             TypeAdapterConfig<OrdenMantenimiento, OrdenMantenimientoDetailDto>.NewConfig()
                 .Map(dest => dest.IdOrdenMantenimiento, src => src.IdOrdenMantenimiento)
                 .Map(dest => dest.IdActivo, src => src.IdActivo)
@@ -115,56 +142,42 @@ namespace P.Application.Mapper
                 .Map(dest => dest.IdUsuarioSolicitante, src => src.IdUsuarioSolicitante)
                 .Map(dest => dest.Codigo, src => src.Codigo)
                 .Map(dest => dest.Motivo, src => src.Motivo)
-                .Map(dest => dest.Diagnostico, src => src.Diagnostico)
                 .Map(dest => dest.Prioridad, src => src.Prioridad)
                 .Map(dest => dest.FechaSolicitud, src => src.FechaSolicitud)
                 .Map(dest => dest.FechaProgramada, src => src.FechaProgramada)
-                .Map(dest => dest.FechaCierre, src => src.FechaCierre)
-                .Map(dest => dest.CostoTotal, src => src.CostoTotal)
+                // Rubro G6: el activo con id, codigo, nombre, estado actual y categoria.
                 .Map(dest => dest.CodigoActivo, src => src.Activo.Codigo)
                 .Map(dest => dest.NombreActivo, src => src.Activo.Nombre)
+                .Map(dest => dest.EstadoActivo, src => src.Activo.EstadoActivo.Nombre)
+                .Map(dest => dest.IdCategoriaActivo, src => src.Activo.IdCategoriaActivo)
+                .Map(dest => dest.CategoriaActivo, src => src.Activo.CategoriaActivo.Nombre)
                 .Map(dest => dest.NombreTipoMantenimiento, src => src.TipoMantenimiento.Nombre)
                 .Map(dest => dest.NombreEstadoOrden, src => src.EstadoOrden.Nombre)
                 .Map(dest => dest.NombreUsuarioSolicitante, src => src.UsuarioSolicitante.NombreCompleto)
-                .Map(dest => dest.Tecnicos, src => src.OrdenTecnicos
-                    .Select(ot => new TecnicoAsignadoDto
-                    {
-                        IdTecnico = ot.IdTecnico,
-                        Identificacion = ot.Tecnico.Identificacion,
-                        NombreCompleto = ot.Tecnico.NombreCompleto,
-                        Telefono = ot.Tecnico.Telefono,
-                        FechaAsignacion = ot.FechaAsignacion,
-                        HorasTrabajadas = ot.HorasTrabajadas,
-                        TarifaHoraAplicada = ot.TarifaHoraAplicada
-                    })
-                    .OrderBy(t => t.NombreCompleto).ToList())
-                .Map(dest => dest.Repuestos, src => src.RepuestosUtilizados == null
-                    ? new List<RepuestoUtilizadoDto>()
-                    : src.RepuestosUtilizados.DetallesRepuestoOrden
-                        .Select(d => new RepuestoUtilizadoDto
-                        {
-                            IdDetalleRepuestoOrden = d.IdDetalleRepuestoOrden,
-                            IdRepuesto = d.IdRepuesto,
-                            CodigoRepuesto = d.Repuesto.Codigo,
-                            NombreRepuesto = d.Repuesto.Nombre,
-                            Cantidad = d.Cantidad,
-                            CostoUnitarioAplicado = d.CostoUnitarioAplicado,
-                            FechaUso = d.FechaUso,
-                            Subtotal = d.Subtotal
-                        })
-                        .OrderBy(r => r.NombreRepuesto).ToList())
-                .Map(dest => dest.Historial, src => src.HistorialesEstadoOrden
-                    .OrderByDescending(h => h.FechaCambio)
-                    .Select(h => new EstadoOrdenCambioDto
-                    {
-                        IdHistorialEstadoOrden = h.IdHistorialEstadoOrden,
-                        NombreEstadoAnterior = h.EstadoAnterior == null ? null : h.EstadoAnterior.Nombre,
-                        NombreEstadoNuevo = h.EstadoNuevo == null ? null : h.EstadoNuevo.Nombre,
-                        FechaCambio = h.FechaCambio,
-                        Observacion = h.Observacion
-                    }).ToList());
+                // Campo calculado (G7): no es columna, se deriva al mapear.
+                .Map(dest => dest.DiasTranscurridos, src => DiasTranscurridos(src.FechaSolicitud));
 
-            
+            // DTO de entrada -> entidad. Se ignoran explicitamente los campos que el
+            // cliente NO controla (rubro G10): el estado lo pone el servicio siempre en
+            // "Solicitada" y el codigo correlativo tambien.
+            TypeAdapterConfig<OrdenMantenimientoCrearDto, OrdenMantenimiento>.NewConfig()
+                .Ignore(dest => dest.IdOrdenMantenimiento)      // lo calcula el repositorio (Max + 1)
+                .Ignore(dest => dest.Codigo)                     // lo arma el servicio (ORD-AAAA-NNNN)
+                .Ignore(dest => dest.IdEstadoOrden)              // lo fuerza el servicio en "Solicitada"
+                .Ignore(dest => dest.IdUsuarioSolicitante)       // lo resuelve el servicio
+                .Ignore(dest => dest.CostoTotal)                 // costo total: Avance 2
+                .Ignore(dest => dest.Diagnostico)                // maquina de estados: Avance 2
+                .Ignore(dest => dest.FechaCierre)               // cierre: Avance 2
+                .Ignore(dest => dest.Activo)                     // basta con IdActivo
+                .Ignore(dest => dest.TipoMantenimiento)          // basta con IdTipoMantenimiento
+                .Ignore(dest => dest.EstadoOrden)               // lo define el servicio
+                .Ignore(dest => dest.UsuarioSolicitante)         // lo define el servicio
+                .Ignore(dest => dest.OrdenTecnicos)              // asignacion de tecnicos: Avance 2
+                .Ignore(dest => dest.RepuestosUtilizados)        // repuestos utilizados: Avance 2
+                .Ignore(dest => dest.RepuestosPendientesOrden)  // espera de repuesto: Avance 2
+                .Ignore(dest => dest.HistorialesEstadoOrden);    // historial automatico: Avance 2
+
+
             TypeAdapterConfig<Proveedor, ProveedorDto>.NewConfig()
                 .Map(dest => dest.IdProveedor, src => src.IdProveedor)
                 .Map(dest => dest.Nombre, src => src.Nombre)

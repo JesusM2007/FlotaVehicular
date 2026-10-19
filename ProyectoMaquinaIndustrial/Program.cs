@@ -51,8 +51,8 @@ builder.Services.AddTransient<IHistorialEstadoActivoService, HistorialEstadoActi
 builder.Services.AddTransient<IHistorialEstadoOrdenRepository, HistorialEstadoOrdenRepository>();
 builder.Services.AddTransient<IHistorialEstadoOrdenService, HistorialEstadoOrdenService>();
 
-var adminPassword = builder.Configuration["Seed:AdminPassword"]
-    ?? "TemporalAvance1*";
+var adminPassword = builder.Configuration["Seed:AdminPassword"];
+var demoPassword = builder.Configuration["Seed:DemoPassword"];
 var isDevelopment = builder.Environment.IsDevelopment();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -65,7 +65,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
             MasterSeeder.Seed(context, adminPassword);
             if (isDevelopment)
             {
-                DevelopmentSeeder.Seed(context);
+                DevelopmentSeeder.Seed(context, demoPassword);
             }
         })
         // La aplicacion (Database.MigrateAsync) usa la version asincrona.
@@ -74,7 +74,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
             await MasterSeeder.SeedAsync(context, adminPassword, cancellationToken);
             if (isDevelopment)
             {
-                await DevelopmentSeeder.SeedAsync(context, cancellationToken);
+                await DevelopmentSeeder.SeedAsync(context, demoPassword, cancellationToken);
             }
         })
 );

@@ -2,9 +2,19 @@ using P.Domain.Entities;
 
 namespace P.Infraestructure.Interfaces;
 
-public interface IOrdenMantenimientoRepository : IRepository<OrdenMantenimiento, int>
+/// <summary>
+/// Contrato de acceso a datos del modulo G.
+///
+/// No hereda de IRepository&lt;TEntity, TKey&gt;: declara unicamente lo que el modulo
+/// necesita. El alcance del Avance 1 no incluye actualizar ni eliminar ordenes, asi
+/// que esos metodos no existen aqui (no hay borrado fisico que pueda usarse por error).
+/// </summary>
+public interface IOrdenMantenimientoRepository
 {
-    new Task<OrdenMantenimiento> AddAsync(OrdenMantenimiento entity, CancellationToken cancellationToken = default);
+    // ----- Lectura -----
+    Task<IReadOnlyList<OrdenMantenimiento>> GetAllAsync(CancellationToken cancellationToken = default);
+
+    Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 
@@ -22,7 +32,23 @@ public interface IOrdenMantenimientoRepository : IRepository<OrdenMantenimiento,
 
     Task<IReadOnlyList<OrdenMantenimiento>> GetByUsuarioSolicitanteAsync(int idUsuarioSolicitante, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<OrdenMantenimiento>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default);
+    // ----- Verificaciones de relaciones: las necesita el servicio al crear la solicitud -----
+    Task<bool> ActivoExistsAsync(int idActivo, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<OrdenMantenimiento>> GetTop10PriceAsync(CancellationToken cancellationToken = default);
+    Task<bool> TipoMantenimientoExistsAsync(int idTipoMantenimiento, CancellationToken cancellationToken = default);
+
+    Task<bool> UsuarioExistsAsync(int idUsuario, CancellationToken cancellationToken = default);
+
+    /// <summary>Resuelve el id de un estado por su nombre; null si el catalogo no lo tiene.</summary>
+    Task<int?> GetIdEstadoPorNombreAsync(string nombre, CancellationToken cancellationToken = default);
+
+    /// <summary>Ultimo correlativo usado, para armar el codigo ORD-AAAA-NNNN.</summary>
+    Task<int> GetUltimoSecuencialAsync(CancellationToken cancellationToken = default);
+
+    // ----- Escritura -----
+    /// <summary>
+    /// INSERT de la orden. IdOrdenMantenimiento es ValueGeneratedNever,
+    /// asi que el repositorio lo calcula con Max + 1.
+    /// </summary>
+    Task<OrdenMantenimiento> AddAsync(OrdenMantenimiento entity, CancellationToken cancellationToken = default);
 }
