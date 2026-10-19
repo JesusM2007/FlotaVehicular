@@ -18,6 +18,9 @@ public record class ActivoListDto
     public decimal CostoReferencia { get; set; }
     public decimal HorasUsoUltimoPreventivo { get; set; }
     public decimal IntervaloMantenimientoHoras { get; set; }
+    public string? ImagenUrl { get; set; }
+    public int AntiguedadAnios { get; set; }
+    public int CantidadOrdenes { get; set; }
 
     // FKs que se mantienen para relacionar con las otras tablas + nombres para mostrar.
     public int IdCategoriaActivo { get; set; }

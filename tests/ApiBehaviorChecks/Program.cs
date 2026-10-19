@@ -37,14 +37,19 @@ foreach (var contract in typeof(IActivoRepository).Assembly.GetTypes()
     builder.Services.AddSingleton(contract, DispatchProxy.Create(contract, typeof(FakeRepository)));
 var categories = new FakeCategoriaRepository();
 builder.Services.AddSingleton<ICategoriaActivoRepository>(categories);
+builder.Services.AddSingleton<IActivoRepository>(DispatchProxy.Create<IActivoRepository, FakeActivoRepository>());
+var imageDirectory = Path.Combine(Path.GetTempPath(), "ActivoChecks-" + Guid.NewGuid());
+builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(imageDirectory));
 foreach (var contract in typeof(IActivoService).Assembly.GetTypes()
-    .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Service")))
+    .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Service") && type != typeof(IFileStorageService)))
 {
     var implementation = typeof(ActivoService).Assembly.GetType("P.Application.Implementation." + contract.Name[1..])!;
     builder.Services.AddScoped(contract, implementation);
 }
 await using var app = builder.Build();
 app.UseApiErrorHandling();
+using var imageProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(imageDirectory);
+app.UseStaticFiles(new StaticFileOptions { FileProvider = imageProvider, RequestPath = ActivoService.ActivoImagesUrl.TrimEnd('/') });
 app.MapControllers();
 app.MapOpenApi();
 await app.StartAsync();
@@ -76,7 +81,7 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 127, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 7, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 9, "Cambió el número de operaciones de escritura");
     foreach (var action in getActions)
     {
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
@@ -129,7 +134,7 @@ try
     }
     // Escrituras de Activo (alta, edicion, baja logica): validacion 400 y 404 sin tocar la base.
     using (var response = await client.PostAsJsonAsync("api/Activo", new { codigo = "X" }))
-        Check((int)response.StatusCode == 400, "POST api/Activo invalido debe responder 400");
+        Check((int)response.StatusCode == 400, $"POST api/Activo inválido: {response.StatusCode}: {await response.Content.ReadAsStringAsync()}. {logs.Entries.LastOrDefault(log => log.Level == LogLevel.Error).Exception}");
     var activoValido = new { codigo = "ACT-1", nombre = "Activo", descripcion = "Descripcion", idCategoriaActivo = 1,
         fechaAdquisicion = "2024-01-15", costoReferencia = 10, marca = "Marca", modelo = "M1", numeroSerie = "SN-1",
         ubicacion = "Planta", criticidad = "Media", horasUsoUltimoPreventivo = 0, intervaloMantenimientoHoras = 100 };
@@ -246,9 +251,15 @@ try
     Check(openapi.Contains("traceId") && openapi.Contains("totalRecords") && openapi.Contains("pageNumber"), "OpenAPI no describe el nuevo contrato");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Inicio ")), "Falta log de inicio");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Fin ")), "Falta log de éxito");
-    Console.WriteLine($"OK: {checks} comprobaciones; 127 consultas y 7 escrituras, validaciones, errores 400/404/405/409/500, logs y OpenAPI. Sin base de datos.");
+    await ActivoChecks.RunAsync(client, app.Services, imageDirectory, Check);
+    Console.WriteLine($"OK: {checks} comprobaciones; 127 consultas y 9 escrituras, validaciones, errores 400/404/405/409/500, imágenes, estados, logs y OpenAPI. Sin base de datos.");
 }
-finally { await app.StopAsync(); }
+finally
+{
+    await app.StopAsync();
+    foreach (var file in Directory.GetFiles(imageDirectory)) File.Delete(file);
+    Directory.Delete(imageDirectory);
+}
 
 public class FakeRepository : DispatchProxy
 {
@@ -260,6 +271,7 @@ public class FakeRepository : DispatchProxy
         var resultType = method!.ReturnType.GetGenericArguments()[0];
         object? value = null;
         if (resultType == typeof(int) || resultType == typeof(int?)) value = 12;
+        else if (resultType == typeof(Dictionary<int, int>)) value = new Dictionary<int, int>();
         else if (resultType == typeof(bool)) value = false;
         else if (resultType.IsGenericType && resultType.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
             value = Array.CreateInstance(resultType.GetGenericArguments()[0], 0);

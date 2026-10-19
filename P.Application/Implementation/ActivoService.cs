@@ -13,20 +13,25 @@ public class ActivoService : IActivoService
     /// <summary>Nombres del catalogo EstadoActivo. Se resuelven por nombre, no por id fijo.</summary>
     private const string EstadoInicial = "Operativo";
     private const string EstadoBaja = "Dado de Baja";
+    public const long MaxImageSize = 2 * 1024 * 1024;
+    public const string ActivoImagesUrl = "/imagenes/activos/";
+    private static readonly string[] AllowedImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
     private readonly IActivoRepository _repository;
     private readonly IMapper _mapper;
+    private readonly IFileStorageService _fileStorage;
 
-    public ActivoService(IActivoRepository repository, IMapper mapper)
+    public ActivoService(IActivoRepository repository, IMapper mapper, IFileStorageService fileStorage)
     {
         _repository = repository;
         _mapper = mapper;
+        _fileStorage = fileStorage;
     }
 
     public async Task<Result<IReadOnlyList<ActivoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
-        var dto = _mapper.Map<List<ActivoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
@@ -36,14 +41,14 @@ public class ActivoService : IActivoService
         if (response is null)
             return Result<ActivoDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
-        var dto = _mapper.Map<ActivoDetailDto>(response);
+        var dto = await MapDetailAsync(response, cancellationToken);
         return Result<ActivoDetailDto>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<ActivoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
-        var dto = _mapper.Map<List<ActivoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
@@ -54,7 +59,7 @@ public class ActivoService : IActivoService
             return Result<IReadOnlyList<ActivoListDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
 
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = _mapper.Map<List<ActivoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         var totalRecords = await _repository.CountAsync(cancellationToken);
         return Result<IReadOnlyList<ActivoListDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
     }
@@ -65,7 +70,7 @@ public class ActivoService : IActivoService
     public async Task<Result<IReadOnlyList<ActivoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var response = await _repository.FindByNameAsync(name, cancellationToken);
-        var dto = _mapper.Map<List<ActivoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
@@ -75,28 +80,28 @@ public class ActivoService : IActivoService
     public async Task<Result<IReadOnlyList<ActivoListDto>>> GetByCategoriaActivoAsync(int idCategoriaActivo, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByCategoriaActivoAsync(idCategoriaActivo, cancellationToken);
-        var dto = _mapper.Map<List<ActivoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<ActivoListDto>>> GetByEstadoActivoAsync(int idEstadoActivo, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByEstadoActivoAsync(idEstadoActivo, cancellationToken);
-        var dto = _mapper.Map<List<ActivoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<ActivoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetPriceAsync(price, cancellationToken);
-        var dto = _mapper.Map<List<ActivoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<ActivoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetTop10PriceAsync(cancellationToken);
-        var dto = _mapper.Map<List<ActivoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
@@ -120,11 +125,12 @@ public class ActivoService : IActivoService
         entity.IdEstadoActivo = idEstadoInicial.Value;
         entity.Eliminado = false;
         entity.FechaBaja = null;
+        entity.ImagenUrl = string.Empty;
 
         await _repository.AddAsync(entity, cancellationToken);
 
         var created = await _repository.GetByIdAsync(entity.IdActivo, cancellationToken);
-        return Result<ActivoDetailDto>.Success(_mapper.Map<ActivoDetailDto>(created!), 201, "Created", "Activo registrado.");
+        return Result<ActivoDetailDto>.Success(await MapDetailAsync(created!, cancellationToken), 201, "Created", "Activo registrado.");
     }
 
     public async Task<Result<ActivoDetailDto>> ActualizarAsync(int id, ActivoGuardarDto activo, CancellationToken cancellationToken = default)
@@ -145,16 +151,23 @@ public class ActivoService : IActivoService
         entity.IdEstadoActivo = existing.IdEstadoActivo;
         entity.Eliminado = existing.Eliminado;
         entity.FechaBaja = existing.FechaBaja;
+        entity.ImagenUrl = existing.ImagenUrl;
 
         if (!await _repository.UpdateAsync(entity, cancellationToken))
             return Result<ActivoDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
         var updated = await _repository.GetByIdAsync(id, cancellationToken);
-        return Result<ActivoDetailDto>.Success(_mapper.Map<ActivoDetailDto>(updated!), 200, "OK", "Activo actualizado.");
+        return Result<ActivoDetailDto>.Success(await MapDetailAsync(updated!, cancellationToken), 200, "OK", "Activo actualizado.");
     }
 
     public async Task<Result<bool>> DarDeBajaAsync(int id, CancellationToken cancellationToken = default)
     {
+        if (await _repository.GetForUpdateAsync(id, cancellationToken) is null)
+            return Result<bool>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
+
+        if (await _repository.HasOrdenesAsync(id, cancellationToken))
+            return Result<bool>.Failure(409, "Conflict", "No se puede dar de baja: el activo tiene órdenes asociadas.", "TIENE_ORDENES");
+
         var idEstadoBaja = await _repository.GetIdEstadoPorNombreAsync(EstadoBaja, cancellationToken);
         if (idEstadoBaja is null)
             return Result<bool>.Failure(
@@ -165,6 +178,94 @@ public class ActivoService : IActivoService
             return Result<bool>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
         return Result<bool>.Success(true, 200, "OK", "Activo dado de baja.");
+    }
+
+    public async Task<Result<ActivoDetailDto>> CambiarEstadoAsync(int id, ActivoEstadoUpdateDto estado, CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(estado);
+        if (errors.Count > 0)
+            return Result<ActivoDetailDto>.Failure(400, "Bad Request", "El estado administrativo no es válido.", "VALIDACION", errors);
+
+        var entity = await _repository.GetForUpdateAsync(id, cancellationToken);
+        if (entity is null)
+            return Result<ActivoDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
+
+        if (await _repository.HasOrdenesAbiertasAsync(id, cancellationToken))
+            return Result<ActivoDetailDto>.Failure(409, "Conflict", "No se puede cambiar el estado: el activo tiene órdenes abiertas.", "TIENE_ORDENES_ABIERTAS");
+
+        var idEstado = await _repository.GetIdEstadoPorNombreAsync(estado.Estado, cancellationToken);
+        if (idEstado is null)
+            return Result<ActivoDetailDto>.Failure(500, "Internal Server Error", "No se encontró el estado en el catálogo.", "CATALOGO_ESTADO_INVALIDO");
+
+        // Cambio administrativo: conserva el activo visible y su historial de órdenes.
+        // La baja lógica (Eliminado y FechaBaja) tiene su propia acción y restricción.
+        entity.IdEstadoActivo = idEstado.Value;
+        await _repository.SaveChangesAsync(cancellationToken);
+
+        var updated = await _repository.GetByIdAsync(id, cancellationToken);
+        var data = await MapDetailAsync(updated!, cancellationToken);
+        return Result<ActivoDetailDto>.Success(data, 200, "OK", "Estado administrativo actualizado.");
+    }
+
+    public async Task<Result<string>> UploadImageAsync(int id, Stream content, string fileName, long length, CancellationToken cancellationToken = default)
+    {
+        var entity = await _repository.GetForUpdateAsync(id, cancellationToken);
+        if (entity is null)
+            return Result<string>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
+
+        if (length <= 0 || length > MaxImageSize)
+            return Result<string>.Failure(400, "Bad Request", "La imagen debe contener datos y no superar 2 MB.", "IMAGEN_INVALIDA");
+
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        if (!AllowedImageExtensions.Contains(extension))
+            return Result<string>.Failure(400, "Bad Request", "La imagen debe ser .jpg, .jpeg, .png o .webp.", "IMAGEN_INVALIDA");
+
+        var newFileName = $"{Guid.NewGuid()}{extension}";
+        var oldUrl = entity.ImagenUrl;
+        await _fileStorage.SaveAsync(content, newFileName, cancellationToken);
+        entity.ImagenUrl = ActivoImagesUrl + newFileName;
+        try
+        {
+            await _repository.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            entity.ImagenUrl = oldUrl;
+            _fileStorage.Delete(newFileName);
+            throw;
+        }
+
+        // Solo borra archivos propios generados por este endpoint, no URLs externas ni imágenes del seeder.
+        if (!string.IsNullOrEmpty(oldUrl) && oldUrl.StartsWith(ActivoImagesUrl, StringComparison.Ordinal))
+        {
+            var oldFileName = oldUrl[ActivoImagesUrl.Length..];
+            if (oldFileName == Path.GetFileName(oldFileName)
+                && Guid.TryParse(Path.GetFileNameWithoutExtension(oldFileName), out _)
+                && AllowedImageExtensions.Contains(Path.GetExtension(oldFileName)))
+                _fileStorage.Delete(oldFileName);
+        }
+
+        return Result<string>.Success(entity.ImagenUrl, 200, "OK", "Imagen actualizada.");
+    }
+
+    private async Task<List<ActivoListDto>> MapListAsync(IReadOnlyList<Activo> entities, CancellationToken cancellationToken)
+    {
+        var data = _mapper.Map<List<ActivoListDto>>(entities);
+        if (data.Count == 0)
+            return data;
+
+        var counts = await _repository.CountOrdenesByActivoAsync(data.Select(activo => activo.IdActivo).ToArray(), cancellationToken);
+        foreach (var item in data)
+            item.CantidadOrdenes = counts.GetValueOrDefault(item.IdActivo);
+        return data;
+    }
+
+    private async Task<ActivoDetailDto> MapDetailAsync(Activo entity, CancellationToken cancellationToken)
+    {
+        var data = _mapper.Map<ActivoDetailDto>(entity);
+        var counts = await _repository.CountOrdenesByActivoAsync([entity.IdActivo], cancellationToken);
+        data.CantidadOrdenes = counts.GetValueOrDefault(entity.IdActivo);
+        return data;
     }
 
     /// <summary>Validaciones comunes de crear y actualizar. Devuelve null si todo es valido.</summary>

@@ -8,6 +8,7 @@ namespace P.Domain.DTO;
 /// No incluye estado, baja logica ni identificador:
 ///  - El estado inicial lo asigna el servidor ("Operativo") y la baja se hace por DELETE.
 ///  - Eliminado y FechaBaja nunca los define el cliente.
+///  - La imagen se carga o reemplaza por el endpoint multipart; editar datos la conserva.
 /// El codigo es unico en todo el catalogo; repetirlo responde 409.
 /// </summary>
 public record class ActivoGuardarDto
@@ -30,11 +31,8 @@ public record class ActivoGuardarDto
     [Required(ErrorMessage = "La fecha de adquisición es obligatoria.")]
     public DateTime? FechaAdquisicion { get; set; }
 
-    [Range(typeof(decimal), "0", "9999999999999999", ErrorMessage = "El costo de referencia no puede ser negativo.")]
+    [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "El costo de referencia no puede ser negativo.")]
     public decimal CostoReferencia { get; set; }
-
-    [StringLength(2048, ErrorMessage = "La URL de la imagen no puede superar 2048 caracteres.")]
-    public string ImagenUrl { get; set; } = "";
 
     [Required(ErrorMessage = "La marca es obligatoria.")]
     [StringLength(80, ErrorMessage = "La marca no puede superar 80 caracteres.")]
@@ -56,9 +54,9 @@ public record class ActivoGuardarDto
     [RegularExpression("^(Baja|Media|Alta|Critica)$", ErrorMessage = "La criticidad debe ser una de: Baja, Media, Alta o Critica.")]
     public string Criticidad { get; set; } = "";
 
-    [Range(typeof(decimal), "0", "9999999999999999", ErrorMessage = "Las horas de uso del último preventivo no pueden ser negativas.")]
+    [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "Las horas de uso del último preventivo no pueden ser negativas.")]
     public decimal HorasUsoUltimoPreventivo { get; set; }
 
-    [Range(typeof(decimal), "0.01", "9999999999999999", ErrorMessage = "El intervalo de mantenimiento debe ser mayor que cero.")]
+    [Range(typeof(decimal), "0.01", "9999999999999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "El intervalo de mantenimiento debe ser mayor que cero.")]
     public decimal IntervaloMantenimientoHoras { get; set; }
 }

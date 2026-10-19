@@ -3,7 +3,7 @@ namespace P.Domain.DTO;
 /// <summary>
 /// DTO de DETALLE (un solo activo). Mantiene todos los campos escalares de la entidad
 /// y agrega los nombres de la categoría y del estado aplanados.
-/// Las colecciones (órdenes, lecturas, historial) se consultan por sus propios endpoints.
+/// Incluye la categoría, los campos calculados y el resumen de órdenes asociadas.
 /// </summary>
 public record class ActivoDetailDto
 {
@@ -23,6 +23,10 @@ public record class ActivoDetailDto
     public string? Criticidad { get; set; }
     public decimal HorasUsoUltimoPreventivo { get; set; }
     public decimal IntervaloMantenimientoHoras { get; set; }
+    public int AntiguedadAnios { get; set; }
+    public int CantidadOrdenes { get; set; }
+    public CategoriaEnActivoDto Categoria { get; set; } = new();
+    public List<OrdenEnActivoDto> Ordenes { get; set; } = new();
 
     // Nombres aplanados de las relaciones.
     public string? NombreCategoria { get; set; }

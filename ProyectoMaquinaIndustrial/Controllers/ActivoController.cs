@@ -131,11 +131,43 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [HttpDelete("{idActivo:int}")]
     [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Dar de baja un activo")]
-    [EndpointDescription("Baja lógica: marca Eliminado, registra FechaBaja y pasa el estado a \"Dado de Baja\". No borra la fila ni sus órdenes.")]
+    [EndpointDescription("Baja lógica: marca Eliminado, registra FechaBaja y pasa el estado a Dado de Baja. Responde 409 si tiene órdenes asociadas, incluso cerradas.")]
     public async Task<ActionResult<Result<bool>>> DarDeBajaAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, CancellationToken cancellationToken = default)
     {
         var response = await _service.DarDeBajaAsync(idActivo, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpPut("{idActivo:int}/estado")]
+    [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Cambiar el estado administrativo del activo")]
+    [EndpointDescription("Permite Fuera de Servicio o Dado de Baja. Responde 409 si hay órdenes abiertas. Conserva el activo visible; la baja lógica se solicita por DELETE.")]
+    public async Task<ActionResult<Result<ActivoDetailDto>>> CambiarEstadoAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo,
+        [FromBody] ActivoEstadoUpdateDto estado, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.CambiarEstadoAsync(idActivo, estado, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpPost("{idActivo:int}/image")]
+    [Consumes("multipart/form-data")]
+    [ProducesResponseType(typeof(Result<string>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Cargar o reemplazar la imagen del activo")]
+    [EndpointDescription("Campo file: JPG, JPEG, PNG o WEBP, hasta 2 MB. Devuelve la URL pública y reemplaza el archivo anterior.")]
+    public async Task<ActionResult<Result<string>>> UploadImageAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo,
+        [Required(ErrorMessage = "Debe adjuntar la imagen.")] IFormFile file, CancellationToken cancellationToken = default)
+    {
+        await using var stream = file.OpenReadStream();
+        var response = await _service.UploadImageAsync(idActivo, stream, file.FileName, file.Length, cancellationToken);
         return StatusCode(response.Status, response);
     }
 }

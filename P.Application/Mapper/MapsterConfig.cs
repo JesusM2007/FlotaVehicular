@@ -6,6 +6,15 @@ namespace P.Application.Mapper
 {
     public static class MapsterConfig
     {
+        public static int AntiguedadAnios(DateTime fechaAdquisicion)
+        {
+            var hoy = DateTime.Today;
+            var anios = hoy.Year - fechaAdquisicion.Year;
+            if (fechaAdquisicion.Date.AddYears(anios) > hoy)
+                anios--;
+            return Math.Max(anios, 0);
+        }
+
         /// <summary>
         /// Campo calculado del modulo G (rubros G7): dias completos transcurridos
         /// desde la fecha de solicitud hasta hoy. No se persiste: se deriva al mapear.
@@ -48,7 +57,14 @@ namespace P.Application.Mapper
             TypeAdapterConfig<Activo, ActivoListDto>.NewConfig()
                 .Map(dest => dest.NombreCategoria, src => src.CategoriaActivo.Nombre)
                 .Map(dest => dest.MargenAvisoHoras, src => src.CategoriaActivo.MargenAvisoHoras)
+                .Map(dest => dest.AntiguedadAnios, src => AntiguedadAnios(src.FechaAdquisicion))
+                .Ignore(dest => dest.CantidadOrdenes) // Conteo agrupado en SQL.
                 .Map(dest => dest.NombreEstado, src => src.EstadoActivo.Nombre);
+
+            TypeAdapterConfig<CategoriaActivo, CategoriaEnActivoDto>.NewConfig();
+            TypeAdapterConfig<OrdenMantenimiento, OrdenEnActivoDto>.NewConfig()
+                .Map(dest => dest.TipoMantenimiento, src => src.TipoMantenimiento.Nombre)
+                .Map(dest => dest.Estado, src => src.EstadoOrden.Nombre);
 
             // Activo -> ActivoDetailDto (detalle): escalares explicitos como referencia + nombres aplanados.
             TypeAdapterConfig<Activo, ActivoDetailDto>.NewConfig()
@@ -69,6 +85,10 @@ namespace P.Application.Mapper
                 .Map(dest => dest.HorasUsoUltimoPreventivo, src => src.HorasUsoUltimoPreventivo)
                 .Map(dest => dest.IntervaloMantenimientoHoras, src => src.IntervaloMantenimientoHoras)
                 .Map(dest => dest.NombreCategoria, src => src.CategoriaActivo.Nombre)
+                .Map(dest => dest.AntiguedadAnios, src => AntiguedadAnios(src.FechaAdquisicion))
+                .Map(dest => dest.Categoria, src => src.CategoriaActivo)
+                .Map(dest => dest.Ordenes, src => src.OrdenesMantenimiento.OrderByDescending(orden => orden.FechaSolicitud))
+                .Ignore(dest => dest.CantidadOrdenes) // Conteo en SQL, también en el detalle.
                 .Map(dest => dest.NombreEstado, src => src.EstadoActivo.Nombre);
 
             // ActivoGuardarDto -> Activo (alta y edicion): el cliente no define id, estado, baja ni navegaciones.
@@ -78,6 +98,7 @@ namespace P.Application.Mapper
                 .Ignore(dest => dest.IdEstadoActivo)
                 .Ignore(dest => dest.Eliminado)
                 .Ignore(dest => dest.FechaBaja)
+                .Ignore(dest => dest.ImagenUrl) // La imagen se administra por el endpoint multipart.
                 .Ignore(dest => dest.CategoriaActivo)
                 .Ignore(dest => dest.EstadoActivo)
                 .Ignore(dest => dest.LecturasUsoActivo)

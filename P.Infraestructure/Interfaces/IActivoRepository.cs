@@ -36,4 +36,14 @@ public interface IActivoRepository : IRepository<Activo, int>
 
     /// <summary>Baja logica: marca Eliminado, fija FechaBaja y el estado. Devuelve false si no existe o ya estaba de baja.</summary>
     Task<bool> DarDeBajaAsync(int id, int idEstadoBaja, DateTime fechaBaja, CancellationToken cancellationToken = default);
+
+    Task<bool> HasOrdenesAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<bool> HasOrdenesAbiertasAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<Dictionary<int, int>> CountOrdenesByActivoAsync(int[] ids, CancellationToken cancellationToken = default);
+
+    Task<Activo?> GetForUpdateAsync(int id, CancellationToken cancellationToken = default);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

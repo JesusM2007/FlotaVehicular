@@ -33,6 +33,10 @@ public interface IActivoService
     /// <summary>Actualiza un activo vigente. 404 si no existe o esta dado de baja, 409 si el codigo es de otro activo.</summary>
     Task<Result<ActivoDetailDto>> ActualizarAsync(int id, ActivoGuardarDto activo, CancellationToken cancellationToken = default);
 
-    /// <summary>Baja logica (no borra la fila). 404 si no existe o ya estaba dado de baja.</summary>
+    /// <summary>Baja logica. 404 si no existe; 409 si tiene órdenes asociadas.</summary>
     Task<Result<bool>> DarDeBajaAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<Result<ActivoDetailDto>> CambiarEstadoAsync(int id, ActivoEstadoUpdateDto estado, CancellationToken cancellationToken = default);
+
+    Task<Result<string>> UploadImageAsync(int id, Stream content, string fileName, long length, CancellationToken cancellationToken = default);
 }

@@ -91,6 +91,10 @@ builder.Services.AddSingleton(config);
 builder.Services.AddScoped<IMapper, ServiceMapper>();
 builder.Services.AddMapster();
 
+// Imágenes de activos: mismo servicio de almacenamiento local que Product en ERP10.
+var activoImagesPath = Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "imagenes", "activos");
+builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(activoImagesPath));
+
 // Rol: una sola registracion de por vida (Scoped), junto al resto de sus pares.
 builder.Services.AddScoped<IRolRepository, RolRepository>();
 builder.Services.AddScoped<IRolService, RolService>();
@@ -124,6 +128,12 @@ if (app.Environment.IsDevelopment())
 
 // Traduce las excepciones de negocio y los fallos inesperados al contrato Result<T>.
 app.UseApiErrorHandling();
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(activoImagesPath),
+    RequestPath = "/imagenes/activos"
+});
 
 app.UseAuthorization();
 

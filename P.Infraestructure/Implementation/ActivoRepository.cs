@@ -15,6 +15,55 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
         _context = context;
     }
 
+    public override async Task<Activo?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await ReadQuery
+            .Include(activo => activo.OrdenesMantenimiento)
+                .ThenInclude(orden => orden.TipoMantenimiento)
+            .Include(activo => activo.OrdenesMantenimiento)
+                .ThenInclude(orden => orden.EstadoOrden)
+            .SingleOrDefaultAsync(activo => activo.IdActivo == id, cancellationToken);
+        return result;
+    }
+
+    // Escrituras: entidad rastreada, como GetForUpdateAsync de Product.
+    public async Task<Activo?> GetForUpdateAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.Activo
+            .SingleOrDefaultAsync(activo => activo.IdActivo == id && !activo.Eliminado, cancellationToken);
+        return result;
+    }
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> HasOrdenesAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.OrdenMantenimiento.AnyAsync(orden => orden.IdActivo == id, cancellationToken);
+        return result;
+    }
+
+    public async Task<bool> HasOrdenesAbiertasAsync(int id, CancellationToken cancellationToken = default)
+    {
+        // Cerrada es el único estado final del catálogo actual.
+        var result = await _context.OrdenMantenimiento
+            .AnyAsync(orden => orden.IdActivo == id && orden.EstadoOrden.Nombre != "Cerrada", cancellationToken);
+        return result;
+    }
+
+    // Un COUNT por activo en SQL, sin cargar las órdenes de cada fila del listado.
+    public async Task<Dictionary<int, int>> CountOrdenesByActivoAsync(int[] ids, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.OrdenMantenimiento
+            .Where(orden => ids.Contains(orden.IdActivo))
+            .GroupBy(orden => orden.IdActivo)
+            .Select(grupo => new { IdActivo = grupo.Key, Cantidad = grupo.Count() })
+            .ToDictionaryAsync(item => item.IdActivo, item => item.Cantidad, cancellationToken);
+        return result;
+    }
+
     public override async Task<Activo> AddAsync(Activo entity, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entity);
