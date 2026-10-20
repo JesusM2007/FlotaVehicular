@@ -15,4 +15,6 @@ public interface IEspecialidadRepository : IRepository<Especialidad, int>
     Task<IReadOnlyList<Especialidad>> FindByNameAsync(string name, CancellationToken cancellationToken = default);
 
     Task<bool> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
+
+    Task<bool> NombreExistsAsync(string nombre, int? excluirId = null, CancellationToken cancellationToken = default);
 }

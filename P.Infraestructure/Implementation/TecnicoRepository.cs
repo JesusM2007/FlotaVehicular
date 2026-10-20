@@ -20,12 +20,74 @@ public class TecnicoRepository : Repository<Tecnico, int>, ITecnicoRepository
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Se mantiene ValueGeneratedNever, igual que Product en ERP10.
+        var lastId = await _context.Tecnico.MaxAsync(tecnico => (int?)tecnico.IdTecnico, cancellationToken) ?? 0;
+        entity.IdTecnico = lastId + 1;
+
         _context.Entry(entity).State = EntityState.Added;
         await _context.SaveChangesAsync(cancellationToken);
         return entity;
     }
 
     protected override int GetKey(Tecnico entity) => entity.IdTecnico;
+
+    public async Task<IReadOnlyList<Tecnico>> SearchAsync(int? idEspecialidad, bool? disponible, CancellationToken cancellationToken = default)
+    {
+        var query = ReadQuery;
+        if (idEspecialidad.HasValue)
+            query = query.Where(tecnico => tecnico.TecnicoEspecialidades.Any(te => te.IdEspecialidad == idEspecialidad.Value));
+        if (disponible.HasValue)
+            query = query.Where(tecnico => tecnico.Disponible == disponible.Value);
+        var result = await query.OrderBy(tecnico => tecnico.NombreCompleto).ThenBy(tecnico => tecnico.IdTecnico).ToListAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<bool> IdentificacionExistsAsync(string identificacion, int? excluirId = null, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.Tecnico.AnyAsync(tecnico => tecnico.Identificacion == identificacion
+            && (excluirId == null || tecnico.IdTecnico != excluirId), cancellationToken);
+        return result;
+    }
+
+    public async Task<bool> ExistsAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.Tecnico.AnyAsync(tecnico => tecnico.IdTecnico == id, cancellationToken);
+        return result;
+    }
+
+    public async Task<bool> EspecialidadExistsAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.Especialidad.AnyAsync(especialidad => especialidad.IdEspecialidad == id, cancellationToken);
+        return result;
+    }
+
+    public async Task<Dictionary<int, int>> CountEspecialidadesByTecnicoAsync(int[] ids, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.TecnicoEspecialidad.Where(te => ids.Contains(te.IdTecnico))
+            .GroupBy(te => te.IdTecnico)
+            .Select(grupo => new { IdTecnico = grupo.Key, Cantidad = grupo.Count() })
+            .ToDictionaryAsync(item => item.IdTecnico, item => item.Cantidad, cancellationToken);
+        return result;
+    }
+
+    public async Task<TecnicoEspecialidad?> GetEspecialidadAsync(int idTecnico, int idEspecialidad, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.TecnicoEspecialidad.SingleOrDefaultAsync(te => te.IdTecnico == idTecnico
+            && te.IdEspecialidad == idEspecialidad, cancellationToken);
+        return result;
+    }
+
+    public async Task AddEspecialidadAsync(TecnicoEspecialidad relacion, CancellationToken cancellationToken = default)
+    {
+        _context.TecnicoEspecialidad.Add(relacion);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RemoveEspecialidadAsync(TecnicoEspecialidad relacion, CancellationToken cancellationToken = default)
+    {
+        _context.TecnicoEspecialidad.Remove(relacion);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
 
     protected override Expression<Func<Tecnico, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdTecnico == id;

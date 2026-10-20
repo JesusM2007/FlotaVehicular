@@ -24,8 +24,8 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
         return StatusCode(response.Status, response);
     }
 
-    [HttpGet("{idEspecialidad:int}")]
-    public async Task<ActionResult<Result<EspecialidadDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad, CancellationToken cancellationToken = default)
+    [HttpGet("{idEspecialidad:int}", Name = "GetEspecialidadById")]
+    public async Task<ActionResult<Result<EspecialidadDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idEspecialidad, cancellationToken);
         return StatusCode(response.Status, response);
@@ -64,5 +64,32 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
     {
         var response = await _service.ExistsByDescriptionAsync(description, cancellationToken);
         return StatusCode(response.Status, response);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(Result<EspecialidadDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Registrar una especialidad")]
+    public async Task<ActionResult<Result<EspecialidadDetailDto>>> AddAsync([FromBody] EspecialidadCreateDto especialidad, CancellationToken cancellationToken = default)
+    {
+        var result = await _service.AddAsync(especialidad, cancellationToken);
+        if (!result.IsSuccess)
+            return StatusCode(result.Status, result);
+        return CreatedAtRoute("GetEspecialidadById", new { idEspecialidad = result.Data!.IdEspecialidad }, result);
+    }
+
+    [HttpPut("{idEspecialidad:int}")]
+    [ProducesResponseType(typeof(Result<EspecialidadDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Actualizar una especialidad")]
+    [EndpointDescription("Conserva las asociaciones con técnicos y tipos de mantenimiento.")]
+    public async Task<ActionResult<Result<EspecialidadDetailDto>>> UpdateAsync(
+        [Range(1, int.MaxValue)] int idEspecialidad, [FromBody] EspecialidadUpdateDto especialidad, CancellationToken cancellationToken = default)
+    {
+        var result = await _service.UpdateAsync(idEspecialidad, especialidad, cancellationToken);
+        return StatusCode(result.Status, result);
     }
 }

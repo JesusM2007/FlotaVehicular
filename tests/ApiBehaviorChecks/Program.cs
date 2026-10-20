@@ -38,6 +38,8 @@ foreach (var contract in typeof(IActivoRepository).Assembly.GetTypes()
 var categories = new FakeCategoriaRepository();
 builder.Services.AddSingleton<ICategoriaActivoRepository>(categories);
 builder.Services.AddSingleton<IActivoRepository>(DispatchProxy.Create<IActivoRepository, FakeActivoRepository>());
+builder.Services.AddSingleton<ITecnicoRepository>(DispatchProxy.Create<ITecnicoRepository, FakeTecnicoRepository>());
+builder.Services.AddSingleton<IEspecialidadRepository>(DispatchProxy.Create<IEspecialidadRepository, FakeEspecialidadRepository>());
 var imageDirectory = Path.Combine(Path.GetTempPath(), "ActivoChecks-" + Guid.NewGuid());
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(imageDirectory));
 foreach (var contract in typeof(IActivoService).Assembly.GetTypes()
@@ -81,7 +83,7 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 127, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 9, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 15, "Cambió el número de operaciones de escritura");
     foreach (var action in getActions)
     {
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
@@ -252,7 +254,8 @@ try
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Inicio ")), "Falta log de inicio");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Fin ")), "Falta log de éxito");
     await ActivoChecks.RunAsync(client, app.Services, imageDirectory, Check);
-    Console.WriteLine($"OK: {checks} comprobaciones; 127 consultas y 9 escrituras, validaciones, errores 400/404/405/409/500, imágenes, estados, logs y OpenAPI. Sin base de datos.");
+    await TecnicosChecks.RunAsync(client, app.Services, Check);
+    Console.WriteLine($"OK: {checks} comprobaciones; 127 consultas y 15 escrituras, validaciones, técnicos y especialidades, imágenes, estados, logs y OpenAPI. Sin base de datos.");
 }
 finally
 {

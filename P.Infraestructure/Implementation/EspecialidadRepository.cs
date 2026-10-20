@@ -20,12 +20,31 @@ public class EspecialidadRepository : Repository<Especialidad, int>, IEspecialid
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Se conserva la generación manual del identificador del proyecto.
+        var lastId = await _context.Especialidad.MaxAsync(especialidad => (int?)especialidad.IdEspecialidad, cancellationToken) ?? 0;
+        entity.IdEspecialidad = lastId + 1;
+
         _context.Entry(entity).State = EntityState.Added;
         await _context.SaveChangesAsync(cancellationToken);
         return entity;
     }
 
     protected override int GetKey(Especialidad entity) => entity.IdEspecialidad;
+
+    public override async Task<Especialidad?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await ReadQuery.Include(especialidad => especialidad.TecnicoEspecialidades)
+            .ThenInclude(te => te.Tecnico)
+            .SingleOrDefaultAsync(especialidad => especialidad.IdEspecialidad == id, cancellationToken);
+        return result;
+    }
+
+    public async Task<bool> NombreExistsAsync(string nombre, int? excluirId = null, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.Especialidad.AnyAsync(especialidad => especialidad.Nombre == nombre
+            && (excluirId == null || especialidad.IdEspecialidad != excluirId), cancellationToken);
+        return result;
+    }
 
     protected override Expression<Func<Especialidad, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdEspecialidad == id;

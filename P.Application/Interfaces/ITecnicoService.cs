@@ -1,6 +1,5 @@
 using P.Domain.DTO.PatternResult;
 using P.Domain.DTO;
-using P.Domain.Entities;
 
 namespace P.Application.Interfaces;
 
@@ -22,9 +21,13 @@ public interface ITecnicoService
 
     Task<Result<IReadOnlyList<TecnicoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default);
 
-    Task<Tecnico> AddAsync(Tecnico entity, CancellationToken cancellationToken = default);
+    Task<Result<TecnicoDetailDto>> AddAsync(TecnicoCreateDto tecnico, CancellationToken cancellationToken = default);
 
-    Task<bool> UpdateAsync(Tecnico entity, CancellationToken cancellationToken = default);
+    Task<Result<TecnicoDetailDto>> UpdateAsync(int id, TecnicoUpdateDto tecnico, CancellationToken cancellationToken = default);
 
-    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<TecnicoListDto>>> SearchAsync(TecnicoSearchDto search, CancellationToken cancellationToken = default);
+
+    Task<Result<TecnicoDetailDto>> AddEspecialidadAsync(int idTecnico, TecnicoEspecialidadCreateDto especialidad, CancellationToken cancellationToken = default);
+
+    Task<Result<int>> RemoveEspecialidadAsync(int idTecnico, int idEspecialidad, CancellationToken cancellationToken = default);
 }

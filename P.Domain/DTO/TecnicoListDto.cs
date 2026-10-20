@@ -2,7 +2,7 @@ namespace P.Domain.DTO;
 
 /// <summary>
 /// DTO de LISTA: liviano, para tablas. Todos los campos coinciden por nombre con la
-/// entidad, así que Mapster los copia por convención, sin configuración.
+/// entidad. La cantidad de especialidades se obtiene agrupada en SQL.
 /// </summary>
 public record class TecnicoListDto
 {
@@ -14,4 +14,5 @@ public record class TecnicoListDto
     public bool Disponible { get; set; }
     public decimal TarifaHora { get; set; }
     public bool Activo { get; set; }
+    public int CantidadEspecialidades { get; set; }
 }
