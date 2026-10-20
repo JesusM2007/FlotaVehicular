@@ -15,4 +15,16 @@ public interface IRepuestoRepository : IRepository<Repuesto, int>
     Task<IReadOnlyList<Repuesto>> FindByNameAsync(string name, CancellationToken cancellationToken = default);
 
     Task<bool> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
+
+    Task<bool> CodigoExisteAsync(string codigo, int? excluirId = null, CancellationToken cancellationToken = default);
+
+    Task<bool> HasUsoEnOrdenesAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Repuesto>> GetStockBajoAsync(CancellationToken cancellationToken = default);
+
+    Task AsociarProveedorAsync(RepuestoProveedor relacion, CancellationToken cancellationToken = default);
+
+    Task<bool> ActualizarCondicionesAsync(RepuestoProveedor relacion, CancellationToken cancellationToken = default);
+
+    new Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

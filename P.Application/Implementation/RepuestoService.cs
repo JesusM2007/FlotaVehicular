@@ -12,11 +12,13 @@ public class RepuestoService : IRepuestoService
 {
     private readonly IRepuestoRepository _repository;
     private readonly IMapper _mapper;
+    private readonly IProveedorRepository _proveedores;
 
-    public RepuestoService(IRepuestoRepository repository, IMapper mapper)
+    public RepuestoService(IRepuestoRepository repository, IMapper mapper, IProveedorRepository proveedores)
     {
         _repository = repository;
         _mapper = mapper;
+        _proveedores = proveedores;
     }
 
     public async Task<Result<IReadOnlyList<RepuestoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -68,12 +70,129 @@ public class RepuestoService : IRepuestoService
     public async Task<Result<bool>> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default)
         => Result<bool>.Success(await _repository.ExistsByDescriptionAsync(description, cancellationToken));
 
-    public Task<Repuesto> AddAsync(Repuesto entity, CancellationToken cancellationToken = default)
-        => _repository.AddAsync(entity, cancellationToken);
+    public async Task<Result<IReadOnlyList<RepuestoListDto>>> GetStockBajoAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await _repository.GetStockBajoAsync(cancellationToken);
+        return Result<IReadOnlyList<RepuestoListDto>>.Success(_mapper.Map<List<RepuestoListDto>>(response));
+    }
 
-    public Task<bool> UpdateAsync(Repuesto entity, CancellationToken cancellationToken = default)
-        => _repository.UpdateAsync(entity, cancellationToken);
+    public async Task<Result<RepuestoDetailDto>> AddAsync(RepuestoGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = Normalizar(dto);
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<RepuestoDetailDto>.Failure(400, "Bad Request", "Revise los datos del repuesto.", "VALIDACION", errors);
+        if (await _repository.CodigoExisteAsync(dto.Codigo, null, cancellationToken))
+            return Result<RepuestoDetailDto>.Failure(409, "Conflict", "Ya existe un repuesto con ese código.", "CODIGO_DUPLICADO");
 
-    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
-        => _repository.DeleteAsync(id, cancellationToken);
+        var entity = _mapper.Map<Repuesto>(dto);
+        await _repository.AddAsync(entity, cancellationToken);
+        var created = await _repository.GetByIdAsync(entity.IdRepuesto, cancellationToken)
+            ?? throw new InvalidOperationException("No se pudo recuperar el repuesto recién registrado.");
+        return Result<RepuestoDetailDto>.Success(_mapper.Map<RepuestoDetailDto>(created), 201, "Created", "Repuesto registrado.");
+    }
+
+    public async Task<Result<RepuestoDetailDto>> UpdateAsync(int id, RepuestoGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = Normalizar(dto);
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<RepuestoDetailDto>.Failure(400, "Bad Request", "Revise los datos del repuesto.", "VALIDACION", errors);
+        if (await _repository.GetByIdAsync(id, cancellationToken) is null)
+            return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+        if (await _repository.CodigoExisteAsync(dto.Codigo, id, cancellationToken))
+            return Result<RepuestoDetailDto>.Failure(409, "Conflict", "Ese código pertenece a otro repuesto.", "CODIGO_DUPLICADO");
+
+        var entity = _mapper.Map<Repuesto>(dto);
+        entity.IdRepuesto = id;
+        if (!await _repository.UpdateAsync(entity, cancellationToken))
+            return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+        return await GetByIdAsync(id, cancellationToken);
+    }
+
+    public async Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        if (await _repository.GetByIdAsync(id, cancellationToken) is null)
+            return Result<int>.Failure(404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+        if (await _repository.HasUsoEnOrdenesAsync(id, cancellationToken))
+            return Result<int>.Failure(409, "Conflict", "No se puede eliminar: el repuesto tiene usos o pendientes en órdenes.", "TIENE_ORDENES");
+        if (!await _repository.DeleteAsync(id, cancellationToken))
+            return Result<int>.Failure(404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+        return Result<int>.Success(id, 200, "OK", "Repuesto eliminado.");
+    }
+
+    public async Task<Result<RepuestoDetailDto>> AsociarProveedorAsync(int id, RepuestoProveedorCreateDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = dto with { Descripcion = dto.Descripcion?.Trim() ?? "" };
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<RepuestoDetailDto>.Failure(400, "Bad Request", "Revise las condiciones del proveedor.", "VALIDACION", errors);
+        var repuesto = await _repository.GetByIdAsync(id, cancellationToken);
+        if (repuesto is null)
+            return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+        if (await _proveedores.GetByIdAsync(dto.IdProveedor, cancellationToken) is null)
+            return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
+        if (repuesto.RepuestoProveedores.Any(rp => rp.IdProveedor == dto.IdProveedor))
+            return Result<RepuestoDetailDto>.Failure(409, "Conflict", "El proveedor ya está asociado a este repuesto.", "PROVEEDOR_DUPLICADO");
+
+        await _repository.AsociarProveedorAsync(new RepuestoProveedor
+        {
+            IdRepuesto = id, IdProveedor = dto.IdProveedor, PrecioOfrecido = dto.PrecioOfrecido!.Value,
+            TiempoEntregaDias = dto.TiempoEntregaDias!.Value, Descripcion = dto.Descripcion
+        }, cancellationToken);
+        var updated = await _repository.GetByIdAsync(id, cancellationToken)
+            ?? throw new InvalidOperationException("No se pudo recuperar el repuesto después de asociar el proveedor.");
+        return Result<RepuestoDetailDto>.Success(_mapper.Map<RepuestoDetailDto>(updated), 201, "Created", "Proveedor asociado.");
+    }
+
+    public async Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = dto with { Descripcion = dto.Descripcion?.Trim() ?? "" };
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<RepuestoDetailDto>.Failure(400, "Bad Request", "Revise las condiciones del proveedor.", "VALIDACION", errors);
+        if (await _repository.GetByIdAsync(id, cancellationToken) is null)
+            return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+
+        var updated = await _repository.ActualizarCondicionesAsync(new RepuestoProveedor
+        {
+            IdRepuesto = id, IdProveedor = idProveedor, PrecioOfrecido = dto.PrecioOfrecido!.Value,
+            TiempoEntregaDias = dto.TiempoEntregaDias!.Value, Descripcion = dto.Descripcion
+        }, cancellationToken);
+        if (!updated)
+            return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró la asociación entre repuesto y proveedor.", "NO_ENCONTRADO");
+        return await GetByIdAsync(id, cancellationToken);
+    }
+
+    public async Task<Result<IReadOnlyList<ProveedorComparacionDto>>> CompararProveedoresAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var repuesto = await _repository.GetByIdAsync(id, cancellationToken);
+        if (repuesto is null)
+            return Result<IReadOnlyList<ProveedorComparacionDto>>.Failure(404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+        var opciones = _mapper.Map<List<ProveedorComparacionDto>>(repuesto.RepuestoProveedores);
+        if (opciones.Count == 0)
+            return Result<IReadOnlyList<ProveedorComparacionDto>>.Success(opciones);
+
+        var precioMin = opciones.Min(p => p.PrecioOfrecido);
+        var precioMax = opciones.Max(p => p.PrecioOfrecido);
+        var diasMin = opciones.Min(p => p.TiempoEntregaDias);
+        var diasMax = opciones.Max(p => p.TiempoEntregaDias);
+        foreach (var opcion in opciones)
+        {
+            // Un criterio idéntico en todas las ofertas no penaliza a ninguna.
+            var precio = precioMax == precioMin ? 0m : (opcion.PrecioOfrecido - precioMin) / (precioMax - precioMin);
+            var plazo = diasMax == diasMin ? 0m : (decimal)(opcion.TiempoEntregaDias - diasMin) / (diasMax - diasMin);
+            opcion.Puntaje = decimal.Round(60m * precio + 40m * plazo, 2, MidpointRounding.AwayFromZero);
+        }
+        opciones = opciones.OrderBy(p => p.Puntaje).ThenBy(p => p.PrecioOfrecido)
+            .ThenBy(p => p.TiempoEntregaDias).ThenBy(p => p.IdProveedor).ToList();
+        for (var i = 0; i < opciones.Count; i++) opciones[i].Posicion = i + 1;
+        return Result<IReadOnlyList<ProveedorComparacionDto>>.Success(opciones);
+    }
+
+    private static RepuestoGuardarDto Normalizar(RepuestoGuardarDto dto) => dto with
+    {
+        Codigo = dto.Codigo?.Trim() ?? "", Nombre = dto.Nombre?.Trim() ?? "",
+        Descripcion = dto.Descripcion?.Trim() ?? "", UnidadMedida = dto.UnidadMedida?.Trim() ?? ""
+    };
 }

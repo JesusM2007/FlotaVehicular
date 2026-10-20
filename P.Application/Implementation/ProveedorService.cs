@@ -65,12 +65,45 @@ public class ProveedorService : IProveedorService
         return Result<IReadOnlyList<ProveedorDto>>.Success(dto);
     }
 
-    public Task<Proveedor> AddAsync(Proveedor entity, CancellationToken cancellationToken = default)
-        => _repository.AddAsync(entity, cancellationToken);
+    public async Task<Result<ProveedorDto>> AddAsync(ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = Normalizar(dto);
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<ProveedorDto>.Failure(400, "Bad Request", "Revise los datos del proveedor.", "VALIDACION", errors);
+        var entity = _mapper.Map<Proveedor>(dto);
+        await _repository.AddAsync(entity, cancellationToken);
+        return Result<ProveedorDto>.Success(_mapper.Map<ProveedorDto>(entity), 201, "Created", "Proveedor registrado.");
+    }
 
-    public Task<bool> UpdateAsync(Proveedor entity, CancellationToken cancellationToken = default)
-        => _repository.UpdateAsync(entity, cancellationToken);
+    public async Task<Result<ProveedorDto>> UpdateAsync(int id, ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = Normalizar(dto);
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<ProveedorDto>.Failure(400, "Bad Request", "Revise los datos del proveedor.", "VALIDACION", errors);
+        if (await _repository.GetByIdAsync(id, cancellationToken) is null)
+            return Result<ProveedorDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
+        var entity = _mapper.Map<Proveedor>(dto);
+        entity.IdProveedor = id;
+        if (!await _repository.UpdateAsync(entity, cancellationToken))
+            return Result<ProveedorDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
+        return await GetByIdAsync(id, cancellationToken);
+    }
 
-    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
-        => _repository.DeleteAsync(id, cancellationToken);
+    public async Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        if (await _repository.GetByIdAsync(id, cancellationToken) is null)
+            return Result<int>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
+        if (!await _repository.DeleteAsync(id, cancellationToken))
+            return Result<int>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
+        return Result<int>.Success(id, 200, "OK", "Proveedor eliminado.");
+    }
+
+    private static ProveedorGuardarDto Normalizar(ProveedorGuardarDto dto) => dto with
+    {
+        Nombre = dto.Nombre?.Trim() ?? "", Contacto = dto.Contacto?.Trim() ?? "",
+        Telefono = dto.Telefono?.Trim() ?? "", Correo = dto.Correo?.Trim() ?? "",
+        Direccion = dto.Direccion?.Trim() ?? "", CondicionesGenerales = dto.CondicionesGenerales?.Trim() ?? ""
+    };
 }

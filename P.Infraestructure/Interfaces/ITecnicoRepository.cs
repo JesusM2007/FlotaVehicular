@@ -17,4 +17,18 @@ public interface ITecnicoRepository : IRepository<Tecnico, int>
     Task<IReadOnlyList<Tecnico>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Tecnico>> GetTop10PriceAsync(CancellationToken cancellationToken = default);
+
+    Task<bool> IdentificacionExisteAsync(string identificacion, int? excluirId = null, CancellationToken cancellationToken = default);
+
+    Task<bool> HasOrdenesAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Tecnico>> GetDisponiblesByEspecialidadAsync(int idEspecialidad, CancellationToken cancellationToken = default);
+
+    Task<bool> TieneEspecialidadAsync(int id, int idEspecialidad, CancellationToken cancellationToken = default);
+
+    Task AsociarEspecialidadAsync(TecnicoEspecialidad relacion, CancellationToken cancellationToken = default);
+
+    Task<bool> DesasociarEspecialidadAsync(int id, int idEspecialidad, CancellationToken cancellationToken = default);
+
+    new Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

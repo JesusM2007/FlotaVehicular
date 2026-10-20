@@ -13,4 +13,6 @@ public interface IProveedorRepository : IRepository<Proveedor, int>
     Task<int> CountAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Proveedor>> FindByNameAsync(string name, CancellationToken cancellationToken = default);
+
+    new Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

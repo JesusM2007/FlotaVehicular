@@ -38,6 +38,31 @@ namespace P.Application.Mapper
 
         public static void Configure()
         {
+            TypeAdapterConfig<RepuestoGuardarDto, Repuesto>.NewConfig()
+                .Ignore(d => d.IdRepuesto)
+                .Ignore(d => d.RepuestoProveedores)
+                .Ignore(d => d.DetallesRepuestoOrden)
+                .Ignore(d => d.RepuestosPendientesOrden);
+
+            TypeAdapterConfig<ProveedorGuardarDto, Proveedor>.NewConfig()
+                .Ignore(d => d.IdProveedor)
+                .Ignore(d => d.RepuestoProveedores);
+
+            TypeAdapterConfig<RepuestoProveedor, ProveedorComparacionDto>.NewConfig()
+                .Map(d => d.NombreProveedor, s => s.Proveedor.Nombre)
+                .Ignore(d => d.Posicion)
+                .Ignore(d => d.Puntaje);
+
+            TypeAdapterConfig<TecnicoGuardarDto, Tecnico>.NewConfig()
+                .Ignore(d => d.IdTecnico)
+                .Ignore(d => d.TecnicoEspecialidades)
+                .Ignore(d => d.OrdenTecnicos);
+
+            TypeAdapterConfig<EspecialidadGuardarDto, Especialidad>.NewConfig()
+                .Ignore(d => d.IdEspecialidad)
+                .Ignore(d => d.TecnicoEspecialidades)
+                .Ignore(d => d.TiposMantenimiento);
+
             TypeAdapterConfig<Usuario, UsuarioDto>.NewConfig()
                 .Map(dest => dest.IdUsuario, src => src.IdUsuario)
                 .Map(dest => dest.IdRol, src => src.IdRol)

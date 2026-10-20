@@ -20,12 +20,54 @@ public class RepuestoRepository : Repository<Repuesto, int>, IRepuestoRepository
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();
 
+        var lastId = await _context.Repuesto.MaxAsync(r => (int?)r.IdRepuesto, cancellationToken) ?? 0;
+        entity.IdRepuesto = lastId + 1;
         _context.Entry(entity).State = EntityState.Added;
         await _context.SaveChangesAsync(cancellationToken);
         return entity;
     }
 
     protected override int GetKey(Repuesto entity) => entity.IdRepuesto;
+
+    public Task<bool> CodigoExisteAsync(string codigo, int? excluirId = null, CancellationToken cancellationToken = default)
+        => _context.Repuesto.AnyAsync(r => r.IdRepuesto != excluirId && r.Codigo == codigo, cancellationToken);
+
+    public async Task<bool> HasUsoEnOrdenesAsync(int id, CancellationToken cancellationToken = default)
+        => await _context.DetalleRepuestoOrden.AnyAsync(d => d.IdRepuesto == id, cancellationToken)
+            || await _context.RepuestoPendienteOrden.AnyAsync(p => p.IdRepuesto == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Repuesto>> GetStockBajoAsync(CancellationToken cancellationToken = default)
+        => await ReadQuery.Where(r => r.StockActual < r.StockMinimo)
+            .OrderBy(r => r.Codigo).ThenBy(r => r.IdRepuesto).ToListAsync(cancellationToken);
+
+    public async Task AsociarProveedorAsync(RepuestoProveedor relacion, CancellationToken cancellationToken = default)
+    {
+        _context.RepuestoProveedor.Add(relacion);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> ActualizarCondicionesAsync(RepuestoProveedor relacion, CancellationToken cancellationToken = default)
+    {
+        var existing = await _context.RepuestoProveedor.SingleOrDefaultAsync(
+            rp => rp.IdRepuesto == relacion.IdRepuesto && rp.IdProveedor == relacion.IdProveedor, cancellationToken);
+        if (existing is null) return false;
+        existing.PrecioOfrecido = relacion.PrecioOfrecido;
+        existing.TiempoEntregaDias = relacion.TiempoEntregaDias;
+        existing.Descripcion = relacion.Descripcion;
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public new async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var entity = await _context.Repuesto.Include(r => r.RepuestoProveedores)
+            .SingleOrDefaultAsync(r => r.IdRepuesto == id, cancellationToken);
+        if (entity is null) return false;
+        _context.RepuestoProveedor.RemoveRange(entity.RepuestoProveedores);
+        _context.Repuesto.Remove(entity);
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 
     protected override Expression<Func<Repuesto, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdRepuesto == id;

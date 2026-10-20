@@ -23,6 +23,10 @@ Cada controlador recibe `ILogger<TController>`. La clase base registra inicio y 
 
 Además de las consultas, el contrato se utiliza en las escrituras de categorías y en la creación de solicitudes de mantenimiento. Los métodos usan AddAsync, UpdateAsync y DeleteAsync, con DTO Create/Update, como ERP9. Las rutas HTTP existentes se conservan.
 
+Técnicos y Especialidades siguen el mismo contrato mediante DTO Guardar y DTO de asociación. Sus POST de registro/asociación devuelven 201 con Location; los PUT conservan las relaciones; la desasociación elimina solo el vínculo. El filtro de técnicos disponibles por especialidad devuelve 200 con una lista, incluso vacía. Los duplicados responden 409 y los recursos/vínculos ausentes 404. Véase `TecnicosEspecialidadesAvance1.md`.
+
+Repuestos y Proveedores agregan CRUD, asociación y actualización de condiciones, consulta de stock bajo y comparación por precio/plazo. Los POST devuelven 201 con Location, los PUT/borrados exitosos 200 y los datos inválidos 400. Código o vínculo duplicado devuelve 409; un repuesto con usos o pendientes en órdenes tampoco puede borrarse y responde 409. Stocks, precio y plazo deben enviarse explícitamente y ser no negativos. Véase `RepuestosProveedoresAvance1.md`.
+
 Las categorías requieren descripción tanto al crear como al actualizar. Sus conteos de activos se calculan en SQL; el detalle carga los activos con su estado. El servicio valida y mapea con Mapster, y el repositorio guarda los cambios.
 
 ## Verificación sin base de datos

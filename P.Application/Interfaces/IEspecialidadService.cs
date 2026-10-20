@@ -1,6 +1,5 @@
 using P.Domain.DTO.PatternResult;
 using P.Domain.DTO;
-using P.Domain.Entities;
 
 namespace P.Application.Interfaces;
 
@@ -20,9 +19,8 @@ public interface IEspecialidadService
 
     Task<Result<bool>> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
 
-    Task<Especialidad> AddAsync(Especialidad entity, CancellationToken cancellationToken = default);
+    Task<Result<EspecialidadDto>> AddAsync(EspecialidadGuardarDto dto, CancellationToken cancellationToken = default);
 
-    Task<bool> UpdateAsync(Especialidad entity, CancellationToken cancellationToken = default);
+    Task<Result<EspecialidadDto>> UpdateAsync(int id, EspecialidadGuardarDto dto, CancellationToken cancellationToken = default);
 
-    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
 }

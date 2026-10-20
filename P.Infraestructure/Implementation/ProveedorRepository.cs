@@ -20,12 +20,26 @@ public class ProveedorRepository : Repository<Proveedor, int>, IProveedorReposit
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();
 
+        var lastId = await _context.Proveedor.MaxAsync(p => (int?)p.IdProveedor, cancellationToken) ?? 0;
+        entity.IdProveedor = lastId + 1;
         _context.Entry(entity).State = EntityState.Added;
         await _context.SaveChangesAsync(cancellationToken);
         return entity;
     }
 
     protected override int GetKey(Proveedor entity) => entity.IdProveedor;
+
+    public new async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var entity = await _context.Proveedor.Include(p => p.RepuestoProveedores)
+            .SingleOrDefaultAsync(p => p.IdProveedor == id, cancellationToken);
+        if (entity is null) return false;
+        // Borra los vínculos y el proveedor en una sola escritura, conservando los repuestos.
+        _context.RepuestoProveedor.RemoveRange(entity.RepuestoProveedores);
+        _context.Proveedor.Remove(entity);
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 
     protected override Expression<Func<Proveedor, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdProveedor == id;

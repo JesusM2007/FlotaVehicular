@@ -68,12 +68,40 @@ public class EspecialidadService : IEspecialidadService
     public async Task<Result<bool>> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default)
         => Result<bool>.Success(await _repository.ExistsByDescriptionAsync(description, cancellationToken));
 
-    public Task<Especialidad> AddAsync(Especialidad entity, CancellationToken cancellationToken = default)
-        => _repository.AddAsync(entity, cancellationToken);
+    public async Task<Result<EspecialidadDto>> AddAsync(EspecialidadGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = Normalizar(dto);
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<EspecialidadDto>.Failure(400, "Bad Request", "Revise los datos de la especialidad.", "VALIDACION", errors);
+        if (await _repository.NombreExisteAsync(dto.Nombre, null, cancellationToken))
+            return Result<EspecialidadDto>.Failure(409, "Conflict", "Ya existe una especialidad con ese nombre.", "NOMBRE_DUPLICADO");
 
-    public Task<bool> UpdateAsync(Especialidad entity, CancellationToken cancellationToken = default)
-        => _repository.UpdateAsync(entity, cancellationToken);
+        var entity = _mapper.Map<Especialidad>(dto);
+        await _repository.AddAsync(entity, cancellationToken);
+        return Result<EspecialidadDto>.Success(_mapper.Map<EspecialidadDto>(entity), 201, "Created", "Especialidad registrada.");
+    }
 
-    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
-        => _repository.DeleteAsync(id, cancellationToken);
+    public async Task<Result<EspecialidadDto>> UpdateAsync(int id, EspecialidadGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = Normalizar(dto);
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<EspecialidadDto>.Failure(400, "Bad Request", "Revise los datos de la especialidad.", "VALIDACION", errors);
+        if (await _repository.GetByIdAsync(id, cancellationToken) is null)
+            return Result<EspecialidadDto>.Failure(404, "Not Found", "No se encontró la especialidad.", "NO_ENCONTRADO");
+        if (await _repository.NombreExisteAsync(dto.Nombre, id, cancellationToken))
+            return Result<EspecialidadDto>.Failure(409, "Conflict", "Ya existe otra especialidad con ese nombre.", "NOMBRE_DUPLICADO");
+
+        var entity = _mapper.Map<Especialidad>(dto);
+        entity.IdEspecialidad = id;
+        if (!await _repository.UpdateAsync(entity, cancellationToken))
+            return Result<EspecialidadDto>.Failure(404, "Not Found", "No se encontró la especialidad.", "NO_ENCONTRADO");
+        return await GetByIdAsync(id, cancellationToken);
+    }
+
+    private static EspecialidadGuardarDto Normalizar(EspecialidadGuardarDto dto) => dto with
+    {
+        Nombre = dto.Nombre?.Trim() ?? "", Descripcion = dto.Descripcion?.Trim() ?? ""
+    };
 }

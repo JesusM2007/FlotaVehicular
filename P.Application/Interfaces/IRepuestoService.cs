@@ -1,6 +1,5 @@
 using P.Domain.DTO.PatternResult;
 using P.Domain.DTO;
-using P.Domain.Entities;
 
 namespace P.Application.Interfaces;
 
@@ -20,9 +19,17 @@ public interface IRepuestoService
 
     Task<Result<bool>> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
 
-    Task<Repuesto> AddAsync(Repuesto entity, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<RepuestoListDto>>> GetStockBajoAsync(CancellationToken cancellationToken = default);
 
-    Task<bool> UpdateAsync(Repuesto entity, CancellationToken cancellationToken = default);
+    Task<Result<RepuestoDetailDto>> AddAsync(RepuestoGuardarDto dto, CancellationToken cancellationToken = default);
 
-    Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<RepuestoDetailDto>> UpdateAsync(int id, RepuestoGuardarDto dto, CancellationToken cancellationToken = default);
+
+    Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<Result<RepuestoDetailDto>> AsociarProveedorAsync(int id, RepuestoProveedorCreateDto dto, CancellationToken cancellationToken = default);
+
+    Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorGuardarDto dto, CancellationToken cancellationToken = default);
+
+    Task<Result<IReadOnlyList<ProveedorComparacionDto>>> CompararProveedoresAsync(int id, CancellationToken cancellationToken = default);
 }

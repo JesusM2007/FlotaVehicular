@@ -37,6 +37,12 @@ foreach (var contract in typeof(IActivoRepository).Assembly.GetTypes()
     builder.Services.AddSingleton(contract, DispatchProxy.Create(contract, typeof(FakeRepository)));
 var categories = new FakeCategoriaRepository();
 builder.Services.AddSingleton<ICategoriaActivoRepository>(categories);
+var personal = new FakePersonalData();
+builder.Services.AddSingleton<ITecnicoRepository>(new FakeTecnicoRepository(personal));
+builder.Services.AddSingleton<IEspecialidadRepository>(new FakeEspecialidadRepository(personal));
+var inventario = new FakeInventarioData();
+builder.Services.AddSingleton<IRepuestoRepository>(new FakeRepuestoRepository(inventario));
+builder.Services.AddSingleton<IProveedorRepository>(new FakeProveedorRepository(inventario));
 builder.Services.AddSingleton<IActivoRepository>(DispatchProxy.Create<IActivoRepository, FakeActivoRepository>());
 var imageDirectory = Path.Combine(Path.GetTempPath(), "ActivoChecks-" + Guid.NewGuid());
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(imageDirectory));
@@ -80,19 +86,19 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 127, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 9, "Cambió el número de operaciones de escritura");
+    Check(getActions.Length == 130, $"Cambió el número de consultas: {getActions.Length}");
+    Check(actions.Length - getActions.Length == 24, "Cambió el número de operaciones de escritura");
     foreach (var action in getActions)
     {
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
             match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", "price" => "0", var id when id.StartsWith("id") => "999", _ => "prueba" });
-        var status = action.MethodInfo.Name == "GetByIdAsync" ? 404 : 200;
+        var status = action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200;
         var body = await Get(path, status);
         if (status == 404)
             Check(body.GetProperty("codigo").GetString() == "NO_ENCONTRADO", "Código de recurso ausente");
         if (action.MethodInfo.Name == "GetPaginationAsync")
         {
-            var expectedCount = action.ControllerName == "CategoriaActivo" ? 0 : 12;
+            var expectedCount = action.ControllerName is "CategoriaActivo" or "Tecnico" or "Especialidad" or "Repuesto" or "Proveedor" ? 0 : 12;
             Check(body.GetProperty("totalRecords").GetInt32() == expectedCount, "TotalRecords incorrecto");
             Check(body.GetProperty("totalPages").GetInt32() == (int)Math.Ceiling(expectedCount / 10d), "TotalPages incorrecto");
         }
@@ -252,7 +258,9 @@ try
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Inicio ")), "Falta log de inicio");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Fin ")), "Falta log de éxito");
     await ActivoChecks.RunAsync(client, app.Services, imageDirectory, Check);
-    Console.WriteLine($"OK: {checks} comprobaciones; 127 consultas y 9 escrituras, validaciones, errores 400/404/405/409/500, imágenes, estados, logs y OpenAPI. Sin base de datos.");
+    await TecnicoChecks.RunAsync(client, app.Services, personal, Check);
+    await RepuestoChecks.RunAsync(client, app.Services, inventario, Check);
+    Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, logs y OpenAPI. Sin base de datos.");
 }
 finally
 {

@@ -20,12 +20,56 @@ public class TecnicoRepository : Repository<Tecnico, int>, ITecnicoRepository
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();
 
+        var lastId = await _context.Tecnico.MaxAsync(t => (int?)t.IdTecnico, cancellationToken) ?? 0;
+        entity.IdTecnico = lastId + 1;
         _context.Entry(entity).State = EntityState.Added;
         await _context.SaveChangesAsync(cancellationToken);
         return entity;
     }
 
     protected override int GetKey(Tecnico entity) => entity.IdTecnico;
+
+    public Task<bool> IdentificacionExisteAsync(string identificacion, int? excluirId = null, CancellationToken cancellationToken = default)
+        => _context.Tecnico.AnyAsync(t => t.IdTecnico != excluirId && t.Identificacion == identificacion, cancellationToken);
+
+    public Task<bool> HasOrdenesAsync(int id, CancellationToken cancellationToken = default)
+        => _context.OrdenTecnico.AnyAsync(ot => ot.IdTecnico == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Tecnico>> GetDisponiblesByEspecialidadAsync(int idEspecialidad, CancellationToken cancellationToken = default)
+        => await ReadQuery.Where(t => t.Activo && t.Disponible
+                && t.TecnicoEspecialidades.Any(te => te.IdEspecialidad == idEspecialidad))
+            .OrderBy(t => t.NombreCompleto).ThenBy(t => t.IdTecnico).ToListAsync(cancellationToken);
+
+    public Task<bool> TieneEspecialidadAsync(int id, int idEspecialidad, CancellationToken cancellationToken = default)
+        => _context.TecnicoEspecialidad.AnyAsync(te => te.IdTecnico == id && te.IdEspecialidad == idEspecialidad, cancellationToken);
+
+    public async Task AsociarEspecialidadAsync(TecnicoEspecialidad relacion, CancellationToken cancellationToken = default)
+    {
+        _context.TecnicoEspecialidad.Add(relacion);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> DesasociarEspecialidadAsync(int id, int idEspecialidad, CancellationToken cancellationToken = default)
+    {
+        var relacion = await _context.TecnicoEspecialidad.SingleOrDefaultAsync(
+            te => te.IdTecnico == id && te.IdEspecialidad == idEspecialidad, cancellationToken);
+        if (relacion is null) return false;
+        _context.TecnicoEspecialidad.Remove(relacion);
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public new async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var entity = await _context.Tecnico.Include(t => t.TecnicoEspecialidades)
+            .SingleOrDefaultAsync(t => t.IdTecnico == id, cancellationToken);
+        if (entity is null) return false;
+        // Una sola escritura transaccional: elimina los vínculos, nunca las especialidades ni las órdenes.
+        _context.TecnicoEspecialidad.RemoveRange(entity.TecnicoEspecialidades);
+        _context.Tecnico.Remove(entity);
+        await _context.SaveChangesAsync(cancellationToken);
+        return true;
+    }
 
     protected override Expression<Func<Tecnico, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdTecnico == id;
