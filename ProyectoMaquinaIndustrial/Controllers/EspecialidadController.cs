@@ -24,7 +24,7 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
         return StatusCode(response.Status, response);
     }
 
-    [HttpGet("{idEspecialidad:int}")]
+    [HttpGet("{idEspecialidad:int}", Name = "GetEspecialidadById")]
     public async Task<ActionResult<Result<EspecialidadDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idEspecialidad, cancellationToken);
@@ -63,6 +63,27 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
     public async Task<ActionResult<Result<bool>>> ExistsByDescriptionAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string description, CancellationToken cancellationToken = default)
     {
         var response = await _service.ExistsByDescriptionAsync(description, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(Result<EspecialidadDto>), StatusCodes.Status201Created)]
+    [EndpointSummary("Registrar especialidad")]
+    public async Task<ActionResult<Result<EspecialidadDto>>> AddAsync([FromBody] EspecialidadGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.AddAsync(dto, cancellationToken);
+        if (!response.IsSuccess) return StatusCode(response.Status, response);
+        return CreatedAtRoute("GetEspecialidadById", new { idEspecialidad = response.Data!.IdEspecialidad }, response);
+    }
+
+    [HttpPut("{idEspecialidad:int}")]
+    [ProducesResponseType(typeof(Result<EspecialidadDto>), StatusCodes.Status200OK)]
+    [EndpointSummary("Actualizar especialidad")]
+    public async Task<ActionResult<Result<EspecialidadDto>>> UpdateAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad,
+        [FromBody] EspecialidadGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.UpdateAsync(idEspecialidad, dto, cancellationToken);
         return StatusCode(response.Status, response);
     }
 }

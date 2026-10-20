@@ -24,7 +24,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
         return StatusCode(response.Status, response);
     }
 
-    [HttpGet("{idTecnico:int}")]
+    [HttpGet("{idTecnico:int}", Name = "GetTecnicoById")]
     public async Task<ActionResult<Result<TecnicoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTecnico, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idTecnico, cancellationToken);
@@ -70,6 +70,78 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetTop10PriceAsync(cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpGet("disponibles/by-especialidad/{idEspecialidad:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Consultar técnicos disponibles por especialidad")]
+    [EndpointDescription("Devuelve solamente técnicos activos y disponibles que poseen la especialidad indicada. Sin coincidencias responde 200 con una lista vacía.")]
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetDisponiblesByEspecialidadAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.GetDisponiblesByEspecialidadAsync(idEspecialidad, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status201Created)]
+    [EndpointSummary("Registrar técnico")]
+    public async Task<ActionResult<Result<TecnicoDetailDto>>> AddAsync([FromBody] TecnicoGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.AddAsync(dto, cancellationToken);
+        if (!response.IsSuccess) return StatusCode(response.Status, response);
+        return CreatedAtRoute("GetTecnicoById", new { idTecnico = response.Data!.IdTecnico }, response);
+    }
+
+    [HttpPut("{idTecnico:int}")]
+    [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status200OK)]
+    [EndpointSummary("Actualizar técnico")]
+    [EndpointDescription("Actualiza sus datos, disponibilidad y tarifa; conserva sus especialidades y órdenes.")]
+    public async Task<ActionResult<Result<TecnicoDetailDto>>> UpdateAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTecnico,
+        [FromBody] TecnicoGuardarDto dto, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.UpdateAsync(idTecnico, dto, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpDelete("{idTecnico:int}")]
+    [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
+    [EndpointSummary("Eliminar técnico")]
+    [EndpointDescription("Elimina al técnico y sus asociaciones de especialidades. Responde 409 si tiene órdenes asociadas; no elimina especialidades ni historial de órdenes.")]
+    public async Task<ActionResult<Result<int>>> DeleteAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTecnico,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.DeleteAsync(idTecnico, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpPost("{idTecnico:int}/especialidades")]
+    [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status201Created)]
+    [EndpointSummary("Asociar especialidad a un técnico")]
+    [EndpointDescription("Registra nivel de certificación y fecha de obtención. Responde 409 si la asociación ya existe y 404 si el técnico o la especialidad no existen.")]
+    public async Task<ActionResult<Result<TecnicoDetailDto>>> AsociarEspecialidadAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTecnico,
+        [FromBody] TecnicoEspecialidadCreateDto dto, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.AsociarEspecialidadAsync(idTecnico, dto, cancellationToken);
+        if (!response.IsSuccess) return StatusCode(response.Status, response);
+        return CreatedAtRoute("GetTecnicoById", new { idTecnico }, response);
+    }
+
+    [HttpDelete("{idTecnico:int}/especialidades/{idEspecialidad:int}")]
+    [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
+    [EndpointSummary("Desasociar especialidad de un técnico")]
+    [EndpointDescription("Elimina solamente la relación y conserva el técnico y la especialidad. Responde 404 si el técnico o el vínculo no existen.")]
+    public async Task<ActionResult<Result<bool>>> DesasociarEspecialidadAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTecnico,
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.DesasociarEspecialidadAsync(idTecnico, idEspecialidad, cancellationToken);
         return StatusCode(response.Status, response);
     }
 }
