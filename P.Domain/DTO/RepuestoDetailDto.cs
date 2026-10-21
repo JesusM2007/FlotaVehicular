@@ -15,6 +15,8 @@ public record class RepuestoDetailDto
     public decimal StockActual { get; set; }
     public decimal StockMinimo { get; set; }
     public string? StockStatus { get; set; }
+    public decimal CantidadFaltante { get; set; }
+    public int CantidadProveedores { get; set; }
 
     // Proveedores anidados (la tabla intermedia RepuestoProveedor no se construye).
     public List<ProveedorRepuestoDto> Proveedores { get; set; } = new();

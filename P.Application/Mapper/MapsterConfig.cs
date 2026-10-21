@@ -273,8 +273,27 @@ namespace P.Application.Mapper
                 .Map(dest => dest.Direccion, src => src.Direccion)
                 .Map(dest => dest.CondicionesGenerales, src => src.CondicionesGenerales);
 
+            TypeAdapterConfig<Proveedor, ProveedorDetailDto>.NewConfig()
+                .Map(dest => dest.Repuestos, src => src.RepuestoProveedores.OrderBy(rp => rp.Repuesto.Codigo));
+            TypeAdapterConfig<RepuestoProveedor, RepuestoEnProveedorDto>.NewConfig()
+                .Map(dest => dest.Codigo, src => src.Repuesto.Codigo)
+                .Map(dest => dest.Nombre, src => src.Repuesto.Nombre);
+            TypeAdapterConfig<RepuestoCreateDto, Repuesto>.NewConfig()
+                .Ignore(dest => dest.IdRepuesto, dest => dest.RepuestoProveedores, dest => dest.DetallesRepuestoOrden, dest => dest.RepuestosPendientesOrden);
+            TypeAdapterConfig<RepuestoUpdateDto, Repuesto>.NewConfig()
+                .Ignore(dest => dest.IdRepuesto, dest => dest.RepuestoProveedores, dest => dest.DetallesRepuestoOrden, dest => dest.RepuestosPendientesOrden);
+            TypeAdapterConfig<ProveedorCreateDto, Proveedor>.NewConfig()
+                .Ignore(dest => dest.IdProveedor, dest => dest.RepuestoProveedores);
+            TypeAdapterConfig<ProveedorUpdateDto, Proveedor>.NewConfig()
+                .Ignore(dest => dest.IdProveedor, dest => dest.RepuestoProveedores);
+            TypeAdapterConfig<RepuestoProveedorCreateDto, RepuestoProveedor>.NewConfig()
+                .Map(dest => dest.Descripcion, src => src.Descripcion ?? "")
+                .Ignore(dest => dest.IdRepuesto, dest => dest.Repuesto, dest => dest.Proveedor);
+
             // Repuesto -> RepuestoListDto (listas): escalares + campo calculado por el mapper.
             TypeAdapterConfig<Repuesto, RepuestoListDto>.NewConfig()
+                .Map(dest => dest.CantidadFaltante, src => Math.Max(0m, src.StockMinimo - src.StockActual))
+                .Ignore(dest => dest.CantidadProveedores) // Conteo agrupado en SQL.
                 .Map(dest => dest.IdRepuesto, src => src.IdRepuesto)
                 .Map(dest => dest.Codigo, src => src.Codigo)
                 .Map(dest => dest.Nombre, src => src.Nombre)
@@ -287,6 +306,8 @@ namespace P.Application.Mapper
             // Repuesto -> RepuestoDetailDto (detalle): escalares + calculado + proveedores anidados.
             // La tabla intermedia RepuestoProveedor no se expone: se conserva precio y tiempo de entrega.
             TypeAdapterConfig<Repuesto, RepuestoDetailDto>.NewConfig()
+                .Map(dest => dest.CantidadFaltante, src => Math.Max(0m, src.StockMinimo - src.StockActual))
+                .Ignore(dest => dest.CantidadProveedores) // Conteo agrupado en SQL.
                 .Map(dest => dest.IdRepuesto, src => src.IdRepuesto)
                 .Map(dest => dest.Codigo, src => src.Codigo)
                 .Map(dest => dest.Nombre, src => src.Nombre)

@@ -24,8 +24,8 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
         return StatusCode(response.Status, response);
     }
 
-    [HttpGet("{idProveedor:int}")]
-    public async Task<ActionResult<Result<ProveedorDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idProveedor, CancellationToken cancellationToken = default)
+    [HttpGet("{idProveedor:int}", Name = "GetProveedorById")]
+    public async Task<ActionResult<Result<ProveedorDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idProveedor, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idProveedor, cancellationToken);
         return StatusCode(response.Status, response);
@@ -57,5 +57,28 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     {
         var response = await _service.FindByNameAsync(name, cancellationToken);
         return StatusCode(response.Status, response);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(Result<ProveedorDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Registrar un proveedor")]
+    public async Task<ActionResult<Result<ProveedorDetailDto>>> AddAsync([FromBody] ProveedorCreateDto dto, CancellationToken cancellationToken = default)
+    {
+        var result = await _service.AddAsync(dto, cancellationToken);
+        if (!result.IsSuccess)
+            return StatusCode(result.Status, result);
+        return CreatedAtRoute("GetProveedorById", new { idProveedor = result.Data!.IdProveedor }, result);
+    }
+
+    [HttpPut("{idProveedor:int}")]
+    [ProducesResponseType(typeof(Result<ProveedorDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Actualizar un proveedor")]
+    public async Task<ActionResult<Result<ProveedorDetailDto>>> UpdateAsync([Range(1, int.MaxValue)] int idProveedor, [FromBody] ProveedorUpdateDto dto, CancellationToken cancellationToken = default)
+    {
+        var result = await _service.UpdateAsync(idProveedor, dto, cancellationToken);
+        return StatusCode(result.Status, result);
     }
 }

@@ -26,14 +26,14 @@ public class ProveedorService : IProveedorService
         return Result<IReadOnlyList<ProveedorDto>>.Success(dto);
     }
 
-    public async Task<Result<ProveedorDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Result<ProveedorDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);
         if (response is null)
-            return Result<ProveedorDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
+            return Result<ProveedorDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
-        var dto = _mapper.Map<ProveedorDto>(response);
-        return Result<ProveedorDto>.Success(dto);
+        var dto = _mapper.Map<ProveedorDetailDto>(response);
+        return Result<ProveedorDetailDto>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<ProveedorDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -65,12 +65,36 @@ public class ProveedorService : IProveedorService
         return Result<IReadOnlyList<ProveedorDto>>.Success(dto);
     }
 
-    public Task<Proveedor> AddAsync(Proveedor entity, CancellationToken cancellationToken = default)
-        => _repository.AddAsync(entity, cancellationToken);
+    public async Task<Result<ProveedorDetailDto>> AddAsync(ProveedorCreateDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = dto with { Nombre = dto.Nombre?.Trim() ?? "", Contacto = dto.Contacto?.Trim() ?? "", Telefono = dto.Telefono?.Trim() ?? "", Correo = dto.Correo?.Trim() ?? "", Direccion = dto.Direccion?.Trim() ?? "", CondicionesGenerales = dto.CondicionesGenerales?.Trim() ?? "" };
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<ProveedorDetailDto>.Failure(400, "Bad Request", "Revise los datos del proveedor.", "VALIDACION", errors);
 
-    public Task<bool> UpdateAsync(Proveedor entity, CancellationToken cancellationToken = default)
-        => _repository.UpdateAsync(entity, cancellationToken);
+        var entity = _mapper.Map<Proveedor>(dto);
+        await _repository.AddAsync(entity, cancellationToken);
+        var saved = await _repository.GetByIdAsync(entity.IdProveedor, cancellationToken);
+        var data = _mapper.Map<ProveedorDetailDto>(saved!);
+        return Result<ProveedorDetailDto>.Success(data, 201, "Created", "Registro creado.");
+    }
 
-    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
-        => _repository.DeleteAsync(id, cancellationToken);
+    public async Task<Result<ProveedorDetailDto>> UpdateAsync(int id, ProveedorUpdateDto dto, CancellationToken cancellationToken = default)
+    {
+        dto = dto with { Nombre = dto.Nombre?.Trim() ?? "", Contacto = dto.Contacto?.Trim() ?? "", Telefono = dto.Telefono?.Trim() ?? "", Correo = dto.Correo?.Trim() ?? "", Direccion = dto.Direccion?.Trim() ?? "", CondicionesGenerales = dto.CondicionesGenerales?.Trim() ?? "" };
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<ProveedorDetailDto>.Failure(400, "Bad Request", "Revise los datos del proveedor.", "VALIDACION", errors);
+        if (await _repository.GetByIdAsync(id, cancellationToken) is null)
+            return Result<ProveedorDetailDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
+
+        var entity = _mapper.Map<Proveedor>(dto);
+        entity.IdProveedor = id;
+        if (!await _repository.UpdateAsync(entity, cancellationToken))
+            return Result<ProveedorDetailDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
+        var saved = await _repository.GetByIdAsync(entity.IdProveedor, cancellationToken);
+        var data = _mapper.Map<ProveedorDetailDto>(saved!);
+        return Result<ProveedorDetailDto>.Success(data, 200, "OK", "Registro actualizado.");
+    }
+
 }
