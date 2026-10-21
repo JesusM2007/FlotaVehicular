@@ -24,7 +24,7 @@ public class RepuestoService : IRepuestoService
     public async Task<Result<IReadOnlyList<RepuestoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
-        var dto = _mapper.Map<List<RepuestoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<RepuestoListDto>>.Success(dto);
     }
 
@@ -34,14 +34,14 @@ public class RepuestoService : IRepuestoService
         if (response is null)
             return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
-        var dto = _mapper.Map<RepuestoDetailDto>(response);
+        var dto = await MapDetailAsync(response, cancellationToken);
         return Result<RepuestoDetailDto>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<RepuestoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
-        var dto = _mapper.Map<List<RepuestoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<RepuestoListDto>>.Success(dto);
     }
 
@@ -52,7 +52,7 @@ public class RepuestoService : IRepuestoService
             return Result<IReadOnlyList<RepuestoListDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
 
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = _mapper.Map<List<RepuestoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         var totalRecords = await _repository.CountAsync(cancellationToken);
         return Result<IReadOnlyList<RepuestoListDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
     }
@@ -63,7 +63,7 @@ public class RepuestoService : IRepuestoService
     public async Task<Result<IReadOnlyList<RepuestoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var response = await _repository.FindByNameAsync(name, cancellationToken);
-        var dto = _mapper.Map<List<RepuestoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<RepuestoListDto>>.Success(dto);
     }
 
@@ -73,7 +73,7 @@ public class RepuestoService : IRepuestoService
     public async Task<Result<IReadOnlyList<RepuestoListDto>>> GetStockBajoAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetStockBajoAsync(cancellationToken);
-        return Result<IReadOnlyList<RepuestoListDto>>.Success(_mapper.Map<List<RepuestoListDto>>(response));
+        return Result<IReadOnlyList<RepuestoListDto>>.Success(await MapListAsync(response, cancellationToken));
     }
 
     public async Task<Result<RepuestoDetailDto>> AddAsync(RepuestoGuardarDto dto, CancellationToken cancellationToken = default)
@@ -89,7 +89,7 @@ public class RepuestoService : IRepuestoService
         await _repository.AddAsync(entity, cancellationToken);
         var created = await _repository.GetByIdAsync(entity.IdRepuesto, cancellationToken)
             ?? throw new InvalidOperationException("No se pudo recuperar el repuesto recién registrado.");
-        return Result<RepuestoDetailDto>.Success(_mapper.Map<RepuestoDetailDto>(created), 201, "Created", "Repuesto registrado.");
+        return Result<RepuestoDetailDto>.Success(await MapDetailAsync(created, cancellationToken), 201, "Created", "Repuesto registrado.");
     }
 
     public async Task<Result<RepuestoDetailDto>> UpdateAsync(int id, RepuestoGuardarDto dto, CancellationToken cancellationToken = default)
@@ -142,7 +142,7 @@ public class RepuestoService : IRepuestoService
         }, cancellationToken);
         var updated = await _repository.GetByIdAsync(id, cancellationToken)
             ?? throw new InvalidOperationException("No se pudo recuperar el repuesto después de asociar el proveedor.");
-        return Result<RepuestoDetailDto>.Success(_mapper.Map<RepuestoDetailDto>(updated), 201, "Created", "Proveedor asociado.");
+        return Result<RepuestoDetailDto>.Success(await MapDetailAsync(updated, cancellationToken), 201, "Created", "Proveedor asociado.");
     }
 
     public async Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorGuardarDto dto, CancellationToken cancellationToken = default)
@@ -195,4 +195,21 @@ public class RepuestoService : IRepuestoService
         Codigo = dto.Codigo?.Trim() ?? "", Nombre = dto.Nombre?.Trim() ?? "",
         Descripcion = dto.Descripcion?.Trim() ?? "", UnidadMedida = dto.UnidadMedida?.Trim() ?? ""
     };
+    private async Task<List<RepuestoListDto>> MapListAsync(IReadOnlyList<Repuesto> entities, CancellationToken cancellationToken)
+    {
+        var data = _mapper.Map<List<RepuestoListDto>>(entities);
+        if (data.Count == 0) return data;
+        var counts = await _repository.CountProveedoresByRepuestoAsync(data.Select(repuesto => repuesto.IdRepuesto).ToArray(), cancellationToken);
+        foreach (var item in data)
+            item.CantidadProveedores = counts.GetValueOrDefault(item.IdRepuesto);
+        return data;
+    }
+
+    private async Task<RepuestoDetailDto> MapDetailAsync(Repuesto entity, CancellationToken cancellationToken)
+    {
+        var data = _mapper.Map<RepuestoDetailDto>(entity);
+        var counts = await _repository.CountProveedoresByRepuestoAsync([entity.IdRepuesto], cancellationToken);
+        data.CantidadProveedores = counts.GetValueOrDefault(entity.IdRepuesto);
+        return data;
+    }
 }

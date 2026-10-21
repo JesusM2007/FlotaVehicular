@@ -96,8 +96,12 @@ Ejemplo comprobado: ofertas precio/plazo `(100, 10)`, `(200, 2)` y `(150, 5)` ob
 
 ## Verificación
 
+Tras integrar los cambios remotos, las entradas HTTP usan `RepuestoCreateDto`, `RepuestoUpdateDto`, `ProveedorCreateDto` y `ProveedorUpdateDto`. Heredan sus validaciones de los contratos `GuardarDto` correspondientes, usados por Application. Las asociaciones mantienen precio y plazo obligatorios; omitirlos no equivale a enviar cero.
+
+Las listas y el detalle de repuestos también incluyen `CantidadFaltante` (máximo entre cero y stock mínimo menos stock actual) y `CantidadProveedores` (conteo agrupado en SQL). El detalle de proveedor incluye sus repuestos con código, nombre y condiciones particulares. Editar un proveedor conserva esas asociaciones.
+
 ```powershell
 dotnet run --project tests/ApiBehaviorChecks/ApiBehaviorChecks.csproj --no-restore
 ```
 
-La prueba inicial del módulo falló con 405 al intentar POST de Repuesto. Después de implementarlo pasan 1.680 comprobaciones del host HTTP: rutas, validaciones, Location y lectura posterior, relaciones, stock límite, comparación con valores esperados independientes, empates, ceros y conservación de datos al borrar. Utiliza controladores, servicios, Mapster y middleware reales con repositorios simulados. No acredita SQL Server real ni el arranque con migraciones/seeders; debe ensayarse antes de grabar.
+La prueba inicial del módulo falló con 405 al intentar POST de Repuesto. Tras integrar las dos ramas, el host HTTP ejecuta 1.992 comprobaciones: rutas, validaciones, Location y lectura posterior, relaciones, stock límite, conteos, detalles inversos, comparación con valores esperados independientes, empates, ceros y conservación de datos al borrar. Utiliza controladores, servicios, Mapster y middleware reales con repositorios simulados. No acredita SQL Server real ni el arranque con migraciones/seeders; debe ensayarse antes de grabar.

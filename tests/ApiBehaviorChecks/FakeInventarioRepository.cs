@@ -20,6 +20,10 @@ public sealed class FakeInventarioData
 
 public sealed class FakeRepuestoRepository(FakeInventarioData data) : IRepuestoRepository
 {
+    public Task<Dictionary<int, int>> CountProveedoresByRepuestoAsync(int[] ids, CancellationToken cancellationToken = default)
+        => Task.FromResult(data.Relaciones.Where(r => ids.Contains(r.IdRepuesto))
+            .GroupBy(r => r.IdRepuesto).ToDictionary(g => g.Key, g => g.Count()));
+
     public Task<IReadOnlyList<Repuesto>> GetAllAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Repuesto>>(data.Repuestos.Values.ToList());
     public Task<Repuesto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -81,7 +85,10 @@ public sealed class FakeProveedorRepository(FakeInventarioData data) : IProveedo
     public Task<IReadOnlyList<Proveedor>> GetAllAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Proveedor>>(data.Proveedores.Values.ToList());
     public Task<Proveedor?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-        => Task.FromResult(data.Proveedores.GetValueOrDefault(id));
+        => Task.FromResult(data.Proveedores.TryGetValue(id, out var proveedor)
+            ? proveedor with { RepuestoProveedores = data.Relaciones.Where(r => r.IdProveedor == id)
+                .Select(r => r with { Repuesto = data.Repuestos[r.IdRepuesto] }).ToList() }
+            : null);
     public Task<IReadOnlyList<Proveedor>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Proveedor>>(data.Proveedores.Values.OrderByDescending(p => p.Nombre).ToList());
     public Task<IReadOnlyList<Proveedor>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)

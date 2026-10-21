@@ -80,7 +80,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status201Created)]
     [EndpointSummary("Registrar repuesto")]
     [EndpointDescription("El código debe ser único y los stocks no negativos. Responde 201 con Location al detalle.")]
-    public async Task<ActionResult<Result<RepuestoDetailDto>>> AddAsync([FromBody] RepuestoGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<RepuestoDetailDto>>> AddAsync([FromBody] RepuestoCreateDto dto, CancellationToken cancellationToken = default)
     {
         var response = await _service.AddAsync(dto, cancellationToken);
         if (!response.IsSuccess) return StatusCode(response.Status, response);
@@ -93,7 +93,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     [EndpointDescription("Actualiza datos y stocks, conservando proveedores y registros de órdenes. Responde 409 si el código pertenece a otro repuesto.")]
     public async Task<ActionResult<Result<RepuestoDetailDto>>> UpdateAsync(
         [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idRepuesto,
-        [FromBody] RepuestoGuardarDto dto, CancellationToken cancellationToken = default)
+        [FromBody] RepuestoUpdateDto dto, CancellationToken cancellationToken = default)
     {
         var response = await _service.UpdateAsync(idRepuesto, dto, cancellationToken);
         return StatusCode(response.Status, response);
@@ -131,7 +131,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     public async Task<ActionResult<Result<RepuestoDetailDto>>> ActualizarCondicionesAsync(
         [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idRepuesto,
         [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idProveedor,
-        [FromBody] RepuestoProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+        [FromBody] RepuestoProveedorUpdateDto dto, CancellationToken cancellationToken = default)
     {
         var response = await _service.ActualizarCondicionesAsync(idRepuesto, idProveedor, dto, cancellationToken);
         return StatusCode(response.Status, response);

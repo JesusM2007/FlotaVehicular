@@ -14,4 +14,6 @@ public record class RepuestoListDto
     public decimal StockActual { get; set; }
     public decimal StockMinimo { get; set; }
     public string? StockStatus { get; set; }
+    public decimal CantidadFaltante { get; set; }
+    public int CantidadProveedores { get; set; }
 }

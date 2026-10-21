@@ -261,6 +261,7 @@ try
     await TecnicoChecks.RunAsync(client, app.Services, personal, Check);
     await TecnicosChecks.RunAsync(client, app.Services, personal, Check);
     await RepuestoChecks.RunAsync(client, app.Services, inventario, Check);
+    await RepuestosChecks.RunAsync(client, app.Services, inventario, Check);
     Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, logs y OpenAPI. Sin base de datos.");
 }
 finally

@@ -41,6 +41,14 @@ public class ProveedorRepository : Repository<Proveedor, int>, IProveedorReposit
         return true;
     }
 
+    public override async Task<Proveedor?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await ReadQuery.Include(proveedor => proveedor.RepuestoProveedores)
+            .ThenInclude(rp => rp.Repuesto)
+            .SingleOrDefaultAsync(proveedor => proveedor.IdProveedor == id, cancellationToken);
+        return result;
+    }
+
     protected override Expression<Func<Proveedor, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdProveedor == id;
 

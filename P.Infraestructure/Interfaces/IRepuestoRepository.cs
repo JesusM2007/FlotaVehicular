@@ -27,4 +27,5 @@ public interface IRepuestoRepository : IRepository<Repuesto, int>
     Task<bool> ActualizarCondicionesAsync(RepuestoProveedor relacion, CancellationToken cancellationToken = default);
 
     new Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+    Task<Dictionary<int, int>> CountProveedoresByRepuestoAsync(int[] ids, CancellationToken cancellationToken = default);
 }

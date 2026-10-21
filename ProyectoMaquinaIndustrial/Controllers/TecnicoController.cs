@@ -92,7 +92,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     [HttpPost]
     [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status201Created)]
     [EndpointSummary("Registrar técnico")]
-    public async Task<ActionResult<Result<TecnicoDetailDto>>> AddAsync([FromBody] TecnicoGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<TecnicoDetailDto>>> AddAsync([FromBody] TecnicoCreateDto dto, CancellationToken cancellationToken = default)
     {
         var response = await _service.AddAsync(dto, cancellationToken);
         if (!response.IsSuccess) return StatusCode(response.Status, response);
@@ -105,7 +105,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     [EndpointDescription("Actualiza sus datos, disponibilidad y tarifa; conserva sus especialidades y órdenes.")]
     public async Task<ActionResult<Result<TecnicoDetailDto>>> UpdateAsync(
         [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTecnico,
-        [FromBody] TecnicoGuardarDto dto, CancellationToken cancellationToken = default)
+        [FromBody] TecnicoUpdateDto dto, CancellationToken cancellationToken = default)
     {
         var response = await _service.UpdateAsync(idTecnico, dto, cancellationToken);
         return StatusCode(response.Status, response);

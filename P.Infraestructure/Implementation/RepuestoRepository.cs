@@ -69,6 +69,15 @@ public class RepuestoRepository : Repository<Repuesto, int>, IRepuestoRepository
         return true;
     }
 
+    public async Task<Dictionary<int, int>> CountProveedoresByRepuestoAsync(int[] ids, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.RepuestoProveedor.Where(rp => ids.Contains(rp.IdRepuesto))
+            .GroupBy(rp => rp.IdRepuesto)
+            .Select(grupo => new { IdRepuesto = grupo.Key, Cantidad = grupo.Count() })
+            .ToDictionaryAsync(item => item.IdRepuesto, item => item.Cantidad, cancellationToken);
+        return result;
+    }
+
     protected override Expression<Func<Repuesto, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdRepuesto == id;
 

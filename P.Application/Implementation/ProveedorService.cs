@@ -26,14 +26,14 @@ public class ProveedorService : IProveedorService
         return Result<IReadOnlyList<ProveedorDto>>.Success(dto);
     }
 
-    public async Task<Result<ProveedorDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Result<ProveedorDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);
         if (response is null)
-            return Result<ProveedorDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
+            return Result<ProveedorDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
-        var dto = _mapper.Map<ProveedorDto>(response);
-        return Result<ProveedorDto>.Success(dto);
+        var dto = _mapper.Map<ProveedorDetailDto>(response);
+        return Result<ProveedorDetailDto>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<ProveedorDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -65,29 +65,29 @@ public class ProveedorService : IProveedorService
         return Result<IReadOnlyList<ProveedorDto>>.Success(dto);
     }
 
-    public async Task<Result<ProveedorDto>> AddAsync(ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<ProveedorDetailDto>> AddAsync(ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
         if (errors.Count > 0)
-            return Result<ProveedorDto>.Failure(400, "Bad Request", "Revise los datos del proveedor.", "VALIDACION", errors);
+            return Result<ProveedorDetailDto>.Failure(400, "Bad Request", "Revise los datos del proveedor.", "VALIDACION", errors);
         var entity = _mapper.Map<Proveedor>(dto);
         await _repository.AddAsync(entity, cancellationToken);
-        return Result<ProveedorDto>.Success(_mapper.Map<ProveedorDto>(entity), 201, "Created", "Proveedor registrado.");
+        return Result<ProveedorDetailDto>.Success(_mapper.Map<ProveedorDetailDto>(entity), 201, "Created", "Proveedor registrado.");
     }
 
-    public async Task<Result<ProveedorDto>> UpdateAsync(int id, ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<ProveedorDetailDto>> UpdateAsync(int id, ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
         if (errors.Count > 0)
-            return Result<ProveedorDto>.Failure(400, "Bad Request", "Revise los datos del proveedor.", "VALIDACION", errors);
+            return Result<ProveedorDetailDto>.Failure(400, "Bad Request", "Revise los datos del proveedor.", "VALIDACION", errors);
         if (await _repository.GetByIdAsync(id, cancellationToken) is null)
-            return Result<ProveedorDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
+            return Result<ProveedorDetailDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
         var entity = _mapper.Map<Proveedor>(dto);
         entity.IdProveedor = id;
         if (!await _repository.UpdateAsync(entity, cancellationToken))
-            return Result<ProveedorDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
+            return Result<ProveedorDetailDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
         return await GetByIdAsync(id, cancellationToken);
     }
 

@@ -17,11 +17,11 @@ La sección 3 (página impresa 5) usa la expresión general «CRUD completo». C
 | `DELETE /api/Tecnico/{idTecnico}/especialidades/{idEspecialidad}` | Quita únicamente el vínculo; conserva el técnico, la especialidad y las asociaciones de otros técnicos. |
 | `GET /api/Tecnico/disponibles/by-especialidad/{idEspecialidad}` | Lista técnicos activos y disponibles que poseen la especialidad. Sin coincidencias devuelve 200 con `data: []`. |
 
-Las rutas GET anteriores se conservan. El inventario de acciones de toda la API se comprueba automáticamente en el host `ApiBehaviorChecks`; los otros módulos pueden agregar operaciones sin cambiar el alcance de esta guía.
+Las rutas GET anteriores se conservan. `GET /api/Tecnico` también acepta los filtros combinables `idEspecialidad` y `disponible`. Las listas y el detalle incluyen `CantidadEspecialidades`, calculada mediante un conteo agrupado en SQL. El detalle de una especialidad incluye sus técnicos con disponibilidad y nivel de certificación; el detalle de un técnico incluye la antigüedad de cada certificación.
 
 ## Entradas de ejemplo para Scalar
 
-Registrar o actualizar técnico (`TecnicoGuardarDto`):
+Registrar o actualizar técnico (`TecnicoCreateDto` / `TecnicoUpdateDto`, con validaciones compartidas en `TecnicoGuardarDto`):
 
 ```json
 {
@@ -35,7 +35,7 @@ Registrar o actualizar técnico (`TecnicoGuardarDto`):
 }
 ```
 
-Registrar o actualizar especialidad (`EspecialidadGuardarDto`):
+Registrar o actualizar especialidad (`EspecialidadCreateDto` / `EspecialidadUpdateDto`, con validaciones compartidas en `EspecialidadGuardarDto`):
 
 ```json
 {

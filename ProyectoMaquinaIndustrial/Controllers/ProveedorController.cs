@@ -60,9 +60,9 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(Result<ProveedorDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<ProveedorDetailDto>), StatusCodes.Status201Created)]
     [EndpointSummary("Registrar proveedor")]
-    public async Task<ActionResult<Result<ProveedorDto>>> AddAsync([FromBody] ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<ProveedorDetailDto>>> AddAsync([FromBody] ProveedorCreateDto dto, CancellationToken cancellationToken = default)
     {
         var response = await _service.AddAsync(dto, cancellationToken);
         if (!response.IsSuccess) return StatusCode(response.Status, response);
@@ -70,12 +70,12 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     }
 
     [HttpPut("{idProveedor:int}")]
-    [ProducesResponseType(typeof(Result<ProveedorDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<ProveedorDetailDto>), StatusCodes.Status200OK)]
     [EndpointSummary("Actualizar proveedor")]
     [EndpointDescription("Actualiza sus datos y condiciones generales; conserva los precios y plazos particulares de cada repuesto.")]
-    public async Task<ActionResult<Result<ProveedorDto>>> UpdateAsync(
+    public async Task<ActionResult<Result<ProveedorDetailDto>>> UpdateAsync(
         [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idProveedor,
-        [FromBody] ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+        [FromBody] ProveedorUpdateDto dto, CancellationToken cancellationToken = default)
     {
         var response = await _service.UpdateAsync(idProveedor, dto, cancellationToken);
         return StatusCode(response.Status, response);
