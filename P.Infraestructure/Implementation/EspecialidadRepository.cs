@@ -32,6 +32,15 @@ public class EspecialidadRepository : Repository<Especialidad, int>, IEspecialid
     public Task<bool> NombreExisteAsync(string nombre, int? excluirId = null, CancellationToken cancellationToken = default)
         => _context.Especialidad.AnyAsync(e => e.IdEspecialidad != excluirId && e.Nombre == nombre, cancellationToken);
 
+    public override async Task<Especialidad?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await ReadQuery.Include(especialidad => especialidad.TecnicoEspecialidades)
+            .ThenInclude(te => te.Tecnico)
+            .SingleOrDefaultAsync(especialidad => especialidad.IdEspecialidad == id, cancellationToken);
+        return result;
+    }
+
+
     protected override Expression<Func<Especialidad, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdEspecialidad == id;
 

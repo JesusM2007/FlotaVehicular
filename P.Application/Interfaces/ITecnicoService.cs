@@ -32,4 +32,5 @@ public interface ITecnicoService
     Task<Result<TecnicoDetailDto>> AsociarEspecialidadAsync(int id, TecnicoEspecialidadCreateDto dto, CancellationToken cancellationToken = default);
 
     Task<Result<bool>> DesasociarEspecialidadAsync(int id, int idEspecialidad, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<TecnicoListDto>>> SearchAsync(TecnicoSearchDto search, CancellationToken cancellationToken = default);
 }

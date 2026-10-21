@@ -178,6 +178,23 @@ namespace P.Application.Mapper
                 .Map(dest => dest.Nombre, src => src.Nombre)
                 .Map(dest => dest.Descripcion, src => src.Descripcion);
 
+            TypeAdapterConfig<Especialidad, EspecialidadDetailDto>.NewConfig()
+                .Map(dest => dest.Tecnicos, src => src.TecnicoEspecialidades.OrderBy(te => te.Tecnico.NombreCompleto));
+            TypeAdapterConfig<TecnicoEspecialidad, TecnicoEnEspecialidadDto>.NewConfig()
+                .Map(dest => dest.NombreCompleto, src => src.Tecnico.NombreCompleto)
+                .Map(dest => dest.Disponible, src => src.Tecnico.Disponible);
+            TypeAdapterConfig<EspecialidadCreateDto, Especialidad>.NewConfig()
+                .Ignore(dest => dest.IdEspecialidad, dest => dest.TecnicoEspecialidades, dest => dest.TiposMantenimiento);
+            TypeAdapterConfig<EspecialidadUpdateDto, Especialidad>.NewConfig()
+                .Ignore(dest => dest.IdEspecialidad, dest => dest.TecnicoEspecialidades, dest => dest.TiposMantenimiento);
+            TypeAdapterConfig<TecnicoCreateDto, Tecnico>.NewConfig()
+                .Ignore(dest => dest.IdTecnico, dest => dest.Activo, dest => dest.TecnicoEspecialidades, dest => dest.OrdenTecnicos);
+            TypeAdapterConfig<TecnicoUpdateDto, Tecnico>.NewConfig()
+                .Ignore(dest => dest.IdTecnico, dest => dest.Activo, dest => dest.TecnicoEspecialidades, dest => dest.OrdenTecnicos);
+            TypeAdapterConfig<TecnicoEspecialidadCreateDto, TecnicoEspecialidad>.NewConfig()
+                .Map(dest => dest.FechaObtencion, src => src.FechaObtencion!.Value.Date)
+                .Ignore(dest => dest.IdTecnico, dest => dest.Tecnico, dest => dest.Especialidad);
+
             TypeAdapterConfig<EstadoActivo, EstadoActivoDto>.NewConfig()
                 .Map(dest => dest.IdEstadoActivo, src => src.IdEstadoActivo)
                 .Map(dest => dest.Nombre, src => src.Nombre);
@@ -324,12 +341,14 @@ namespace P.Application.Mapper
 
             
             
-            // Tecnico -> TecnicoListDto (listas): todos los campos coinciden por nombre,
-            // Mapster los copia por convencion, sin configuracion.
+            // El conteo se obtiene agrupado en SQL, igual que en Activos y Categorías.
+            TypeAdapterConfig<Tecnico, TecnicoListDto>.NewConfig()
+                .Ignore(dest => dest.CantidadEspecialidades);
 
             // Tecnico -> TecnicoDetailDto (detalle): escalares + especialidades anidadas.
             // La tabla intermedia TecnicoEspecialidad no se expone: se conserva su Nivel y Fecha.
             TypeAdapterConfig<Tecnico, TecnicoDetailDto>.NewConfig()
+                .Ignore(dest => dest.CantidadEspecialidades)
                 .Map(dest => dest.IdTecnico, src => src.IdTecnico)
                 .Map(dest => dest.Identificacion, src => src.Identificacion)
                 .Map(dest => dest.NombreCompleto, src => src.NombreCompleto)
@@ -344,7 +363,8 @@ namespace P.Application.Mapper
                         IdEspecialidad = te.IdEspecialidad,
                         NombreEspecialidad = te.Especialidad.Nombre,
                         NivelCertificacion = te.NivelCertificacion,
-                        FechaObtencion = te.FechaObtencion
+                        FechaObtencion = te.FechaObtencion,
+                        AntiguedadAnios = AntiguedadAnios(te.FechaObtencion)
                     })
                     .OrderBy(e => e.NombreEspecialidad).ToList());
 

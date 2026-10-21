@@ -67,9 +67,9 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
     }
 
     [HttpPost]
-    [ProducesResponseType(typeof(Result<EspecialidadDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<EspecialidadDetailDto>), StatusCodes.Status201Created)]
     [EndpointSummary("Registrar especialidad")]
-    public async Task<ActionResult<Result<EspecialidadDto>>> AddAsync([FromBody] EspecialidadGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<EspecialidadDetailDto>>> AddAsync([FromBody] EspecialidadGuardarDto dto, CancellationToken cancellationToken = default)
     {
         var response = await _service.AddAsync(dto, cancellationToken);
         if (!response.IsSuccess) return StatusCode(response.Status, response);
@@ -77,9 +77,9 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
     }
 
     [HttpPut("{idEspecialidad:int}")]
-    [ProducesResponseType(typeof(Result<EspecialidadDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<EspecialidadDetailDto>), StatusCodes.Status200OK)]
     [EndpointSummary("Actualizar especialidad")]
-    public async Task<ActionResult<Result<EspecialidadDto>>> UpdateAsync(
+    public async Task<ActionResult<Result<EspecialidadDetailDto>>> UpdateAsync(
         [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad,
         [FromBody] EspecialidadGuardarDto dto, CancellationToken cancellationToken = default)
     {

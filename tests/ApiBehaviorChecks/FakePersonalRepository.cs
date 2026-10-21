@@ -19,6 +19,15 @@ public sealed class FakePersonalData
 
 public sealed class FakeTecnicoRepository(FakePersonalData data) : ITecnicoRepository
 {
+    public Task<IReadOnlyList<Tecnico>> SearchAsync(int? idEspecialidad, bool? disponible, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<Tecnico>>(data.Tecnicos.Values.Where(t =>
+            (!idEspecialidad.HasValue || data.Relaciones.Any(r => r.IdTecnico == t.IdTecnico && r.IdEspecialidad == idEspecialidad))
+            && (!disponible.HasValue || t.Disponible == disponible)).OrderBy(t => t.NombreCompleto).ToList());
+
+    public Task<Dictionary<int, int>> CountEspecialidadesByTecnicoAsync(int[] ids, CancellationToken cancellationToken = default)
+        => Task.FromResult(data.Relaciones.Where(r => ids.Contains(r.IdTecnico))
+            .GroupBy(r => r.IdTecnico).ToDictionary(g => g.Key, g => g.Count()));
+
     public Task<IReadOnlyList<Tecnico>> GetAllAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Tecnico>>(data.Tecnicos.Values.ToList());
     public Task<Tecnico?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -83,7 +92,10 @@ public sealed class FakeEspecialidadRepository(FakePersonalData data) : IEspecia
     public Task<IReadOnlyList<Especialidad>> GetAllAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Especialidad>>(data.Especialidades.Values.ToList());
     public Task<Especialidad?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-        => Task.FromResult(data.Especialidades.GetValueOrDefault(id));
+        => Task.FromResult(data.Especialidades.TryGetValue(id, out var especialidad)
+            ? especialidad with { TecnicoEspecialidades = data.Relaciones.Where(r => r.IdEspecialidad == id)
+                .Select(r => r with { Tecnico = data.Tecnicos[r.IdTecnico] }).ToList() }
+            : null);
     public Task<IReadOnlyList<Especialidad>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Especialidad>>(data.Especialidades.Values.OrderByDescending(e => e.Nombre).ToList());
     public Task<IReadOnlyList<Especialidad>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)

@@ -15,6 +15,7 @@ public record class TecnicoDetailDto
     public bool Disponible { get; set; }
     public decimal TarifaHora { get; set; }
     public bool Activo { get; set; }
+    public int CantidadEspecialidades { get; set; }
 
     // Especialidades anidadas (la tabla intermedia TecnicoEspecialidad no se construye).
     public List<EspecialidadTecnicoDto> Especialidades { get; set; } = new();

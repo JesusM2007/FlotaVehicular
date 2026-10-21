@@ -24,7 +24,7 @@ public class TecnicoService : ITecnicoService
     public async Task<Result<IReadOnlyList<TecnicoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
-        var dto = _mapper.Map<List<TecnicoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<TecnicoListDto>>.Success(dto);
     }
 
@@ -34,14 +34,14 @@ public class TecnicoService : ITecnicoService
         if (response is null)
             return Result<TecnicoDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
-        var dto = _mapper.Map<TecnicoDetailDto>(response);
+        var dto = await MapDetailAsync(response, cancellationToken);
         return Result<TecnicoDetailDto>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<TecnicoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
-        var dto = _mapper.Map<List<TecnicoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<TecnicoListDto>>.Success(dto);
     }
 
@@ -52,7 +52,7 @@ public class TecnicoService : ITecnicoService
             return Result<IReadOnlyList<TecnicoListDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
 
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = _mapper.Map<List<TecnicoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         var totalRecords = await _repository.CountAsync(cancellationToken);
         return Result<IReadOnlyList<TecnicoListDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
     }
@@ -63,28 +63,28 @@ public class TecnicoService : ITecnicoService
     public async Task<Result<IReadOnlyList<TecnicoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var response = await _repository.FindByNameAsync(name, cancellationToken);
-        var dto = _mapper.Map<List<TecnicoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<TecnicoListDto>>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<TecnicoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetPriceAsync(price, cancellationToken);
-        var dto = _mapper.Map<List<TecnicoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<TecnicoListDto>>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<TecnicoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetTop10PriceAsync(cancellationToken);
-        var dto = _mapper.Map<List<TecnicoListDto>>(response);
+        var dto = await MapListAsync(response, cancellationToken);
         return Result<IReadOnlyList<TecnicoListDto>>.Success(dto);
     }
 
     public async Task<Result<IReadOnlyList<TecnicoListDto>>> GetDisponiblesByEspecialidadAsync(int idEspecialidad, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetDisponiblesByEspecialidadAsync(idEspecialidad, cancellationToken);
-        return Result<IReadOnlyList<TecnicoListDto>>.Success(_mapper.Map<List<TecnicoListDto>>(response));
+        return Result<IReadOnlyList<TecnicoListDto>>.Success(await MapListAsync(response, cancellationToken));
     }
 
     public async Task<Result<TecnicoDetailDto>> AddAsync(TecnicoGuardarDto dto, CancellationToken cancellationToken = default)
@@ -100,7 +100,7 @@ public class TecnicoService : ITecnicoService
         await _repository.AddAsync(entity, cancellationToken);
         var created = await _repository.GetByIdAsync(entity.IdTecnico, cancellationToken)
             ?? throw new InvalidOperationException("No se pudo recuperar el técnico recién registrado.");
-        return Result<TecnicoDetailDto>.Success(_mapper.Map<TecnicoDetailDto>(created), 201, "Created", "Técnico registrado.");
+        return Result<TecnicoDetailDto>.Success(await MapDetailAsync(created, cancellationToken), 201, "Created", "Técnico registrado.");
     }
 
     public async Task<Result<TecnicoDetailDto>> UpdateAsync(int id, TecnicoGuardarDto dto, CancellationToken cancellationToken = default)
@@ -154,7 +154,7 @@ public class TecnicoService : ITecnicoService
         }, cancellationToken);
         var updated = await _repository.GetByIdAsync(id, cancellationToken)
             ?? throw new InvalidOperationException("No se pudo recuperar el técnico después de asociar su especialidad.");
-        return Result<TecnicoDetailDto>.Success(_mapper.Map<TecnicoDetailDto>(updated), 201, "Created", "Especialidad asociada.");
+        return Result<TecnicoDetailDto>.Success(await MapDetailAsync(updated, cancellationToken), 201, "Created", "Especialidad asociada.");
     }
 
     public async Task<Result<bool>> DesasociarEspecialidadAsync(int id, int idEspecialidad, CancellationToken cancellationToken = default)
@@ -171,4 +171,31 @@ public class TecnicoService : ITecnicoService
         Identificacion = dto.Identificacion?.Trim() ?? "", NombreCompleto = dto.NombreCompleto?.Trim() ?? "",
         Telefono = dto.Telefono?.Trim() ?? "", Correo = dto.Correo?.Trim() ?? ""
     };
+    public async Task<Result<IReadOnlyList<TecnicoListDto>>> SearchAsync(TecnicoSearchDto search, CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(search);
+        if (errors.Count > 0)
+            return Result<IReadOnlyList<TecnicoListDto>>.Failure(400, "Bad Request", "Revise los filtros.", "VALIDACION", errors);
+        var entities = await _repository.SearchAsync(search.IdEspecialidad, search.Disponible, cancellationToken);
+        var data = await MapListAsync(entities, cancellationToken);
+        return Result<IReadOnlyList<TecnicoListDto>>.Success(data);
+    }
+
+    private async Task<List<TecnicoListDto>> MapListAsync(IReadOnlyList<Tecnico> entities, CancellationToken cancellationToken)
+    {
+        var data = _mapper.Map<List<TecnicoListDto>>(entities);
+        if (data.Count == 0) return data;
+        var counts = await _repository.CountEspecialidadesByTecnicoAsync(data.Select(tecnico => tecnico.IdTecnico).ToArray(), cancellationToken);
+        foreach (var item in data)
+            item.CantidadEspecialidades = counts.GetValueOrDefault(item.IdTecnico);
+        return data;
+    }
+
+    private async Task<TecnicoDetailDto> MapDetailAsync(Tecnico entity, CancellationToken cancellationToken)
+    {
+        var data = _mapper.Map<TecnicoDetailDto>(entity);
+        var counts = await _repository.CountEspecialidadesByTecnicoAsync([entity.IdTecnico], cancellationToken);
+        data.CantidadEspecialidades = counts.GetValueOrDefault(entity.IdTecnico);
+        return data;
+    }
 }

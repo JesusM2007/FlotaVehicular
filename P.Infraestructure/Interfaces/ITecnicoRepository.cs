@@ -31,4 +31,6 @@ public interface ITecnicoRepository : IRepository<Tecnico, int>
     Task<bool> DesasociarEspecialidadAsync(int id, int idEspecialidad, CancellationToken cancellationToken = default);
 
     new Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Tecnico>> SearchAsync(int? idEspecialidad, bool? disponible, CancellationToken cancellationToken = default);
+    Task<Dictionary<int, int>> CountEspecialidadesByTecnicoAsync(int[] ids, CancellationToken cancellationToken = default);
 }

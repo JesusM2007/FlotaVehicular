@@ -7,7 +7,7 @@ public interface IEspecialidadService
 {
     Task<Result<IReadOnlyList<EspecialidadDto>>> GetAllAsync(CancellationToken cancellationToken = default);
 
-    Task<Result<EspecialidadDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<EspecialidadDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<EspecialidadDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 
@@ -19,8 +19,8 @@ public interface IEspecialidadService
 
     Task<Result<bool>> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
 
-    Task<Result<EspecialidadDto>> AddAsync(EspecialidadGuardarDto dto, CancellationToken cancellationToken = default);
+    Task<Result<EspecialidadDetailDto>> AddAsync(EspecialidadGuardarDto dto, CancellationToken cancellationToken = default);
 
-    Task<Result<EspecialidadDto>> UpdateAsync(int id, EspecialidadGuardarDto dto, CancellationToken cancellationToken = default);
+    Task<Result<EspecialidadDetailDto>> UpdateAsync(int id, EspecialidadGuardarDto dto, CancellationToken cancellationToken = default);
 
 }

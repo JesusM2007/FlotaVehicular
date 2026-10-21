@@ -18,9 +18,13 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     }
 
     [HttpGet]
-    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
+    [EndpointSummary("Listar técnicos")]
+    [EndpointDescription("Filtros opcionales combinables: idEspecialidad y disponible (true o false). Sin coincidencias devuelve una lista vacía.")]
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetAllAsync([FromQuery] TecnicoSearchDto search, CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetAllAsync(cancellationToken);
+        var response = search.IdEspecialidad.HasValue || search.Disponible.HasValue
+            ? await _service.SearchAsync(search, cancellationToken)
+            : await _service.GetAllAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 

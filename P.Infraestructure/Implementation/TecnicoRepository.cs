@@ -71,6 +71,27 @@ public class TecnicoRepository : Repository<Tecnico, int>, ITecnicoRepository
         return true;
     }
 
+    public async Task<IReadOnlyList<Tecnico>> SearchAsync(int? idEspecialidad, bool? disponible, CancellationToken cancellationToken = default)
+    {
+        var query = ReadQuery;
+        if (idEspecialidad.HasValue)
+            query = query.Where(tecnico => tecnico.TecnicoEspecialidades.Any(te => te.IdEspecialidad == idEspecialidad.Value));
+        if (disponible.HasValue)
+            query = query.Where(tecnico => tecnico.Disponible == disponible.Value);
+        var result = await query.OrderBy(tecnico => tecnico.NombreCompleto).ThenBy(tecnico => tecnico.IdTecnico).ToListAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<Dictionary<int, int>> CountEspecialidadesByTecnicoAsync(int[] ids, CancellationToken cancellationToken = default)
+    {
+        var result = await _context.TecnicoEspecialidad.Where(te => ids.Contains(te.IdTecnico))
+            .GroupBy(te => te.IdTecnico)
+            .Select(grupo => new { IdTecnico = grupo.Key, Cantidad = grupo.Count() })
+            .ToDictionaryAsync(item => item.IdTecnico, item => item.Cantidad, cancellationToken);
+        return result;
+    }
+
+
     protected override Expression<Func<Tecnico, bool>> CreateKeyPredicate(int id)
         => entity => entity.IdTecnico == id;
 

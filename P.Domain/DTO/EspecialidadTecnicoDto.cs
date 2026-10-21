@@ -10,4 +10,5 @@ public record class EspecialidadTecnicoDto
     public string? NombreEspecialidad { get; set; }
     public string? NivelCertificacion { get; set; }
     public DateTime FechaObtencion { get; set; }
+    public int AntiguedadAnios { get; set; }
 }
