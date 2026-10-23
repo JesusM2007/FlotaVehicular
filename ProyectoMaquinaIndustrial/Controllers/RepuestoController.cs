@@ -8,6 +8,8 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Produces("application/json")]
+[ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class RepuestoController : ApiControllerBase<RepuestoController>
 {
     private readonly IRepuestoService _service;
@@ -17,49 +19,69 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
         _service = service;
     }
 
+    /// <summary>Lista los repuestos registrados.</summary>
     [HttpGet]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<RepuestoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<RepuestoListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta un repuesto por identificador.</summary>
+    /// <param name="idRepuesto" example="10">Identificador del repuesto.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{idRepuesto:int}", Name = "GetRepuestoById")]
+    [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Result<RepuestoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idRepuesto, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idRepuesto, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista repuestos ordenados descendentemente.</summary>
     [HttpGet("SortDesc")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<RepuestoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<RepuestoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista repuestos de forma paginada.</summary>
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<RepuestoListDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Result<IReadOnlyList<RepuestoListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Cuenta los repuestos.</summary>
     [HttpGet("Count")]
+    [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.CountAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Busca repuestos por nombre.</summary>
+    /// <param name="name" example="Filtro hidráulico">Texto de búsqueda.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{name}/Name")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<RepuestoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<RepuestoListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByNameAsync(name, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Comprueba si existe una descripción de repuesto.</summary>
     [HttpGet("{description}/exists")]
+    [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<bool>>> ExistsByDescriptionAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string description, CancellationToken cancellationToken = default)
     {
         var response = await _service.ExistsByDescriptionAsync(description, cancellationToken);
@@ -76,8 +98,12 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Registra un repuesto.</summary>
+    /// <remarks>El código debe ser único y los stocks no pueden ser negativos.</remarks>
     [HttpPost]
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Registrar repuesto")]
     [EndpointDescription("El código debe ser único y los stocks no negativos. Responde 201 con Location al detalle.")]
     public async Task<ActionResult<Result<RepuestoDetailDto>>> AddAsync([FromBody] RepuestoCreateDto dto, CancellationToken cancellationToken = default)
@@ -87,8 +113,12 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
         return CreatedAtRoute("GetRepuestoById", new { idRepuesto = response.Data!.IdRepuesto }, response);
     }
 
+    /// <summary>Actualiza un repuesto existente.</summary>
     [HttpPut("{idRepuesto:int}")]
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Actualizar repuesto")]
     [EndpointDescription("Actualiza datos y stocks, conservando proveedores y registros de órdenes. Responde 409 si el código pertenece a otro repuesto.")]
     public async Task<ActionResult<Result<RepuestoDetailDto>>> UpdateAsync(
@@ -99,8 +129,11 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Elimina un repuesto.</summary>
     [HttpDelete("{idRepuesto:int}")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Eliminar repuesto")]
     [EndpointDescription("Elimina el repuesto y sus vínculos con proveedores. Responde 409 si tiene usos o pendientes en órdenes. Conserva los proveedores.")]
     public async Task<ActionResult<Result<int>>> DeleteAsync(
@@ -111,8 +144,13 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Asocia un proveedor a un repuesto.</summary>
+    /// <remarks>La asociación entre repuesto y proveedor debe ser única.</remarks>
     [HttpPost("{idRepuesto:int}/proveedores")]
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Asociar proveedor a un repuesto")]
     [EndpointDescription("Registra precio ofrecido, plazo en días y descripción. Responde 409 si el vínculo ya existe y 404 si el repuesto o proveedor no existen.")]
     public async Task<ActionResult<Result<RepuestoDetailDto>>> AsociarProveedorAsync(
@@ -124,8 +162,11 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
         return CreatedAtRoute("GetRepuestoById", new { idRepuesto }, response);
     }
 
+    /// <summary>Actualiza las condiciones de un proveedor para un repuesto.</summary>
     [HttpPut("{idRepuesto:int}/proveedores/{idProveedor:int}")]
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [EndpointSummary("Actualizar condiciones del proveedor para un repuesto")]
     [EndpointDescription("Actualiza solo precio, plazo y descripción del vínculo. No modifica las condiciones generales del proveedor ni otras asociaciones.")]
     public async Task<ActionResult<Result<RepuestoDetailDto>>> ActualizarCondicionesAsync(
@@ -137,6 +178,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Compara las ofertas de proveedores para un repuesto.</summary>
     [HttpGet("{idRepuesto:int}/proveedores/comparacion")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ProveedorComparacionDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Comparar proveedores por precio y tiempo de entrega")]

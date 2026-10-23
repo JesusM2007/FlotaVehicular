@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using P.Domain.DTO.PatternResult;
 using ProyectoMaquinaIndustrial.Filters;
-using ProyectoMaquinaIndustrial.Middleware;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace ProyectoMaquinaIndustrial.Configuration;
@@ -10,7 +9,6 @@ public static class ApiConfiguration
 {
     public static IApplicationBuilder UseApiErrorHandling(this IApplicationBuilder app)
     {
-        app.UseMiddleware<ExceptionHandlingMiddleware>();
         return app.UseStatusCodePages(async statusContext =>
         {
             var context = statusContext.HttpContext;

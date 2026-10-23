@@ -8,6 +8,8 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Produces("application/json")]
+[ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class CategoriaActivoController : ApiControllerBase<CategoriaActivoController>
 {
     private readonly ICategoriaActivoService _service;
@@ -17,6 +19,8 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
         _service = service;
     }
 
+    /// <summary>Lista las categorías de activos.</summary>
+    /// <response code="200">Devuelve las categorías registradas.</response>
     [HttpGet]
     [ProducesResponseType(typeof(Result<IReadOnlyList<CategoriaActivoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar categorias de activo")]
@@ -26,6 +30,11 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta una categoría por identificador.</summary>
+    /// <param name="id" example="2">Identificador de la categoría.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve el detalle de la categoría.</response>
+    /// <response code="404">La categoría no existe.</response>
     [HttpGet("{id:int}", Name = "GetCategoriaActivoById")]
     [ProducesResponseType(typeof(Result<CategoriaActivoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -36,6 +45,7 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista categorías ordenadas por nombre descendente.</summary>
     [HttpGet("SortDesc")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<CategoriaActivoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar categorias ordenadas por nombre descendente")]
@@ -45,6 +55,9 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista categorías de forma paginada.</summary>
+    /// <param name="pagination" example="{ &quot;pageNumber&quot;: 1, &quot;pageSize&quot;: 20 }">Página y tamaño solicitados.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<CategoriaActivoListDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
@@ -55,6 +68,7 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Cuenta las categorías registradas.</summary>
     [HttpGet("Count")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     [EndpointSummary("Contar categorias de activo")]
@@ -64,6 +78,9 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Busca categorías por nombre.</summary>
+    /// <param name="name" example="Motores">Texto de búsqueda.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<CategoriaActivoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Buscar categorias por nombre")]
@@ -73,6 +90,9 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Comprueba si existe una descripción.</summary>
+    /// <param name="description" example="Equipo pesado">Descripción a comprobar.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{description}/exists")]
     [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     [EndpointSummary("Verificar si existe una descripcion")]
@@ -85,9 +105,14 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
     // =====================================================================
     // ESCRITURAS (rubros D2, D7, D8)
     // =====================================================================
+    /// <summary>Registra una categoría de activo.</summary>
+    /// <param name="dto">Datos de la categoría.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <remarks>El nombre debe ser único.</remarks>
+    /// <response code="201">Categoría registrada.</response>
     [HttpPost]
     [ProducesResponseType(typeof(Result<CategoriaActivoDetailDto>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Registrar una categoria de activo")]
     [EndpointDescription("El nombre debe ser unico. Responde 409 si ya existe.")]
@@ -100,9 +125,14 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
         return CreatedAtRoute("GetCategoriaActivoById", new { id = response.Data!.IdCategoriaActivo }, response);
     }
 
+    /// <summary>Actualiza una categoría de activo.</summary>
+    /// <param name="id" example="2">Identificador de la categoría.</param>
+    /// <param name="dto">Datos actualizados.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <remarks>El nombre debe continuar siendo único.</remarks>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(Result<CategoriaActivoDetailDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Actualizar una categoria de activo")]
@@ -113,6 +143,10 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Elimina una categoría de activo.</summary>
+    /// <param name="id" example="2">Identificador de la categoría.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <remarks>No puede eliminarse si tiene activos asociados.</remarks>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]

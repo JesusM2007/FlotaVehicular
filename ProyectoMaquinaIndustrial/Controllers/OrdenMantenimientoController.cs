@@ -8,6 +8,8 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Produces("application/json")]
+[ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimientoController>
 {
     private readonly IOrdenMantenimientoService _service;
@@ -20,6 +22,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     // El esquema del listado se declara de forma explicita: sin ProducesResponseType,
     // el generador de OpenAPI no publica el cuerpo de las respuestas 200 en las listas.
 
+    /// <summary>Lista las órdenes de mantenimiento.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes de mantenimiento")]
@@ -30,6 +33,10 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta el detalle de una orden.</summary>
+    /// <param name="idOrdenMantenimiento" example="25">Identificador de la orden.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="404">La orden no existe.</response>
     [HttpGet("{idOrdenMantenimiento:int}", Name = "GetOrdenMantenimientoById")]
     [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
     [EndpointSummary("Consultar detalle de una orden")]
@@ -40,6 +47,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista órdenes ordenadas por código descendente.</summary>
     [HttpGet("SortDesc")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes ordenadas por codigo descendente")]
@@ -49,6 +57,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista órdenes de forma paginada.</summary>
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes con paginacion")]
@@ -59,6 +68,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Cuenta las órdenes de mantenimiento.</summary>
     [HttpGet("Count")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     [EndpointSummary("Contar ordenes de mantenimiento")]
@@ -68,6 +78,9 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Busca órdenes por código.</summary>
+    /// <param name="codigo" example="OT-2025-00025">Código de búsqueda.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{codigo}/Codigo")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Buscar ordenes por codigo")]
@@ -77,6 +90,9 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista las órdenes asociadas a un activo.</summary>
+    /// <param name="idActivo" example="12">Identificador del activo.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("by-activo/{idActivo:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes filtradas por activo")]
@@ -87,6 +103,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista órdenes por tipo de mantenimiento.</summary>
     [HttpGet("by-tipo-mantenimiento/{idTipoMantenimiento:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes por tipo de mantenimiento")]
@@ -96,6 +113,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista órdenes por estado.</summary>
     [HttpGet("by-estado-orden/{idEstadoOrden:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes por estado")]
@@ -111,9 +129,11 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     // El cliente no envia estado: el servicio lo fuerza en "Solicitada" (G10).
     // El DTO de entrada no tiene propiedad de estado, ni siquiera por error.
     // =====================================================================
+    /// <summary>Crea una solicitud de mantenimiento.</summary>
+    /// <remarks>El servidor fuerza el estado inicial Solicitada.</remarks>
     [HttpPost]
     [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [EndpointSummary("Crear solicitud de mantenimiento")]
     [EndpointDescription("Registra una nueva solicitud. El estado se asigna siempre en \"Solicitada\" y el cliente no puede indicar otro. Responde 404 si el activo, el tipo de mantenimiento o el usuario solicitante no existen.")]

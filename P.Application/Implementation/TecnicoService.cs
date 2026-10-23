@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Application.Validation;
 using MapsterMapper;
@@ -13,12 +14,14 @@ public class TecnicoService : ITecnicoService
     private readonly ITecnicoRepository _repository;
     private readonly IMapper _mapper;
     private readonly IEspecialidadRepository _especialidades;
+    private readonly ILogger<TecnicoService> _logger;
 
-    public TecnicoService(ITecnicoRepository repository, IMapper mapper, IEspecialidadRepository especialidades)
+    public TecnicoService(ITecnicoRepository repository, IMapper mapper, IEspecialidadRepository especialidades, ILogger<TecnicoService> logger)
     {
         _repository = repository;
         _mapper = mapper;
         _especialidades = especialidades;
+        _logger = logger;
     }
 
     public async Task<Result<IReadOnlyList<TecnicoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -94,12 +97,16 @@ public class TecnicoService : ITecnicoService
         if (errors.Count > 0)
             return Result<TecnicoDetailDto>.Failure(400, "Bad Request", "Revise los datos del técnico.", "VALIDACION", errors);
         if (await _repository.IdentificacionExisteAsync(dto.Identificacion, null, cancellationToken))
+        {
+            _logger.LogWarning("Identificación de técnico duplicada: {Identificacion}", dto.Identificacion);
             return Result<TecnicoDetailDto>.Failure(409, "Conflict", "La identificación ya pertenece a un técnico.", "IDENTIFICACION_DUPLICADA");
+        }
 
         var entity = _mapper.Map<Tecnico>(dto);
         await _repository.AddAsync(entity, cancellationToken);
         var created = await _repository.GetByIdAsync(entity.IdTecnico, cancellationToken)
             ?? throw new InvalidOperationException("No se pudo recuperar el técnico recién registrado.");
+        _logger.LogInformation("Técnico {IdTecnico} creado: {Identificacion}", entity.IdTecnico, entity.Identificacion);
         return Result<TecnicoDetailDto>.Success(await MapDetailAsync(created, cancellationToken), 201, "Created", "Técnico registrado.");
     }
 
@@ -145,7 +152,10 @@ public class TecnicoService : ITecnicoService
         if (await _especialidades.GetByIdAsync(dto.IdEspecialidad, cancellationToken) is null)
             return Result<TecnicoDetailDto>.Failure(404, "Not Found", "No se encontró la especialidad.", "NO_ENCONTRADO");
         if (await _repository.TieneEspecialidadAsync(id, dto.IdEspecialidad, cancellationToken))
+        {
+            _logger.LogWarning("Especialidad {IdEspecialidad} duplicada para técnico {IdTecnico}", dto.IdEspecialidad, id);
             return Result<TecnicoDetailDto>.Failure(409, "Conflict", "El técnico ya posee esa especialidad.", "ESPECIALIDAD_DUPLICADA");
+        }
 
         await _repository.AsociarEspecialidadAsync(new TecnicoEspecialidad
         {
@@ -154,6 +164,7 @@ public class TecnicoService : ITecnicoService
         }, cancellationToken);
         var updated = await _repository.GetByIdAsync(id, cancellationToken)
             ?? throw new InvalidOperationException("No se pudo recuperar el técnico después de asociar su especialidad.");
+        _logger.LogInformation("Especialidad {IdEspecialidad} asociada al técnico {IdTecnico}", dto.IdEspecialidad, id);
         return Result<TecnicoDetailDto>.Success(await MapDetailAsync(updated, cancellationToken), 201, "Created", "Especialidad asociada.");
     }
 
@@ -176,9 +187,9 @@ public class TecnicoService : ITecnicoService
         var errors = DtoValidator.Validate(search);
         if (errors.Count > 0)
             return Result<IReadOnlyList<TecnicoListDto>>.Failure(400, "Bad Request", "Revise los filtros.", "VALIDACION", errors);
-        var entities = await _repository.SearchAsync(search.IdEspecialidad, search.Disponible, cancellationToken);
-        var data = await MapListAsync(entities, cancellationToken);
-        return Result<IReadOnlyList<TecnicoListDto>>.Success(data);
+        var (entities, totalRecords) = await _repository.SearchAsync(search, cancellationToken);
+        var data = await MapListAsync(entities.ToList(), cancellationToken);
+        return Result<IReadOnlyList<TecnicoListDto>>.Paged(data, search.PageNumber, search.PageSize, totalRecords);
     }
 
     private async Task<List<TecnicoListDto>> MapListAsync(IReadOnlyList<Tecnico> entities, CancellationToken cancellationToken)

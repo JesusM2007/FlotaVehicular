@@ -71,15 +71,30 @@ public class TecnicoRepository : Repository<Tecnico, int>, ITecnicoRepository
         return true;
     }
 
-    public async Task<IReadOnlyList<Tecnico>> SearchAsync(int? idEspecialidad, bool? disponible, CancellationToken cancellationToken = default)
+    public async Task<(IEnumerable<Tecnico> Items, int TotalRecords)> SearchAsync(P.Domain.DTO.TecnicoSearchDto search, CancellationToken cancellationToken = default)
     {
-        var query = ReadQuery;
-        if (idEspecialidad.HasValue)
-            query = query.Where(tecnico => tecnico.TecnicoEspecialidades.Any(te => te.IdEspecialidad == idEspecialidad.Value));
-        if (disponible.HasValue)
-            query = query.Where(tecnico => tecnico.Disponible == disponible.Value);
-        var result = await query.OrderBy(tecnico => tecnico.NombreCompleto).ThenBy(tecnico => tecnico.IdTecnico).ToListAsync(cancellationToken);
-        return result;
+        IQueryable<Tecnico> query = ReadQuery;
+        if (!string.IsNullOrWhiteSpace(search.Name))
+            query = query.Where(tecnico => tecnico.NombreCompleto.Contains(search.Name));
+        if (search.IdEspecialidad.HasValue)
+            query = query.Where(tecnico => tecnico.TecnicoEspecialidades.Any(te => te.IdEspecialidad == search.IdEspecialidad.Value));
+        if (search.Disponibilidad.HasValue)
+            query = query.Where(tecnico => tecnico.Disponible == search.Disponibilidad.Value);
+
+        var totalRecords = await query.CountAsync(cancellationToken);
+        query = search.SortBy.ToLowerInvariant() switch
+        {
+            "tarifa" => search.SortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase)
+                ? query.OrderByDescending(tecnico => tecnico.TarifaHora).ThenBy(tecnico => tecnico.IdTecnico)
+                : query.OrderBy(tecnico => tecnico.TarifaHora).ThenBy(tecnico => tecnico.IdTecnico),
+            _ => search.SortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase)
+                ? query.OrderByDescending(tecnico => tecnico.NombreCompleto).ThenBy(tecnico => tecnico.IdTecnico)
+                : query.OrderBy(tecnico => tecnico.NombreCompleto).ThenBy(tecnico => tecnico.IdTecnico)
+        };
+
+        var items = await query.Skip((search.PageNumber - 1) * search.PageSize)
+            .Take(search.PageSize).ToListAsync(cancellationToken);
+        return (items, totalRecords);
     }
 
     public async Task<Dictionary<int, int>> CountEspecialidadesByTecnicoAsync(int[] ids, CancellationToken cancellationToken = default)
@@ -119,7 +134,7 @@ public class TecnicoRepository : Repository<Tecnico, int>, ITecnicoRepository
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 50);
         ArgumentOutOfRangeException.ThrowIfGreaterThan((long)(pageNumber - 1) * pageSize, int.MaxValue);
 
         var response = await ReadQuery

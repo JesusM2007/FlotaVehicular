@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Application.Validation;
 using MapsterMapper;
@@ -12,11 +13,13 @@ public class ProveedorService : IProveedorService
 {
     private readonly IProveedorRepository _repository;
     private readonly IMapper _mapper;
+    private readonly ILogger<ProveedorService> _logger;
 
-    public ProveedorService(IProveedorRepository repository, IMapper mapper)
+    public ProveedorService(IProveedorRepository repository, IMapper mapper, ILogger<ProveedorService> logger)
     {
         _repository = repository;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<Result<IReadOnlyList<ProveedorListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -73,6 +76,7 @@ public class ProveedorService : IProveedorService
             return Result<ProveedorDetailDto>.Failure(400, "Bad Request", "Revise los datos del proveedor.", "VALIDACION", errors);
         var entity = _mapper.Map<Proveedor>(dto);
         await _repository.AddAsync(entity, cancellationToken);
+        _logger.LogInformation("Proveedor {IdProveedor} creado: {Nombre}", entity.IdProveedor, entity.Nombre);
         return Result<ProveedorDetailDto>.Success(_mapper.Map<ProveedorDetailDto>(entity), 201, "Created", "Proveedor registrado.");
     }
 

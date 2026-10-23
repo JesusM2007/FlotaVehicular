@@ -7,7 +7,7 @@ public record class PaginationDto : IValidatableObject
     [Range(1, int.MaxValue, ErrorMessage = "El número de página debe ser mayor que cero.")]
     public int PageNumber { get; set; }
 
-    [Range(1, 100, ErrorMessage = "El tamaño de página debe estar entre 1 y 100.")]
+    [Range(1, 50, ErrorMessage = "El tamaño de página debe estar entre 1 y 50.")]
     public int PageSize { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

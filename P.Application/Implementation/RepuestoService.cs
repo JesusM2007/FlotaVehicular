@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Application.Validation;
 using MapsterMapper;
@@ -13,12 +14,14 @@ public class RepuestoService : IRepuestoService
     private readonly IRepuestoRepository _repository;
     private readonly IMapper _mapper;
     private readonly IProveedorRepository _proveedores;
+    private readonly ILogger<RepuestoService> _logger;
 
-    public RepuestoService(IRepuestoRepository repository, IMapper mapper, IProveedorRepository proveedores)
+    public RepuestoService(IRepuestoRepository repository, IMapper mapper, IProveedorRepository proveedores, ILogger<RepuestoService> logger)
     {
         _repository = repository;
         _mapper = mapper;
         _proveedores = proveedores;
+        _logger = logger;
     }
 
     public async Task<Result<IReadOnlyList<RepuestoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -83,12 +86,16 @@ public class RepuestoService : IRepuestoService
         if (errors.Count > 0)
             return Result<RepuestoDetailDto>.Failure(400, "Bad Request", "Revise los datos del repuesto.", "VALIDACION", errors);
         if (await _repository.CodigoExisteAsync(dto.Codigo, null, cancellationToken))
+        {
+            _logger.LogWarning("Código de repuesto duplicado: {Codigo}", dto.Codigo);
             return Result<RepuestoDetailDto>.Failure(409, "Conflict", "Ya existe un repuesto con ese código.", "CODIGO_DUPLICADO");
+        }
 
         var entity = _mapper.Map<Repuesto>(dto);
         await _repository.AddAsync(entity, cancellationToken);
         var created = await _repository.GetByIdAsync(entity.IdRepuesto, cancellationToken)
             ?? throw new InvalidOperationException("No se pudo recuperar el repuesto recién registrado.");
+        _logger.LogInformation("Repuesto {IdRepuesto} creado: {Codigo}", entity.IdRepuesto, entity.Codigo);
         return Result<RepuestoDetailDto>.Success(await MapDetailAsync(created, cancellationToken), 201, "Created", "Repuesto registrado.");
     }
 
@@ -133,7 +140,10 @@ public class RepuestoService : IRepuestoService
         if (await _proveedores.GetByIdAsync(dto.IdProveedor, cancellationToken) is null)
             return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró el proveedor.", "NO_ENCONTRADO");
         if (repuesto.RepuestoProveedores.Any(rp => rp.IdProveedor == dto.IdProveedor))
+        {
+            _logger.LogWarning("Proveedor {IdProveedor} duplicado para repuesto {IdRepuesto}", dto.IdProveedor, id);
             return Result<RepuestoDetailDto>.Failure(409, "Conflict", "El proveedor ya está asociado a este repuesto.", "PROVEEDOR_DUPLICADO");
+        }
 
         await _repository.AsociarProveedorAsync(new RepuestoProveedor
         {

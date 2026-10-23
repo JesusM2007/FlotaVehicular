@@ -8,6 +8,8 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Produces("application/json")]
+[ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class ProveedorController : ApiControllerBase<ProveedorController>
 {
     private readonly IProveedorService _service;
@@ -17,50 +19,72 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
         _service = service;
     }
 
+    /// <summary>Lista los proveedores registrados.</summary>
     [HttpGet]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ProveedorListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta un proveedor por identificador.</summary>
+    /// <param name="idProveedor" example="5">Identificador del proveedor.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{idProveedor:int}", Name = "GetProveedorById")]
+    [ProducesResponseType(typeof(Result<ProveedorListDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Result<ProveedorListDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idProveedor, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idProveedor, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista proveedores en orden descendente.</summary>
     [HttpGet("SortDesc")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ProveedorListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista proveedores de forma paginada.</summary>
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ProveedorListDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Cuenta los proveedores.</summary>
     [HttpGet("Count")]
+    [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.CountAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Busca proveedores por nombre.</summary>
+    /// <param name="name" example="Maquinarias Andinas">Texto de búsqueda.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{name}/Name")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ProveedorListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByNameAsync(name, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Registra un proveedor.</summary>
+    /// <remarks>El nombre y los datos fiscales deben ser únicos.</remarks>
     [HttpPost]
     [ProducesResponseType(typeof(Result<ProveedorDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Registrar proveedor")]
     public async Task<ActionResult<Result<ProveedorDetailDto>>> AddAsync([FromBody] ProveedorCreateDto dto, CancellationToken cancellationToken = default)
     {
@@ -69,8 +93,12 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
         return CreatedAtRoute("GetProveedorById", new { idProveedor = response.Data!.IdProveedor }, response);
     }
 
+    /// <summary>Actualiza un proveedor existente.</summary>
     [HttpPut("{idProveedor:int}")]
     [ProducesResponseType(typeof(Result<ProveedorDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Actualizar proveedor")]
     [EndpointDescription("Actualiza sus datos y condiciones generales; conserva los precios y plazos particulares de cada repuesto.")]
     public async Task<ActionResult<Result<ProveedorDetailDto>>> UpdateAsync(
@@ -81,8 +109,11 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Elimina un proveedor y sus vínculos comerciales.</summary>
     [HttpDelete("{idProveedor:int}")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Eliminar proveedor")]
     [EndpointDescription("Elimina al proveedor y sus vínculos comerciales, conservando los repuestos.")]
     public async Task<ActionResult<Result<int>>> DeleteAsync(

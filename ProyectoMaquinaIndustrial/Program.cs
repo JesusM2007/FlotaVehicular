@@ -1,7 +1,10 @@
 using Mapster;
+using Microsoft.OpenApi;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
 using P.Application.Implementation;
+using ProyectoMaquinaIndustrial.Handlers;
+using Serilog;
 using P.Application.Interfaces;
 using P.Application.Mapper;
 using P.Infraestructure.Data;
@@ -16,8 +19,32 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddApiControllers();
+var isDevelopment = builder.Environment.IsDevelopment();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    document.Info = new OpenApiInfo
+    {
+        Title = "Sistema de Gestión de Mantenimiento de Activos API",
+        Version = "v1",
+        Description = "API para la gestión de maquinaria industrial. Todas las respuestas siguen el contrato Result<T> con isSuccess, status, title, detail, data y traceId."
+    };
+    return Task.CompletedTask;
+}));
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
+builder.Services.AddSerilog((services, logConfig) => logConfig
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", Serilog.Events.LogEventLevel.Information)
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command",
+        isDevelopment ? Serilog.Events.LogEventLevel.Information : Serilog.Events.LogEventLevel.Warning)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File("logs/serilog-.txt", rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14,
+        fileSizeLimitBytes: 10_485_760, rollOnFileSizeLimit: true, shared: true,
+        outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] ({SourceContext}) {Message:lj}{NewLine}{Exception}"));
 
 // Pattern Dependency Injection
 builder.Services.AddTransient<ICategoriaActivoRepository, CategoriaActivoRepository>();
@@ -43,8 +70,6 @@ builder.Services.AddTransient<IEstadoOrdenService, EstadoOrdenService>();
 
 var adminPassword = builder.Configuration["Seed:AdminPassword"];
 var demoPassword = builder.Configuration["Seed:DemoPassword"];
-var isDevelopment = builder.Environment.IsDevelopment();
-
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
         // Los seeders NO se ejecutan solos: corren dentro de Migrate/MigrateAsync,
@@ -110,10 +135,15 @@ await using (var scope = app.Services.CreateAsyncScope())
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapScalarApiReference(options => options
+        .WithTitle("Sistema de Gestión de Mantenimiento de Activos API")
+        .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch));
 }
 
-// Traduce las excepciones de negocio y los fallos inesperados al contrato Result<T>.
+app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
+
+// Traduce las respuestas HTTP sin cuerpo al contrato Result<T>.
 app.UseApiErrorHandling();
 
 app.UseStaticFiles(new StaticFileOptions

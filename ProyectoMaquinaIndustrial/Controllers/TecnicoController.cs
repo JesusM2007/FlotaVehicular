@@ -8,6 +8,8 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Produces("application/json")]
+[ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class TecnicoController : ApiControllerBase<TecnicoController>
 {
     private readonly ITecnicoService _service;
@@ -17,66 +19,110 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
         _service = service;
     }
 
+    /// <summary>Lista técnicos y aplica los filtros opcionales enviados.</summary>
+    /// <response code="200">Devuelve técnicos o una lista vacía.</response>
     [HttpGet]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar técnicos")]
     [EndpointDescription("Filtros opcionales combinables: idEspecialidad y disponible (true o false). Sin coincidencias devuelve una lista vacía.")]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetAllAsync([FromQuery] TecnicoSearchDto search, CancellationToken cancellationToken = default)
     {
-        var response = search.IdEspecialidad.HasValue || search.Disponible.HasValue
+        var response = search.IdEspecialidad.HasValue || search.Disponibilidad.HasValue || !string.IsNullOrWhiteSpace(search.Name)
             ? await _service.SearchAsync(search, cancellationToken)
             : await _service.GetAllAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Busca técnicos con filtros y paginación.</summary>
+    /// <response code="200">Devuelve resultados paginados.</response>
+    /// <response code="400">Los filtros o la paginación no son válidos.</response>
+    [HttpGet("search")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [EndpointSummary("Buscar técnicos con filtros y paginación")]
+    [EndpointDescription("Filtra por nombre, especialidad y disponibilidad; permite ordenar por nombre o tarifa y devuelve metadatos de paginación. Sin coincidencias responde 200 con data vacía.")]
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> SearchAsync([FromQuery] TecnicoSearchDto search, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.SearchAsync(search, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    /// <summary>Consulta el detalle de un técnico.</summary>
+    /// <param name="idTecnico" example="7">Identificador del técnico.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve el técnico.</response>
+    /// <response code="404">El técnico no existe.</response>
     [HttpGet("{idTecnico:int}", Name = "GetTecnicoById")]
+    [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Result<TecnicoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTecnico, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idTecnico, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista técnicos ordenados descendentemente.</summary>
     [HttpGet("SortDesc")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista técnicos de forma paginada.</summary>
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Cuenta los técnicos registrados.</summary>
     [HttpGet("Count")]
+    [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.CountAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Busca técnicos por nombre.</summary>
+    /// <param name="name" example="Carlos">Texto de búsqueda.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{name}/Name")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByNameAsync(name, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista técnicos cuya tarifa supera el valor indicado.</summary>
+    /// <param name="price" example="50">Tarifa mínima.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{price:decimal}/PriceHigher")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetPriceAsync([Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "El costo o tarifa no puede ser negativo.")] decimal price, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetPriceAsync(price, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Obtiene los diez técnicos de mayor tarifa.</summary>
     [HttpGet("TopPrice")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetTop10PriceAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta técnicos disponibles por especialidad.</summary>
+    /// <param name="idEspecialidad" example="3">Identificador de la especialidad.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("disponibles/by-especialidad/{idEspecialidad:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Consultar técnicos disponibles por especialidad")]
@@ -89,8 +135,11 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Registra un técnico.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Registrar técnico")]
     public async Task<ActionResult<Result<TecnicoDetailDto>>> AddAsync([FromBody] TecnicoCreateDto dto, CancellationToken cancellationToken = default)
     {
@@ -99,8 +148,12 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
         return CreatedAtRoute("GetTecnicoById", new { idTecnico = response.Data!.IdTecnico }, response);
     }
 
+    /// <summary>Actualiza los datos de un técnico.</summary>
     [HttpPut("{idTecnico:int}")]
     [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Actualizar técnico")]
     [EndpointDescription("Actualiza sus datos, disponibilidad y tarifa; conserva sus especialidades y órdenes.")]
     public async Task<ActionResult<Result<TecnicoDetailDto>>> UpdateAsync(
@@ -111,8 +164,11 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Elimina un técnico.</summary>
     [HttpDelete("{idTecnico:int}")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Eliminar técnico")]
     [EndpointDescription("Elimina al técnico y sus asociaciones de especialidades. Responde 409 si tiene órdenes asociadas; no elimina especialidades ni historial de órdenes.")]
     public async Task<ActionResult<Result<int>>> DeleteAsync(
@@ -123,8 +179,13 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Asocia una especialidad a un técnico.</summary>
+    /// <remarks>La asociación debe ser única.</remarks>
     [HttpPost("{idTecnico:int}/especialidades")]
     [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Asociar especialidad a un técnico")]
     [EndpointDescription("Registra nivel de certificación y fecha de obtención. Responde 409 si la asociación ya existe y 404 si el técnico o la especialidad no existen.")]
     public async Task<ActionResult<Result<TecnicoDetailDto>>> AsociarEspecialidadAsync(
@@ -136,8 +197,10 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
         return CreatedAtRoute("GetTecnicoById", new { idTecnico }, response);
     }
 
+    /// <summary>Desasocia una especialidad de un técnico.</summary>
     [HttpDelete("{idTecnico:int}/especialidades/{idEspecialidad:int}")]
     [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [EndpointSummary("Desasociar especialidad de un técnico")]
     [EndpointDescription("Elimina solamente la relación y conserva el técnico y la especialidad. Responde 404 si el técnico o el vínculo no existen.")]
     public async Task<ActionResult<Result<bool>>> DesasociarEspecialidadAsync(

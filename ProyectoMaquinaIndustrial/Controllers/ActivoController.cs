@@ -8,6 +8,8 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Produces("application/json")]
+[ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class ActivoController : ApiControllerBase<ActivoController>
 {
     private readonly IActivoService _service;
@@ -17,77 +19,128 @@ public class ActivoController : ApiControllerBase<ActivoController>
         _service = service;
     }
 
+    /// <summary>Lista todos los activos registrados.</summary>
+    /// <response code="200">Devuelve los activos encontrados.</response>
     [HttpGet]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta el detalle de un activo por identificador.</summary>
+    /// <param name="idActivo" example="12">Identificador del activo.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve el detalle del activo.</response>
+    /// <response code="404">El activo no existe.</response>
     [HttpGet("{idActivo:int}", Name = "GetActivoById")]
+    [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Result<ActivoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idActivo, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista los activos ordenados por código descendente.</summary>
+    /// <response code="200">Devuelve los activos ordenados.</response>
     [HttpGet("SortDesc")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista activos de forma paginada.</summary>
+    /// <param name="pagination" example="{ &quot;pageNumber&quot;: 1, &quot;pageSize&quot;: 20 }">Página y tamaño solicitado.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve la página solicitada.</response>
+    /// <response code="400">Los parámetros de paginación no son válidos.</response>
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Cuenta los activos registrados.</summary>
+    /// <response code="200">Devuelve la cantidad total.</response>
     [HttpGet("Count")]
+    [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.CountAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Busca activos cuyo nombre coincide con el texto indicado.</summary>
+    /// <param name="name" example="excavadora">Texto de búsqueda.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve coincidencias o una lista vacía.</response>
     [HttpGet("{name}/Name")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByNameAsync(name, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Comprueba si existe un activo con la descripción indicada.</summary>
+    /// <param name="description" example="movimiento de tierra">Descripción a comprobar.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve verdadero si existe.</response>
     [HttpGet("{description}/exists")]
+    [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<bool>>> ExistsByDescriptionAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string description, CancellationToken cancellationToken = default)
     {
         var response = await _service.ExistsByDescriptionAsync(description, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista activos de una categoría.</summary>
+    /// <param name="idCategoriaActivo" example="2">Identificador de la categoría.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve coincidencias o una lista vacía.</response>
     [HttpGet("by-categoria-activo/{idCategoriaActivo:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetByCategoriaActivoAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idCategoriaActivo, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByCategoriaActivoAsync(idCategoriaActivo, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista activos por estado administrativo.</summary>
+    /// <param name="idEstadoActivo" example="1">Identificador del estado.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve coincidencias o una lista vacía.</response>
     [HttpGet("by-estado-activo/{idEstadoActivo:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetByEstadoActivoAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEstadoActivo, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByEstadoActivoAsync(idEstadoActivo, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista activos cuyo costo supera el valor indicado.</summary>
+    /// <param name="price" example="100000">Costo mínimo de referencia.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve coincidencias o una lista vacía.</response>
     [HttpGet("{price:decimal}/PriceHigher")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetPriceAsync([Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "El costo o tarifa no puede ser negativo.")] decimal price, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetPriceAsync(price, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Obtiene los diez activos de mayor costo.</summary>
+    /// <response code="200">Devuelve los activos ordenados por costo.</response>
     [HttpGet("TopPrice")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetTop10PriceAsync(cancellationToken);
@@ -97,9 +150,13 @@ public class ActivoController : ApiControllerBase<ActivoController>
     // =====================================================================
     // REGISTRAR / ACTUALIZAR / DAR DE BAJA (baja logica)
     // =====================================================================
+    /// <summary>Registra un activo en estado Operativo.</summary>
+    /// <remarks>El código debe ser único. La imagen se carga en una operación separada y admite hasta 2 MB.</remarks>
+    /// <response code="201">Activo registrado correctamente.</response>
+    /// <response code="400">Los datos enviados no son válidos.</response>
     [HttpPost]
     [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Registrar activo")]
@@ -115,9 +172,12 @@ public class ActivoController : ApiControllerBase<ActivoController>
         return CreatedAtRoute("GetActivoById", new { idActivo = response.Data!.IdActivo }, response);
     }
 
+    /// <summary>Actualiza los datos de un activo existente.</summary>
+    /// <remarks>El código debe seguir siendo único; el estado y la imagen no cambian en esta operación.</remarks>
+    /// <response code="200">Activo actualizado correctamente.</response>
     [HttpPut("{idActivo:int}")]
     [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Actualizar activo")]
@@ -128,6 +188,9 @@ public class ActivoController : ApiControllerBase<ActivoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Da de baja lógicamente un activo.</summary>
+    /// <remarks>La operación se rechaza si existen órdenes asociadas, incluso cerradas.</remarks>
+    /// <response code="200">Activo dado de baja.</response>
     [HttpDelete("{idActivo:int}")]
     [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -140,9 +203,12 @@ public class ActivoController : ApiControllerBase<ActivoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Cambia el estado administrativo del activo.</summary>
+    /// <remarks>Solo permite estados autorizados y puede forzar el estado Fuera de Servicio o Dado de Baja.</remarks>
+    /// <response code="200">Estado actualizado correctamente.</response>
     [HttpPut("{idActivo:int}/estado")]
     [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Cambiar el estado administrativo del activo")]
@@ -155,6 +221,9 @@ public class ActivoController : ApiControllerBase<ActivoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Carga o reemplaza la imagen del activo.</summary>
+    /// <remarks>Solo admite JPG, JPEG, PNG o WEBP y un tamaño máximo de 2 MB.</remarks>
+    /// <response code="200">Devuelve la URL pública de la imagen.</response>
     [HttpPost("{idActivo:int}/image")]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(Result<string>), StatusCodes.Status200OK)]

@@ -2,6 +2,7 @@ using MapsterMapper;
 using P.Application.Interfaces;
 using P.Application.Validation;
 using P.Domain.DTO;
+using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Domain.Entities;
 using P.Infraestructure.Interfaces;
@@ -12,11 +13,13 @@ public class CategoriaActivoService : ICategoriaActivoService
 {
     private readonly ICategoriaActivoRepository _repository;
     private readonly IMapper _mapper;
+    private readonly ILogger<CategoriaActivoService> _logger;
 
-    public CategoriaActivoService(ICategoriaActivoRepository repository, IMapper mapper)
+    public CategoriaActivoService(ICategoriaActivoRepository repository, IMapper mapper, ILogger<CategoriaActivoService> logger)
     {
         _repository = repository;
         _mapper = mapper;
+        _logger = logger;
     }
 
     // =====================================================================
@@ -85,13 +88,17 @@ public class CategoriaActivoService : ICategoriaActivoService
             return Result<CategoriaActivoDetailDto>.Failure(400, "Bad Request", "La solicitud no cumple las validaciones.", "VALIDACION", errors);
 
         if (await _repository.NombreExisteAsync(dto.Nombre, excluirId: null, cancellationToken))
+        {
+            _logger.LogWarning("Nombre de categoría duplicado: {Nombre}", dto.Nombre);
             return Result<CategoriaActivoDetailDto>.Failure(409, "Conflict", $"La categoría '{dto.Nombre}' ya existe.", "NOMBRE_DUPLICADO");
+        }
 
         var entity = _mapper.Map<CategoriaActivo>(dto);
         await _repository.AddAsync(entity, cancellationToken);
 
         var created = await _repository.GetByIdAsync(entity.IdCategoriaActivo, cancellationToken);
         var data = await MapDetailAsync(created!, cancellationToken);
+        _logger.LogInformation("Categoría de activo {IdCategoriaActivo} creada: {Nombre}", entity.IdCategoriaActivo, entity.Nombre);
         return Result<CategoriaActivoDetailDto>.Success(data, 201, "Created", "Categoría registrada.");
     }
 

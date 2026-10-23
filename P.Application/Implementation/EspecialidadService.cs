@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Application.Validation;
 using MapsterMapper;
@@ -12,11 +13,13 @@ public class EspecialidadService : IEspecialidadService
 {
     private readonly IEspecialidadRepository _repository;
     private readonly IMapper _mapper;
+    private readonly ILogger<EspecialidadService> _logger;
 
-    public EspecialidadService(IEspecialidadRepository repository, IMapper mapper)
+    public EspecialidadService(IEspecialidadRepository repository, IMapper mapper, ILogger<EspecialidadService> logger)
     {
         _repository = repository;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<Result<IReadOnlyList<EspecialidadListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -75,10 +78,14 @@ public class EspecialidadService : IEspecialidadService
         if (errors.Count > 0)
             return Result<EspecialidadDetailDto>.Failure(400, "Bad Request", "Revise los datos de la especialidad.", "VALIDACION", errors);
         if (await _repository.NombreExisteAsync(dto.Nombre, null, cancellationToken))
+        {
+            _logger.LogWarning("Nombre de especialidad duplicado: {Nombre}", dto.Nombre);
             return Result<EspecialidadDetailDto>.Failure(409, "Conflict", "Ya existe una especialidad con ese nombre.", "NOMBRE_DUPLICADO");
+        }
 
         var entity = _mapper.Map<Especialidad>(dto);
         await _repository.AddAsync(entity, cancellationToken);
+        _logger.LogInformation("Especialidad {IdEspecialidad} creada: {Nombre}", entity.IdEspecialidad, entity.Nombre);
         return Result<EspecialidadDetailDto>.Success(_mapper.Map<EspecialidadDetailDto>(entity), 201, "Created", "Especialidad registrada.");
     }
 

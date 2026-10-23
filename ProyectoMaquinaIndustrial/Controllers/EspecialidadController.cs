@@ -8,6 +8,8 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Produces("application/json")]
+[ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class EspecialidadController : ApiControllerBase<EspecialidadController>
 {
     private readonly IEspecialidadService _service;
@@ -17,57 +19,88 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
         _service = service;
     }
 
+    /// <summary>Lista las especialidades registradas.</summary>
+    /// <response code="200">Devuelve las especialidades.</response>
     [HttpGet]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<EspecialidadListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EspecialidadListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta una especialidad por identificador.</summary>
+    /// <param name="idEspecialidad" example="3">Identificador de la especialidad.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    /// <response code="200">Devuelve la especialidad.</response>
+    /// <response code="404">La especialidad no existe.</response>
     [HttpGet("{idEspecialidad:int}", Name = "GetEspecialidadById")]
+    [ProducesResponseType(typeof(Result<EspecialidadListDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Result<EspecialidadListDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idEspecialidad, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista especialidades en orden descendente.</summary>
     [HttpGet("SortDesc")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<EspecialidadListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EspecialidadListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Lista especialidades de forma paginada.</summary>
+    /// <param name="pagination" example="{ &quot;pageNumber&quot;: 1, &quot;pageSize&quot;: 20 }">Página solicitada.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<EspecialidadListDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Result<IReadOnlyList<EspecialidadListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Cuenta las especialidades.</summary>
     [HttpGet("Count")]
+    [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.CountAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Busca especialidades por nombre.</summary>
+    /// <param name="name" example="Hidráulica">Texto de búsqueda.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{name}/Name")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<EspecialidadListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EspecialidadListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByNameAsync(name, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Comprueba si existe una descripción.</summary>
+    /// <param name="description" example="Sistemas hidráulicos">Descripción a comprobar.</param>
+    /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{description}/exists")]
+    [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<bool>>> ExistsByDescriptionAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string description, CancellationToken cancellationToken = default)
     {
         var response = await _service.ExistsByDescriptionAsync(description, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Registra una especialidad.</summary>
+    /// <remarks>El nombre debe ser único.</remarks>
     [HttpPost]
     [ProducesResponseType(typeof(Result<EspecialidadDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Registrar especialidad")]
     public async Task<ActionResult<Result<EspecialidadDetailDto>>> AddAsync([FromBody] EspecialidadCreateDto dto, CancellationToken cancellationToken = default)
     {
@@ -76,8 +109,13 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
         return CreatedAtRoute("GetEspecialidadById", new { idEspecialidad = response.Data!.IdEspecialidad }, response);
     }
 
+    /// <summary>Actualiza una especialidad existente.</summary>
+    /// <remarks>El nombre debe seguir siendo único.</remarks>
     [HttpPut("{idEspecialidad:int}")]
     [ProducesResponseType(typeof(Result<EspecialidadDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Actualizar especialidad")]
     public async Task<ActionResult<Result<EspecialidadDetailDto>>> UpdateAsync(
         [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad,

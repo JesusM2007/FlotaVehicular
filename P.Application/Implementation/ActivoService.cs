@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Application.Validation;
 using MapsterMapper;
@@ -20,12 +21,14 @@ public class ActivoService : IActivoService
     private readonly IActivoRepository _repository;
     private readonly IMapper _mapper;
     private readonly IFileStorageService _fileStorage;
+    private readonly ILogger<ActivoService> _logger;
 
-    public ActivoService(IActivoRepository repository, IMapper mapper, IFileStorageService fileStorage)
+    public ActivoService(IActivoRepository repository, IMapper mapper, IFileStorageService fileStorage, ILogger<ActivoService> logger)
     {
         _repository = repository;
         _mapper = mapper;
         _fileStorage = fileStorage;
+        _logger = logger;
     }
 
     public async Task<Result<IReadOnlyList<ActivoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -130,6 +133,7 @@ public class ActivoService : IActivoService
         await _repository.AddAsync(entity, cancellationToken);
 
         var created = await _repository.GetByIdAsync(entity.IdActivo, cancellationToken);
+        _logger.LogInformation("Activo {IdActivo} creado: {Codigo}", entity.IdActivo, entity.Codigo);
         return Result<ActivoDetailDto>.Success(await MapDetailAsync(created!, cancellationToken), 201, "Created", "Activo registrado.");
     }
 
@@ -284,8 +288,11 @@ public class ActivoService : IActivoService
 
         var codigo = activo.Codigo.Trim();
         if (await _repository.CodigoExistsAsync(codigo, idActual, cancellationToken))
+        {
+            _logger.LogWarning("Código de activo duplicado: {Codigo}", codigo);
             return Result<ActivoDetailDto>.Failure(
                 409, "Conflict", $"Ya existe un activo con el código '{codigo}'.", "CODIGO_DUPLICADO");
+        }
 
         return null;
     }

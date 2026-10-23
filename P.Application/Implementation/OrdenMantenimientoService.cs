@@ -2,6 +2,7 @@ using MapsterMapper;
 using P.Application.Interfaces;
 using P.Application.Validation;
 using P.Domain.DTO;
+using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Domain.Entities;
 using P.Infraestructure.Interfaces;
@@ -21,11 +22,13 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
 
     private readonly IOrdenMantenimientoRepository _repository;
     private readonly IMapper _mapper;
+    private readonly ILogger<OrdenMantenimientoService> _logger;
 
-    public OrdenMantenimientoService(IOrdenMantenimientoRepository repository, IMapper mapper)
+    public OrdenMantenimientoService(IOrdenMantenimientoRepository repository, IMapper mapper, ILogger<OrdenMantenimientoService> logger)
     {
         _repository = repository;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -150,6 +153,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         var created = await _repository.GetByIdAsync(entity.IdOrdenMantenimiento, cancellationToken);
         var data = _mapper.Map<OrdenMantenimientoDetailDto>(created!);
 
+        _logger.LogInformation("Orden de mantenimiento {IdOrdenMantenimiento} creada: {Codigo}", entity.IdOrdenMantenimiento, entity.Codigo);
         return Result<OrdenMantenimientoDetailDto>.Success(data, 201, "Created", "Solicitud registrada.");
     }
 }
