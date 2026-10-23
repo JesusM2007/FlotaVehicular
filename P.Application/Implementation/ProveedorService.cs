@@ -19,11 +19,11 @@ public class ProveedorService : IProveedorService
         _mapper = mapper;
     }
 
-    public async Task<Result<IReadOnlyList<ProveedorDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ProveedorListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
-        var dto = _mapper.Map<List<ProveedorDto>>(response);
-        return Result<IReadOnlyList<ProveedorDto>>.Success(dto);
+        var dto = _mapper.Map<List<ProveedorListDto>>(response);
+        return Result<IReadOnlyList<ProveedorListDto>>.Success(dto);
     }
 
     public async Task<Result<ProveedorDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -36,36 +36,36 @@ public class ProveedorService : IProveedorService
         return Result<ProveedorDetailDto>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<ProveedorDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ProveedorListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
-        var dto = _mapper.Map<List<ProveedorDto>>(response);
-        return Result<IReadOnlyList<ProveedorDto>>.Success(dto);
+        var dto = _mapper.Map<List<ProveedorListDto>>(response);
+        return Result<IReadOnlyList<ProveedorListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<ProveedorDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ProveedorListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         var errors = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize });
         if (errors.Count > 0)
-            return Result<IReadOnlyList<ProveedorDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+            return Result<IReadOnlyList<ProveedorListDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
 
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = _mapper.Map<List<ProveedorDto>>(response);
+        var dto = _mapper.Map<List<ProveedorListDto>>(response);
         var totalRecords = await _repository.CountAsync(cancellationToken);
-        return Result<IReadOnlyList<ProveedorDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
+        return Result<IReadOnlyList<ProveedorListDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
     }
 
     public async Task<Result<int>> CountAsync(CancellationToken cancellationToken = default)
         => Result<int>.Success(await _repository.CountAsync(cancellationToken));
 
-    public async Task<Result<IReadOnlyList<ProveedorDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ProveedorListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var response = await _repository.FindByNameAsync(name, cancellationToken);
-        var dto = _mapper.Map<List<ProveedorDto>>(response);
-        return Result<IReadOnlyList<ProveedorDto>>.Success(dto);
+        var dto = _mapper.Map<List<ProveedorListDto>>(response);
+        return Result<IReadOnlyList<ProveedorListDto>>.Success(dto);
     }
 
-    public async Task<Result<ProveedorDetailDto>> AddAsync(ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<ProveedorDetailDto>> AddAsync(ProveedorCreateDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
@@ -76,7 +76,7 @@ public class ProveedorService : IProveedorService
         return Result<ProveedorDetailDto>.Success(_mapper.Map<ProveedorDetailDto>(entity), 201, "Created", "Proveedor registrado.");
     }
 
-    public async Task<Result<ProveedorDetailDto>> UpdateAsync(int id, ProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<ProveedorDetailDto>> UpdateAsync(int id, ProveedorCreateDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
@@ -100,7 +100,7 @@ public class ProveedorService : IProveedorService
         return Result<int>.Success(id, 200, "OK", "Proveedor eliminado.");
     }
 
-    private static ProveedorGuardarDto Normalizar(ProveedorGuardarDto dto) => dto with
+    private static ProveedorCreateDto Normalizar(ProveedorCreateDto dto) => dto with
     {
         Nombre = dto.Nombre?.Trim() ?? "", Contacto = dto.Contacto?.Trim() ?? "",
         Telefono = dto.Telefono?.Trim() ?? "", Correo = dto.Correo?.Trim() ?? "",

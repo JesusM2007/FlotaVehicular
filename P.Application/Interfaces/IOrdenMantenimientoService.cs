@@ -28,8 +28,6 @@ public interface IOrdenMantenimientoService
 
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetByEstadoOrdenAsync(int idEstadoOrden, CancellationToken cancellationToken = default);
 
-    Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetByUsuarioSolicitanteAsync(int idUsuarioSolicitante, CancellationToken cancellationToken = default);
-
     /// <summary>
     /// Crea una solicitud de mantenimiento. El estado lo asigna el servidor siempre
     /// en "Solicitada" y el cliente no puede indicar otro (rubro G10).

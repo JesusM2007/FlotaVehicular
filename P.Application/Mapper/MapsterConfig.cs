@@ -38,13 +38,13 @@ namespace P.Application.Mapper
 
         public static void Configure()
         {
-            TypeAdapterConfig<RepuestoGuardarDto, Repuesto>.NewConfig()
+            TypeAdapterConfig<RepuestoCreateDto, Repuesto>.NewConfig()
                 .Ignore(d => d.IdRepuesto)
                 .Ignore(d => d.RepuestoProveedores)
                 .Ignore(d => d.DetallesRepuestoOrden)
                 .Ignore(d => d.RepuestosPendientesOrden);
 
-            TypeAdapterConfig<ProveedorGuardarDto, Proveedor>.NewConfig()
+            TypeAdapterConfig<ProveedorCreateDto, Proveedor>.NewConfig()
                 .Ignore(d => d.IdProveedor)
                 .Ignore(d => d.RepuestoProveedores);
 
@@ -53,29 +53,15 @@ namespace P.Application.Mapper
                 .Ignore(d => d.Posicion)
                 .Ignore(d => d.Puntaje);
 
-            TypeAdapterConfig<TecnicoGuardarDto, Tecnico>.NewConfig()
+            TypeAdapterConfig<TecnicoCreateDto, Tecnico>.NewConfig()
                 .Ignore(d => d.IdTecnico)
                 .Ignore(d => d.TecnicoEspecialidades)
                 .Ignore(d => d.OrdenTecnicos);
 
-            TypeAdapterConfig<EspecialidadGuardarDto, Especialidad>.NewConfig()
+            TypeAdapterConfig<EspecialidadCreateDto, Especialidad>.NewConfig()
                 .Ignore(d => d.IdEspecialidad)
                 .Ignore(d => d.TecnicoEspecialidades)
                 .Ignore(d => d.TiposMantenimiento);
-
-            TypeAdapterConfig<Usuario, UsuarioDto>.NewConfig()
-                .Map(dest => dest.IdUsuario, src => src.IdUsuario)
-                .Map(dest => dest.IdRol, src => src.IdRol)
-                .Map(dest => dest.NombreCompleto, src => src.NombreCompleto)
-                .Map(dest => dest.Login, src => src.Login)
-                .Map(dest => dest.RolNombre, src => src.Rol.Nombre)
-                .Map(dest => dest.Activo, src => src.Activo)
-                .Map(dest => dest.FechaCreacion, src => src.FechaCreacion);
-
-            TypeAdapterConfig<Rol, RolDto>.NewConfig()
-                .Map(dest => dest.IdRol, src => src.IdRol)
-                .Map(dest => dest.Nombre, src => src.Nombre)
-                .Map(dest => dest.Descripcion, src => src.Descripcion);
 
             // Activo -> ActivoListDto (listas): los escalares con el mismo nombre se copian solos;
             // solo se mapea lo que viene de las relaciones cargadas con Include.
@@ -116,8 +102,8 @@ namespace P.Application.Mapper
                 .Ignore(dest => dest.CantidadOrdenes) // Conteo en SQL, también en el detalle.
                 .Map(dest => dest.NombreEstado, src => src.EstadoActivo.Nombre);
 
-            // ActivoGuardarDto -> Activo (alta y edicion): el cliente no define id, estado, baja ni navegaciones.
-            TypeAdapterConfig<ActivoGuardarDto, Activo>.NewConfig()
+            // ActivoCreateDto -> Activo (alta y edicion): el cliente no define id, estado, baja ni navegaciones.
+            TypeAdapterConfig<ActivoCreateDto, Activo>.NewConfig()
                 .Map(dest => dest.FechaAdquisicion, src => src.FechaAdquisicion!.Value)
                 .Ignore(dest => dest.IdActivo)
                 .Ignore(dest => dest.IdEstadoActivo)
@@ -173,7 +159,7 @@ namespace P.Application.Mapper
                 .Map(dest => dest.Nombre, src => src.Nombre)
                 .Map(dest => dest.Estado, src => src.EstadoActivo.Nombre);
 
-            TypeAdapterConfig<Especialidad, EspecialidadDto>.NewConfig()
+            TypeAdapterConfig<Especialidad, EspecialidadListDto>.NewConfig()
                 .Map(dest => dest.IdEspecialidad, src => src.IdEspecialidad)
                 .Map(dest => dest.Nombre, src => src.Nombre)
                 .Map(dest => dest.Descripcion, src => src.Descripcion);
@@ -202,31 +188,6 @@ namespace P.Application.Mapper
             TypeAdapterConfig<EstadoOrden, EstadoOrdenDto>.NewConfig()
                 .Map(dest => dest.IdEstadoOrden, src => src.IdEstadoOrden)
                 .Map(dest => dest.Nombre, src => src.Nombre);
-
-            TypeAdapterConfig<HistorialEstadoActivo, HistorialEstadoActivoDto>.NewConfig()
-                .Map(dest => dest.IdHistorialEstadoActivo, src => src.IdHistorialEstadoActivo)
-                .Map(dest => dest.IdActivo, src => src.IdActivo)
-                .Map(dest => dest.IdEstadoAnterior, src => src.IdEstadoAnterior)
-                .Map(dest => dest.IdEstadoNuevo, src => src.IdEstadoNuevo)
-                .Map(dest => dest.IdUsuario, src => src.IdUsuario)
-                .Map(dest => dest.FechaCambio, src => src.FechaCambio)
-                .Map(dest => dest.Observacion, src => src.Observacion);
-
-            TypeAdapterConfig<HistorialEstadoOrden, HistorialEstadoOrdenDto>.NewConfig()
-                .Map(dest => dest.IdHistorialEstadoOrden, src => src.IdHistorialEstadoOrden)
-                .Map(dest => dest.IdOrdenMantenimiento, src => src.IdOrdenMantenimiento)
-                .Map(dest => dest.IdEstadoAnterior, src => src.IdEstadoAnterior)
-                .Map(dest => dest.IdEstadoNuevo, src => src.IdEstadoNuevo)
-                .Map(dest => dest.IdUsuario, src => src.IdUsuario)
-                .Map(dest => dest.FechaCambio, src => src.FechaCambio)
-                .Map(dest => dest.Observacion, src => src.Observacion);
-
-            TypeAdapterConfig<LecturaUsoActivo, LecturaUsoActivoDto>.NewConfig()
-                .Map(dest => dest.IdLecturaUsoActivo, src => src.IdLecturaUsoActivo)
-                .Map(dest => dest.IdActivo, src => src.IdActivo)
-                .Map(dest => dest.IdUsuarioRegistro, src => src.IdUsuarioRegistro)
-                .Map(dest => dest.FechaLectura, src => src.FechaLectura)
-                .Map(dest => dest.HorasAcumuladas, src => src.HorasAcumuladas);
 
             // =====================================================================
             // MODULO G - ORDEN DE MANTENIMIENTO (alcance reducido del Avance 1)
@@ -289,7 +250,7 @@ namespace P.Application.Mapper
                 .Ignore(dest => dest.HistorialesEstadoOrden);    // historial automatico: Avance 2
 
 
-            TypeAdapterConfig<Proveedor, ProveedorDto>.NewConfig()
+            TypeAdapterConfig<Proveedor, ProveedorListDto>.NewConfig()
                 .Map(dest => dest.IdProveedor, src => src.IdProveedor)
                 .Map(dest => dest.Nombre, src => src.Nombre)
                 .Map(dest => dest.Contacto, src => src.Contacto)
@@ -351,14 +312,6 @@ namespace P.Application.Mapper
                         Descripcion = rp.Descripcion
                     })
                     .OrderBy(p => p.NombreProveedor).ToList());
-
-            TypeAdapterConfig<RepuestoPendienteOrden, RepuestoPendienteOrdenDto>.NewConfig()
-                .Map(dest => dest.IdRepuestoPendienteOrden, src => src.IdRepuestoPendienteOrden)
-                .Map(dest => dest.IdOrdenMantenimiento, src => src.IdOrdenMantenimiento)
-                .Map(dest => dest.IdRepuesto, src => src.IdRepuesto)
-                .Map(dest => dest.CantidadPendiente, src => src.CantidadPendiente)
-                .Map(dest => dest.FechaSolicitud, src => src.FechaSolicitud)
-                .Map(dest => dest.Estado, src => src.Estado);
 
             
             

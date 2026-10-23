@@ -21,15 +21,15 @@ public interface IRepuestoService
 
     Task<Result<IReadOnlyList<RepuestoListDto>>> GetStockBajoAsync(CancellationToken cancellationToken = default);
 
-    Task<Result<RepuestoDetailDto>> AddAsync(RepuestoGuardarDto dto, CancellationToken cancellationToken = default);
+    Task<Result<RepuestoDetailDto>> AddAsync(RepuestoCreateDto dto, CancellationToken cancellationToken = default);
 
-    Task<Result<RepuestoDetailDto>> UpdateAsync(int id, RepuestoGuardarDto dto, CancellationToken cancellationToken = default);
+    Task<Result<RepuestoDetailDto>> UpdateAsync(int id, RepuestoCreateDto dto, CancellationToken cancellationToken = default);
 
     Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default);
 
     Task<Result<RepuestoDetailDto>> AsociarProveedorAsync(int id, RepuestoProveedorCreateDto dto, CancellationToken cancellationToken = default);
 
-    Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorGuardarDto dto, CancellationToken cancellationToken = default);
+    Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorCreateDto dto, CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<ProveedorComparacionDto>>> CompararProveedoresAsync(int id, CancellationToken cancellationToken = default);
 }

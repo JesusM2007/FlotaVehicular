@@ -28,10 +28,10 @@ public interface IActivoService
     Task<Result<IReadOnlyList<ActivoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Registra un activo. 400 por formato, 404 si la categoria no existe, 409 si el codigo ya existe.</summary>
-    Task<Result<ActivoDetailDto>> CrearAsync(ActivoGuardarDto activo, CancellationToken cancellationToken = default);
+    Task<Result<ActivoDetailDto>> CrearAsync(ActivoCreateDto activo, CancellationToken cancellationToken = default);
 
     /// <summary>Actualiza un activo vigente. 404 si no existe o esta dado de baja, 409 si el codigo es de otro activo.</summary>
-    Task<Result<ActivoDetailDto>> ActualizarAsync(int id, ActivoGuardarDto activo, CancellationToken cancellationToken = default);
+    Task<Result<ActivoDetailDto>> ActualizarAsync(int id, ActivoCreateDto activo, CancellationToken cancellationToken = default);
 
     /// <summary>Baja logica. 404 si no existe; 409 si tiene órdenes asociadas.</summary>
     Task<Result<bool>> DarDeBajaAsync(int id, CancellationToken cancellationToken = default);

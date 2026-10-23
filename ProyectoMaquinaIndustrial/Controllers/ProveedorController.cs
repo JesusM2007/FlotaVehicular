@@ -18,28 +18,28 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     }
 
     [HttpGet]
-    public async Task<ActionResult<Result<IReadOnlyList<ProveedorDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
     [HttpGet("{idProveedor:int}", Name = "GetProveedorById")]
-    public async Task<ActionResult<Result<ProveedorDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idProveedor, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<ProveedorListDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idProveedor, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idProveedor, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
     [HttpGet("SortDesc")]
-    public async Task<ActionResult<Result<IReadOnlyList<ProveedorDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllOrderDescAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
-    public async Task<ActionResult<Result<IReadOnlyList<ProveedorDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
         return StatusCode(response.Status, response);
@@ -53,7 +53,7 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     }
 
     [HttpGet("{name}/Name")]
-    public async Task<ActionResult<Result<IReadOnlyList<ProveedorDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByNameAsync(name, cancellationToken);
         return StatusCode(response.Status, response);

@@ -23,9 +23,9 @@ public interface ITecnicoService
 
     Task<Result<IReadOnlyList<TecnicoListDto>>> GetDisponiblesByEspecialidadAsync(int idEspecialidad, CancellationToken cancellationToken = default);
 
-    Task<Result<TecnicoDetailDto>> AddAsync(TecnicoGuardarDto dto, CancellationToken cancellationToken = default);
+    Task<Result<TecnicoDetailDto>> AddAsync(TecnicoCreateDto dto, CancellationToken cancellationToken = default);
 
-    Task<Result<TecnicoDetailDto>> UpdateAsync(int id, TecnicoGuardarDto dto, CancellationToken cancellationToken = default);
+    Task<Result<TecnicoDetailDto>> UpdateAsync(int id, TecnicoCreateDto dto, CancellationToken cancellationToken = default);
 
     Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default);
 

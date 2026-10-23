@@ -87,7 +87,7 @@ public class TecnicoService : ITecnicoService
         return Result<IReadOnlyList<TecnicoListDto>>.Success(await MapListAsync(response, cancellationToken));
     }
 
-    public async Task<Result<TecnicoDetailDto>> AddAsync(TecnicoGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<TecnicoDetailDto>> AddAsync(TecnicoCreateDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
@@ -103,7 +103,7 @@ public class TecnicoService : ITecnicoService
         return Result<TecnicoDetailDto>.Success(await MapDetailAsync(created, cancellationToken), 201, "Created", "Técnico registrado.");
     }
 
-    public async Task<Result<TecnicoDetailDto>> UpdateAsync(int id, TecnicoGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<TecnicoDetailDto>> UpdateAsync(int id, TecnicoCreateDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
@@ -166,7 +166,7 @@ public class TecnicoService : ITecnicoService
         return Result<bool>.Success(true, 200, "OK", "Especialidad desasociada.");
     }
 
-    private static TecnicoGuardarDto Normalizar(TecnicoGuardarDto dto) => dto with
+    private static TecnicoCreateDto Normalizar(TecnicoCreateDto dto) => dto with
     {
         Identificacion = dto.Identificacion?.Trim() ?? "", NombreCompleto = dto.NombreCompleto?.Trim() ?? "",
         Telefono = dto.Telefono?.Trim() ?? "", Correo = dto.Correo?.Trim() ?? ""

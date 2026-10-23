@@ -24,8 +24,6 @@ builder.Services.AddTransient<ICategoriaActivoRepository, CategoriaActivoReposit
 builder.Services.AddTransient<ICategoriaActivoService, CategoriaActivoService>();
 builder.Services.AddTransient<IActivoRepository, ActivoRepository>();
 builder.Services.AddTransient<IActivoService, ActivoService>();
-builder.Services.AddTransient<ILecturaUsoActivoRepository, LecturaUsoActivoRepository>();
-builder.Services.AddTransient<ILecturaUsoActivoService, LecturaUsoActivoService>();
 builder.Services.AddTransient<IEstadoActivoRepository, EstadoActivoRepository>();
 builder.Services.AddTransient<IEstadoActivoService, EstadoActivoService>();
 builder.Services.AddTransient<ITecnicoRepository, TecnicoRepository>();
@@ -40,16 +38,8 @@ builder.Services.AddTransient<ITipoMantenimientoRepository, TipoMantenimientoRep
 builder.Services.AddTransient<ITipoMantenimientoService, TipoMantenimientoService>();
 builder.Services.AddTransient<IOrdenMantenimientoRepository, OrdenMantenimientoRepository>();
 builder.Services.AddTransient<IOrdenMantenimientoService, OrdenMantenimientoService>();
-builder.Services.AddTransient<IRepuestoPendienteOrdenRepository, RepuestoPendienteOrdenRepository>();
-builder.Services.AddTransient<IRepuestoPendienteOrdenService, RepuestoPendienteOrdenService>();
 builder.Services.AddTransient<IEstadoOrdenRepository, EstadoOrdenRepository>();
 builder.Services.AddTransient<IEstadoOrdenService, EstadoOrdenService>();
-builder.Services.AddTransient<IUsuarioRepository, UsuarioRepository>();
-builder.Services.AddTransient<IUsuarioService, UsuarioService>();
-builder.Services.AddTransient<IHistorialEstadoActivoRepository, HistorialEstadoActivoRepository>();
-builder.Services.AddTransient<IHistorialEstadoActivoService, HistorialEstadoActivoService>();
-builder.Services.AddTransient<IHistorialEstadoOrdenRepository, HistorialEstadoOrdenRepository>();
-builder.Services.AddTransient<IHistorialEstadoOrdenService, HistorialEstadoOrdenService>();
 
 var adminPassword = builder.Configuration["Seed:AdminPassword"];
 var demoPassword = builder.Configuration["Seed:DemoPassword"];
@@ -95,9 +85,6 @@ builder.Services.AddMapster();
 var activoImagesPath = Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "imagenes", "activos");
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(activoImagesPath));
 
-// Rol: una sola registracion de por vida (Scoped), junto al resto de sus pares.
-builder.Services.AddScoped<IRolRepository, RolRepository>();
-builder.Services.AddScoped<IRolService, RolService>();
 
 var app = builder.Build();
 

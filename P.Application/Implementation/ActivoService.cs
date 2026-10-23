@@ -108,7 +108,7 @@ public class ActivoService : IActivoService
     // =====================================================================
     // REGISTRAR / ACTUALIZAR / DAR DE BAJA
     // =====================================================================
-    public async Task<Result<ActivoDetailDto>> CrearAsync(ActivoGuardarDto activo, CancellationToken cancellationToken = default)
+    public async Task<Result<ActivoDetailDto>> CrearAsync(ActivoCreateDto activo, CancellationToken cancellationToken = default)
     {
         var invalido = await ValidarAsync(activo, null, cancellationToken);
         if (invalido is not null)
@@ -133,7 +133,7 @@ public class ActivoService : IActivoService
         return Result<ActivoDetailDto>.Success(await MapDetailAsync(created!, cancellationToken), 201, "Created", "Activo registrado.");
     }
 
-    public async Task<Result<ActivoDetailDto>> ActualizarAsync(int id, ActivoGuardarDto activo, CancellationToken cancellationToken = default)
+    public async Task<Result<ActivoDetailDto>> ActualizarAsync(int id, ActivoCreateDto activo, CancellationToken cancellationToken = default)
     {
         var existing = await _repository.GetByIdAsync(id, cancellationToken);
         if (existing is null)
@@ -269,7 +269,7 @@ public class ActivoService : IActivoService
     }
 
     /// <summary>Validaciones comunes de crear y actualizar. Devuelve null si todo es valido.</summary>
-    private async Task<Result<ActivoDetailDto>?> ValidarAsync(ActivoGuardarDto activo, int? idActual, CancellationToken cancellationToken)
+    private async Task<Result<ActivoDetailDto>?> ValidarAsync(ActivoCreateDto activo, int? idActual, CancellationToken cancellationToken)
     {
         var errors = DtoValidator.Validate(activo).ToDictionary(item => item.Key, item => item.Value);
         if (activo.FechaAdquisicion?.Date > DateTime.Today)

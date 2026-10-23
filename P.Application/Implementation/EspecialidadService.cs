@@ -19,11 +19,11 @@ public class EspecialidadService : IEspecialidadService
         _mapper = mapper;
     }
 
-    public async Task<Result<IReadOnlyList<EspecialidadDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<EspecialidadListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
-        var dto = _mapper.Map<List<EspecialidadDto>>(response);
-        return Result<IReadOnlyList<EspecialidadDto>>.Success(dto);
+        var dto = _mapper.Map<List<EspecialidadListDto>>(response);
+        return Result<IReadOnlyList<EspecialidadListDto>>.Success(dto);
     }
 
     public async Task<Result<EspecialidadDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -36,39 +36,39 @@ public class EspecialidadService : IEspecialidadService
         return Result<EspecialidadDetailDto>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<EspecialidadDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<EspecialidadListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
-        var dto = _mapper.Map<List<EspecialidadDto>>(response);
-        return Result<IReadOnlyList<EspecialidadDto>>.Success(dto);
+        var dto = _mapper.Map<List<EspecialidadListDto>>(response);
+        return Result<IReadOnlyList<EspecialidadListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<EspecialidadDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<EspecialidadListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
     {
         var errors = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize });
         if (errors.Count > 0)
-            return Result<IReadOnlyList<EspecialidadDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+            return Result<IReadOnlyList<EspecialidadListDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
 
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = _mapper.Map<List<EspecialidadDto>>(response);
+        var dto = _mapper.Map<List<EspecialidadListDto>>(response);
         var totalRecords = await _repository.CountAsync(cancellationToken);
-        return Result<IReadOnlyList<EspecialidadDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
+        return Result<IReadOnlyList<EspecialidadListDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
     }
 
     public async Task<Result<int>> CountAsync(CancellationToken cancellationToken = default)
         => Result<int>.Success(await _repository.CountAsync(cancellationToken));
 
-    public async Task<Result<IReadOnlyList<EspecialidadDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<EspecialidadListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var response = await _repository.FindByNameAsync(name, cancellationToken);
-        var dto = _mapper.Map<List<EspecialidadDto>>(response);
-        return Result<IReadOnlyList<EspecialidadDto>>.Success(dto);
+        var dto = _mapper.Map<List<EspecialidadListDto>>(response);
+        return Result<IReadOnlyList<EspecialidadListDto>>.Success(dto);
     }
 
     public async Task<Result<bool>> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default)
         => Result<bool>.Success(await _repository.ExistsByDescriptionAsync(description, cancellationToken));
 
-    public async Task<Result<EspecialidadDetailDto>> AddAsync(EspecialidadGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<EspecialidadDetailDto>> AddAsync(EspecialidadCreateDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
@@ -82,7 +82,7 @@ public class EspecialidadService : IEspecialidadService
         return Result<EspecialidadDetailDto>.Success(_mapper.Map<EspecialidadDetailDto>(entity), 201, "Created", "Especialidad registrada.");
     }
 
-    public async Task<Result<EspecialidadDetailDto>> UpdateAsync(int id, EspecialidadGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<EspecialidadDetailDto>> UpdateAsync(int id, EspecialidadCreateDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
@@ -100,7 +100,7 @@ public class EspecialidadService : IEspecialidadService
         return await GetByIdAsync(id, cancellationToken);
     }
 
-    private static EspecialidadGuardarDto Normalizar(EspecialidadGuardarDto dto) => dto with
+    private static EspecialidadCreateDto Normalizar(EspecialidadCreateDto dto) => dto with
     {
         Nombre = dto.Nombre?.Trim() ?? "", Descripcion = dto.Descripcion?.Trim() ?? ""
     };

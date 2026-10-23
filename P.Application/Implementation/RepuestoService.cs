@@ -76,7 +76,7 @@ public class RepuestoService : IRepuestoService
         return Result<IReadOnlyList<RepuestoListDto>>.Success(await MapListAsync(response, cancellationToken));
     }
 
-    public async Task<Result<RepuestoDetailDto>> AddAsync(RepuestoGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<RepuestoDetailDto>> AddAsync(RepuestoCreateDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
@@ -92,7 +92,7 @@ public class RepuestoService : IRepuestoService
         return Result<RepuestoDetailDto>.Success(await MapDetailAsync(created, cancellationToken), 201, "Created", "Repuesto registrado.");
     }
 
-    public async Task<Result<RepuestoDetailDto>> UpdateAsync(int id, RepuestoGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<RepuestoDetailDto>> UpdateAsync(int id, RepuestoCreateDto dto, CancellationToken cancellationToken = default)
     {
         dto = Normalizar(dto);
         var errors = DtoValidator.Validate(dto);
@@ -145,7 +145,7 @@ public class RepuestoService : IRepuestoService
         return Result<RepuestoDetailDto>.Success(await MapDetailAsync(updated, cancellationToken), 201, "Created", "Proveedor asociado.");
     }
 
-    public async Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorGuardarDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorCreateDto dto, CancellationToken cancellationToken = default)
     {
         dto = dto with { Descripcion = dto.Descripcion?.Trim() ?? "" };
         var errors = DtoValidator.Validate(dto);
@@ -190,7 +190,7 @@ public class RepuestoService : IRepuestoService
         return Result<IReadOnlyList<ProveedorComparacionDto>>.Success(opciones);
     }
 
-    private static RepuestoGuardarDto Normalizar(RepuestoGuardarDto dto) => dto with
+    private static RepuestoCreateDto Normalizar(RepuestoCreateDto dto) => dto with
     {
         Codigo = dto.Codigo?.Trim() ?? "", Nombre = dto.Nombre?.Trim() ?? "",
         Descripcion = dto.Descripcion?.Trim() ?? "", UnidadMedida = dto.UnidadMedida?.Trim() ?? ""

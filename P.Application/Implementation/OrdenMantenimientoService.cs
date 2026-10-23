@@ -95,13 +95,6 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetByUsuarioSolicitanteAsync(int idUsuarioSolicitante, CancellationToken cancellationToken = default)
-    {
-        var response = await _repository.GetByUsuarioSolicitanteAsync(idUsuarioSolicitante, cancellationToken);
-        var dto = _mapper.Map<List<OrdenMantenimientoListDto>>(response);
-        return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Success(dto);
-    }
-
     // =====================================================================
     // CREAR SOLICITUD  (rubros G2, G9 y G10)
     // =====================================================================

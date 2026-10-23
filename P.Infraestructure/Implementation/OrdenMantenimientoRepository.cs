@@ -85,12 +85,6 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             .OrderBy(orden => orden.IdOrdenMantenimiento)
             .ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<OrdenMantenimiento>> GetByUsuarioSolicitanteAsync(int idUsuarioSolicitante, CancellationToken cancellationToken = default)
-        => await ReadQuery
-            .Where(orden => orden.IdUsuarioSolicitante == idUsuarioSolicitante)
-            .OrderBy(orden => orden.IdOrdenMantenimiento)
-            .ToListAsync(cancellationToken);
-
     // =====================================================================
     // Verificaciones de relaciones (AnyAsync: no traen filas, solo[bool>)
     // =====================================================================

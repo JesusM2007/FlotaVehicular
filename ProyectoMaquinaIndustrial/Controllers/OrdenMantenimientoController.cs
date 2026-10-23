@@ -106,15 +106,6 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
-    [HttpGet("by-usuario-solicitante/{idUsuarioSolicitante:int}")]
-    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
-    [EndpointSummary("Listar ordenes por usuario solicitante")]
-    public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetByUsuarioSolicitanteAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idUsuarioSolicitante, CancellationToken cancellationToken = default)
-    {
-        var response = await _service.GetByUsuarioSolicitanteAsync(idUsuarioSolicitante, cancellationToken);
-        return StatusCode(response.Status, response);
-    }
-
     // =====================================================================
     // CREAR SOLICITUD  (rubro G2)
     // El cliente no envia estado: el servicio lo fuerza en "Solicitada" (G10).

@@ -104,7 +104,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Registrar activo")]
     [EndpointDescription("Crea un activo en estado \"Operativo\". Responde 409 si el código ya existe y 404 si la categoría no existe.")]
-    public async Task<ActionResult<Result<ActivoDetailDto>>> CrearAsync([FromBody] ActivoGuardarDto activo, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<ActivoDetailDto>>> CrearAsync([FromBody] ActivoCreateDto activo, CancellationToken cancellationToken = default)
     {
         var response = await _service.CrearAsync(activo, cancellationToken);
 
@@ -122,7 +122,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Actualizar activo")]
     [EndpointDescription("Reemplaza los datos del activo. No cambia el estado ni permite editar uno dado de baja. Responde 409 si el código pertenece a otro activo.")]
-    public async Task<ActionResult<Result<ActivoDetailDto>>> ActualizarAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, [FromBody] ActivoGuardarDto activo, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<ActivoDetailDto>>> ActualizarAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, [FromBody] ActivoCreateDto activo, CancellationToken cancellationToken = default)
     {
         var response = await _service.ActualizarAsync(idActivo, activo, cancellationToken);
         return StatusCode(response.Status, response);
