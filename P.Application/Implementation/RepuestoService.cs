@@ -155,7 +155,7 @@ public class RepuestoService : IRepuestoService
         return Result<RepuestoDetailDto>.Success(await MapDetailAsync(updated, cancellationToken), 201, "Created", "Proveedor asociado.");
     }
 
-    public async Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorCreateDto dto, CancellationToken cancellationToken = default)
+    public async Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorUpdateDto dto, CancellationToken cancellationToken = default)
     {
         dto = dto with { Descripcion = dto.Descripcion?.Trim() ?? "" };
         var errors = DtoValidator.Validate(dto);

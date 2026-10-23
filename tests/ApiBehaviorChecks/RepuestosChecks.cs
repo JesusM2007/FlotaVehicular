@@ -104,7 +104,7 @@ public static class RepuestosChecks
         await Send(HttpMethod.Delete, $"api/Proveedor/{pid}", null, 200);
         using var scope = services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IRepuestoService>();
-        check((await service.AddAsync(new RepuestoGuardarDto { StockActual = -1 })).Status == 400, "Servicio directo omitió validación de stock");
-        check((await service.ActualizarCondicionesAsync(rid, pid, new RepuestoProveedorGuardarDto { PrecioOfrecido = conditions.PrecioOfrecido, TiempoEntregaDias = -1 })).Status == 400, "Servicio directo omitió validación de plazo");
+        check((await service.AddAsync(new RepuestoCreateDto { StockActual = -1 })).Status == 400, "Servicio directo omitió validación de stock");
+        check((await service.ActualizarCondicionesAsync(rid, pid, new RepuestoProveedorUpdateDto { PrecioOfrecido = conditions.PrecioOfrecido, TiempoEntregaDias = -1 })).Status == 400, "Servicio directo omitió validación de plazo");
     }
 }

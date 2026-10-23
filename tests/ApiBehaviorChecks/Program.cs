@@ -86,7 +86,7 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 130, $"Cambió el número de consultas: {getActions.Length}");
+    Check(getActions.Length == 79, $"Cambió el número de consultas: {getActions.Length}");
     Check(actions.Length - getActions.Length == 24, "Cambió el número de operaciones de escritura");
     foreach (var action in getActions)
     {
@@ -255,6 +255,25 @@ try
     }
     var openapi = await client.GetStringAsync("openapi/v1.json");
     Check(openapi.Contains("traceId") && openapi.Contains("totalRecords") && openapi.Contains("pageNumber"), "OpenAPI no describe el nuevo contrato");
+    using (var document = JsonDocument.Parse(openapi))
+    {
+        var paths = document.RootElement.GetProperty("paths");
+        var documentedOperations = 0;
+        foreach (var path in paths.EnumerateObject())
+        {
+            foreach (var operation in path.Value.EnumerateObject())
+            {
+                if (operation.Name is not ("get" or "post" or "put" or "patch" or "delete"))
+                    continue;
+
+                documentedOperations++;
+                Check(operation.Value.TryGetProperty("summary", out var summary)
+                    && !string.IsNullOrWhiteSpace(summary.GetString()),
+                    $"Falta resumen en {operation.Name.ToUpperInvariant()} {path.Name}");
+            }
+        }
+        Check(documentedOperations >= 103, "OpenAPI no contiene las operaciones esperadas");
+    }
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Inicio ")), "Falta log de inicio");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Fin ")), "Falta log de éxito");
     await ActivoChecks.RunAsync(client, app.Services, imageDirectory, Check);

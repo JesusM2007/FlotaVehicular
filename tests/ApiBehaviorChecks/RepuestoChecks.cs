@@ -27,7 +27,7 @@ public static class RepuestoChecks
             return body;
         }
 
-        var input = new RepuestoGuardarDto { Codigo = " REP-001 ", Nombre = " Rodamiento ", Descripcion = "Rodamiento industrial",
+        var input = new RepuestoCreateDto { Codigo = " REP-001 ", Nombre = " Rodamiento ", Descripcion = "Rodamiento industrial",
             UnidadMedida = "Unidad", StockActual = 2, StockMinimo = 5 };
         await Send(HttpMethod.Post, "api/Repuesto", new { }, 400);
         await Send(HttpMethod.Post, "api/Repuesto", input with { StockActual = -1 }, 400);
@@ -55,7 +55,7 @@ public static class RepuestoChecks
         check(low.GetProperty("data")[0].GetProperty("idRepuesto").GetInt32() == id && low.GetProperty("data")[1].GetProperty("idRepuesto").GetInt32() == zeroId,
             "Stock bajo: perdió repuesto agotado o el orden por código.");
 
-        var supplier = new ProveedorGuardarDto { Nombre = " Proveedor Industrial ", Contacto = "Ventas", Telefono = "2298-7700",
+        var supplier = new ProveedorCreateDto { Nombre = " Proveedor Industrial ", Contacto = "Ventas", Telefono = "2298-7700",
             Correo = "ventas@example.com", Direccion = "Zona industrial", CondicionesGenerales = "Crédito a 30 días" };
         await Send(HttpMethod.Post, "api/Proveedor", supplier with { Correo = "invalido" }, 400);
         await Send(HttpMethod.Post, "api/Proveedor", supplier with { Nombre = " " }, 400);
@@ -113,7 +113,7 @@ public static class RepuestoChecks
             && tied.GetProperty("data")[0].GetProperty("puntaje").GetDecimal() == 0
             && tied.GetProperty("data")[1].GetProperty("puntaje").GetDecimal() == 0, "Comparación: empate o normalización de cero incorrectos.");
 
-        var conditions = new RepuestoProveedorGuardarDto { PrecioOfrecido = 250, TiempoEntregaDias = 8, Descripcion = "Oferta actualizada" };
+        var conditions = new RepuestoProveedorUpdateDto { PrecioOfrecido = 250, TiempoEntregaDias = 8, Descripcion = "Oferta actualizada" };
         await Send(HttpMethod.Put, path + $"/{p1Id}", conditions with { PrecioOfrecido = -1 }, 400);
         await Send(HttpMethod.Put, path + $"/{p1Id}", conditions with { TiempoEntregaDias = -1 }, 400);
         await Send(HttpMethod.Put, path + "/999", conditions, 404);

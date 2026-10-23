@@ -25,7 +25,7 @@ public static class ActivoChecks
             return body;
         }
 
-        var input = new ActivoGuardarDto { Codigo = "ACT-001", Nombre = "Bomba principal", Descripcion = "Bomba de prueba",
+        var input = new ActivoCreateDto { Codigo = "ACT-001", Nombre = "Bomba principal", Descripcion = "Bomba de prueba",
             IdCategoriaActivo = 1, FechaAdquisicion = DateTime.Today.AddYears(-3).AddDays(1), CostoReferencia = 100,
             Marca = "Marca", Modelo = "Modelo", NumeroSerie = "SN-1", Ubicacion = "Planta", Criticidad = "Alta", IntervaloMantenimientoHoras = 100 };
         var created = await Send(HttpMethod.Post, "api/Activo", input, 201);

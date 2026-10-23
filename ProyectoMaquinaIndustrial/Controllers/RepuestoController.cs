@@ -20,6 +20,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     }
 
     /// <summary>Lista los repuestos registrados.</summary>
+    [EndpointSummary("Listar repuestos")]
     [HttpGet]
     [ProducesResponseType(typeof(Result<IReadOnlyList<RepuestoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<RepuestoListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -31,6 +32,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     /// <summary>Consulta un repuesto por identificador.</summary>
     /// <param name="idRepuesto" example="10">Identificador del repuesto.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    [EndpointSummary("Consultar detalle de repuesto")]
     [HttpGet("{idRepuesto:int}", Name = "GetRepuestoById")]
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -41,6 +43,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     }
 
     /// <summary>Lista repuestos ordenados descendentemente.</summary>
+    [EndpointSummary("Listar repuestos en orden descendente")]
     [HttpGet("SortDesc")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<RepuestoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<RepuestoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -50,6 +53,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     }
 
     /// <summary>Lista repuestos de forma paginada.</summary>
+    [EndpointSummary("Listar repuestos con paginación")]
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<RepuestoListDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
@@ -60,6 +64,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     }
 
     /// <summary>Cuenta los repuestos.</summary>
+    [EndpointSummary("Contar repuestos")]
     [HttpGet("Count")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
@@ -71,6 +76,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     /// <summary>Busca repuestos por nombre.</summary>
     /// <param name="name" example="Filtro hidráulico">Texto de búsqueda.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    [EndpointSummary("Buscar repuestos por nombre")]
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<RepuestoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<RepuestoListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
@@ -80,6 +86,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     }
 
     /// <summary>Comprueba si existe una descripción de repuesto.</summary>
+    [EndpointSummary("Comprobar si existe repuesto por descripción")]
     [HttpGet("{description}/exists")]
     [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<bool>>> ExistsByDescriptionAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string description, CancellationToken cancellationToken = default)

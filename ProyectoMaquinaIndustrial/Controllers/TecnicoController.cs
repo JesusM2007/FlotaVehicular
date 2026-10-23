@@ -52,6 +52,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="200">Devuelve el técnico.</response>
     /// <response code="404">El técnico no existe.</response>
+    [EndpointSummary("Consultar detalle de técnico")]
     [HttpGet("{idTecnico:int}", Name = "GetTecnicoById")]
     [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -62,6 +63,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     }
 
     /// <summary>Lista técnicos ordenados descendentemente.</summary>
+    [EndpointSummary("Listar técnicos en orden descendente")]
     [HttpGet("SortDesc")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -71,6 +73,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     }
 
     /// <summary>Lista técnicos de forma paginada.</summary>
+    [EndpointSummary("Listar técnicos con paginación")]
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
@@ -81,6 +84,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     }
 
     /// <summary>Cuenta los técnicos registrados.</summary>
+    [EndpointSummary("Contar técnicos")]
     [HttpGet("Count")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
@@ -92,6 +96,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     /// <summary>Busca técnicos por nombre.</summary>
     /// <param name="name" example="Carlos">Texto de búsqueda.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    [EndpointSummary("Buscar técnicos por nombre")]
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
@@ -103,6 +108,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     /// <summary>Lista técnicos cuya tarifa supera el valor indicado.</summary>
     /// <param name="price" example="50">Tarifa mínima.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    [EndpointSummary("Filtrar técnicos por tarifa mínima")]
     [HttpGet("{price:decimal}/PriceHigher")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetPriceAsync([Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "El costo o tarifa no puede ser negativo.")] decimal price, CancellationToken cancellationToken = default)
@@ -112,6 +118,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     }
 
     /// <summary>Obtiene los diez técnicos de mayor tarifa.</summary>
+    [EndpointSummary("Listar los diez técnicos de mayor tarifa")]
     [HttpGet("TopPrice")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)

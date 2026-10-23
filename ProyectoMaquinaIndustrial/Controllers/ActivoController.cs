@@ -21,6 +21,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
 
     /// <summary>Lista todos los activos registrados.</summary>
     /// <response code="200">Devuelve los activos encontrados.</response>
+    [EndpointSummary("Listar activos")]
     [HttpGet]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -34,6 +35,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="200">Devuelve el detalle del activo.</response>
     /// <response code="404">El activo no existe.</response>
+    [EndpointSummary("Consultar detalle de activo")]
     [HttpGet("{idActivo:int}", Name = "GetActivoById")]
     [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -45,6 +47,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
 
     /// <summary>Lista los activos ordenados por código descendente.</summary>
     /// <response code="200">Devuelve los activos ordenados.</response>
+    [EndpointSummary("Listar activos en orden descendente")]
     [HttpGet("SortDesc")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -58,6 +61,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="200">Devuelve la página solicitada.</response>
     /// <response code="400">Los parámetros de paginación no son válidos.</response>
+    [EndpointSummary("Listar activos con paginación")]
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
@@ -69,6 +73,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
 
     /// <summary>Cuenta los activos registrados.</summary>
     /// <response code="200">Devuelve la cantidad total.</response>
+    [EndpointSummary("Contar activos")]
     [HttpGet("Count")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
@@ -81,6 +86,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <param name="name" example="excavadora">Texto de búsqueda.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="200">Devuelve coincidencias o una lista vacía.</response>
+    [EndpointSummary("Buscar activos por nombre")]
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
@@ -93,6 +99,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <param name="description" example="movimiento de tierra">Descripción a comprobar.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="200">Devuelve verdadero si existe.</response>
+    [EndpointSummary("Comprobar si existe activo por descripción")]
     [HttpGet("{description}/exists")]
     [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<bool>>> ExistsByDescriptionAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string description, CancellationToken cancellationToken = default)
@@ -105,6 +112,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <param name="idCategoriaActivo" example="2">Identificador de la categoría.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="200">Devuelve coincidencias o una lista vacía.</response>
+    [EndpointSummary("Filtrar activos por categoría de activo")]
     [HttpGet("by-categoria-activo/{idCategoriaActivo:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetByCategoriaActivoAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idCategoriaActivo, CancellationToken cancellationToken = default)
@@ -117,6 +125,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <param name="idEstadoActivo" example="1">Identificador del estado.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="200">Devuelve coincidencias o una lista vacía.</response>
+    [EndpointSummary("Filtrar activos por estado de activo")]
     [HttpGet("by-estado-activo/{idEstadoActivo:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetByEstadoActivoAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEstadoActivo, CancellationToken cancellationToken = default)
@@ -129,6 +138,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <param name="price" example="100000">Costo mínimo de referencia.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="200">Devuelve coincidencias o una lista vacía.</response>
+    [EndpointSummary("Filtrar activos por costo mínimo")]
     [HttpGet("{price:decimal}/PriceHigher")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetPriceAsync([Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "El costo o tarifa no puede ser negativo.")] decimal price, CancellationToken cancellationToken = default)
@@ -139,6 +149,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
 
     /// <summary>Obtiene los diez activos de mayor costo.</summary>
     /// <response code="200">Devuelve los activos ordenados por costo.</response>
+    [EndpointSummary("Listar los diez activos de mayor costo")]
     [HttpGet("TopPrice")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)

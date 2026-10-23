@@ -21,6 +21,7 @@ public class EstadoActivoController : ApiControllerBase<EstadoActivoController>
     }
 
     /// <summary>Lista los estados de activo.</summary>
+    [EndpointSummary("Listar estados de activo")]
     [HttpGet]
     [ProducesResponseType(typeof(Result<IReadOnlyList<EstadoActivoDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EstadoActivoDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -30,6 +31,7 @@ public class EstadoActivoController : ApiControllerBase<EstadoActivoController>
     }
 
     /// <summary>Consulta un estado de activo por identificador.</summary>
+    [EndpointSummary("Consultar detalle de estado de activo")]
     [HttpGet("{idEstadoActivo:int}")]
     [ProducesResponseType(typeof(Result<EstadoActivoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -40,6 +42,7 @@ public class EstadoActivoController : ApiControllerBase<EstadoActivoController>
     }
 
     /// <summary>Lista los estados de activo ordenados descendentemente.</summary>
+    [EndpointSummary("Listar estados de activo en orden descendente")]
     [HttpGet("SortDesc")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<EstadoActivoDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EstadoActivoDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -49,6 +52,7 @@ public class EstadoActivoController : ApiControllerBase<EstadoActivoController>
     }
 
     /// <summary>Lista estados de activo de forma paginada.</summary>
+    [EndpointSummary("Listar estados de activo con paginación")]
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<EstadoActivoDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
@@ -59,6 +63,7 @@ public class EstadoActivoController : ApiControllerBase<EstadoActivoController>
     }
 
     /// <summary>Cuenta los estados de activo.</summary>
+    [EndpointSummary("Contar estados de activo")]
     [HttpGet("Count")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
@@ -68,6 +73,7 @@ public class EstadoActivoController : ApiControllerBase<EstadoActivoController>
     }
 
     /// <summary>Busca estados de activo por nombre.</summary>
+    [EndpointSummary("Buscar estados de activo por nombre")]
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<EstadoActivoDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EstadoActivoDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)

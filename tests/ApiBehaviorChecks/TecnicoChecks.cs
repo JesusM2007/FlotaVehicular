@@ -29,7 +29,7 @@ public static class TecnicoChecks
 
         // Registrar especialidades valida sus datos y el nombre único, también desde Application.
         await Send(HttpMethod.Post, "api/Especialidad", new { Nombre = "  ", Descripcion = "Descripción" }, 400);
-        var especialidad = await Send(HttpMethod.Post, "api/Especialidad", new EspecialidadGuardarDto { Nombre = " Electricidad ", Descripcion = "Diagnóstico eléctrico" }, 201);
+        var especialidad = await Send(HttpMethod.Post, "api/Especialidad", new EspecialidadCreateDto { Nombre = " Electricidad ", Descripcion = "Diagnóstico eléctrico" }, 201);
         var especialidadId = especialidad.GetProperty("data").GetProperty("idEspecialidad").GetInt32();
         check(especialidad.GetProperty("data").GetProperty("nombre").GetString() == "Electricidad", "Especialidad: no normalizó el nombre.");
         await Send(HttpMethod.Post, "api/Especialidad", new { Nombre = "Electricidad", Descripcion = "Duplicada" }, 409);
@@ -39,7 +39,7 @@ public static class TecnicoChecks
         var otraId = otra.GetProperty("data").GetProperty("idEspecialidad").GetInt32();
         await Send(HttpMethod.Put, $"api/Especialidad/{otraId}", new { Nombre = "Electricidad", Descripcion = "Duplicada" }, 409);
 
-        var input = new TecnicoGuardarDto { Identificacion = " TEC-001 ", NombreCompleto = " Ana Técnica ",
+        var input = new TecnicoCreateDto { Identificacion = " TEC-001 ", NombreCompleto = " Ana Técnica ",
             Telefono = "8811-2233", Correo = "ana@example.com", Disponible = true, TarifaHora = 4500, Activo = true };
         await Send(HttpMethod.Post, "api/Tecnico", input with { TarifaHora = -1 }, 400);
         await Send(HttpMethod.Post, "api/Tecnico", input with { Correo = "correo-invalido" }, 400);
@@ -123,7 +123,7 @@ public static class TecnicoChecks
         var invalidDirect = await tecnicoService.AddAsync(input with { TarifaHora = -1 });
         check(invalidDirect.Status == 400, "Application permitió tarifa negativa sin pasar por MVC.");
         var especialidadService = scope.ServiceProvider.GetRequiredService<IEspecialidadService>();
-        var invalidSpecialty = await especialidadService.AddAsync(new EspecialidadGuardarDto { Nombre = " ", Descripcion = "Prueba" });
+        var invalidSpecialty = await especialidadService.AddAsync(new EspecialidadCreateDto { Nombre = " ", Descripcion = "Prueba" });
         check(invalidSpecialty.Status == 400, "Application permitió especialidad vacía sin pasar por MVC.");
     }
 }

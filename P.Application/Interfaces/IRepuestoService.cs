@@ -29,7 +29,7 @@ public interface IRepuestoService
 
     Task<Result<RepuestoDetailDto>> AsociarProveedorAsync(int id, RepuestoProveedorCreateDto dto, CancellationToken cancellationToken = default);
 
-    Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorCreateDto dto, CancellationToken cancellationToken = default);
+    Task<Result<RepuestoDetailDto>> ActualizarCondicionesAsync(int id, int idProveedor, RepuestoProveedorUpdateDto dto, CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<ProveedorComparacionDto>>> CompararProveedoresAsync(int id, CancellationToken cancellationToken = default);
 }

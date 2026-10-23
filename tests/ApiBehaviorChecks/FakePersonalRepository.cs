@@ -1,3 +1,4 @@
+using P.Domain.DTO;
 using P.Domain.Entities;
 using P.Infraestructure.Interfaces;
 
@@ -19,10 +20,23 @@ public sealed class FakePersonalData
 
 public sealed class FakeTecnicoRepository(FakePersonalData data) : ITecnicoRepository
 {
-    public Task<IReadOnlyList<Tecnico>> SearchAsync(int? idEspecialidad, bool? disponible, CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<Tecnico>>(data.Tecnicos.Values.Where(t =>
-            (!idEspecialidad.HasValue || data.Relaciones.Any(r => r.IdTecnico == t.IdTecnico && r.IdEspecialidad == idEspecialidad))
-            && (!disponible.HasValue || t.Disponible == disponible)).OrderBy(t => t.NombreCompleto).ToList());
+    public Task<(IEnumerable<Tecnico> Items, int TotalRecords)> SearchAsync(TecnicoSearchDto search, CancellationToken cancellationToken = default)
+    {
+        var filtered = data.Tecnicos.Values.Where(t =>
+            (string.IsNullOrWhiteSpace(search.Name) || t.NombreCompleto.Contains(search.Name))
+            && (!search.IdEspecialidad.HasValue || data.Relaciones.Any(r => r.IdTecnico == t.IdTecnico && r.IdEspecialidad == search.IdEspecialidad.Value))
+            && (!search.Disponibilidad.HasValue || t.Disponible == search.Disponibilidad.Value)).ToList();
+
+        var descending = search.SortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase);
+        var byTariff = search.SortBy.Equals("tarifa", StringComparison.OrdinalIgnoreCase);
+        IEnumerable<Tecnico> ordered = byTariff
+            ? descending ? filtered.OrderByDescending(t => t.TarifaHora).ThenBy(t => t.IdTecnico)
+                : filtered.OrderBy(t => t.TarifaHora).ThenBy(t => t.IdTecnico)
+            : descending ? filtered.OrderByDescending(t => t.NombreCompleto).ThenBy(t => t.IdTecnico)
+                : filtered.OrderBy(t => t.NombreCompleto).ThenBy(t => t.IdTecnico);
+
+        return Task.FromResult((ordered.Skip((search.PageNumber - 1) * search.PageSize).Take(search.PageSize), filtered.Count));
+    }
 
     public Task<Dictionary<int, int>> CountEspecialidadesByTecnicoAsync(int[] ids, CancellationToken cancellationToken = default)
         => Task.FromResult(data.Relaciones.Where(r => ids.Contains(r.IdTecnico))

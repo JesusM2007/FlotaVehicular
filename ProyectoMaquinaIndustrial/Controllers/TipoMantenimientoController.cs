@@ -21,6 +21,7 @@ public class TipoMantenimientoController : ApiControllerBase<TipoMantenimientoCo
     }
 
     /// <summary>Lista los tipos de mantenimiento.</summary>
+    [EndpointSummary("Listar tipos de mantenimiento")]
     [HttpGet]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TipoMantenimientoDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TipoMantenimientoDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -30,6 +31,7 @@ public class TipoMantenimientoController : ApiControllerBase<TipoMantenimientoCo
     }
 
     /// <summary>Consulta un tipo de mantenimiento por identificador.</summary>
+    [EndpointSummary("Consultar detalle de tipo de mantenimiento")]
     [HttpGet("{idTipoMantenimiento:int}")]
     [ProducesResponseType(typeof(Result<TipoMantenimientoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -40,6 +42,7 @@ public class TipoMantenimientoController : ApiControllerBase<TipoMantenimientoCo
     }
 
     /// <summary>Lista los tipos de mantenimiento ordenados descendentemente.</summary>
+    [EndpointSummary("Listar tipos de mantenimiento en orden descendente")]
     [HttpGet("SortDesc")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TipoMantenimientoDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TipoMantenimientoDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -49,6 +52,7 @@ public class TipoMantenimientoController : ApiControllerBase<TipoMantenimientoCo
     }
 
     /// <summary>Lista tipos de mantenimiento de forma paginada.</summary>
+    [EndpointSummary("Listar tipos de mantenimiento con paginación")]
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TipoMantenimientoDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
@@ -59,6 +63,7 @@ public class TipoMantenimientoController : ApiControllerBase<TipoMantenimientoCo
     }
 
     /// <summary>Cuenta los tipos de mantenimiento.</summary>
+    [EndpointSummary("Contar tipos de mantenimiento")]
     [HttpGet("Count")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
@@ -68,6 +73,7 @@ public class TipoMantenimientoController : ApiControllerBase<TipoMantenimientoCo
     }
 
     /// <summary>Busca tipos de mantenimiento por nombre.</summary>
+    [EndpointSummary("Buscar tipos de mantenimiento por nombre")]
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TipoMantenimientoDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TipoMantenimientoDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
@@ -77,6 +83,7 @@ public class TipoMantenimientoController : ApiControllerBase<TipoMantenimientoCo
     }
 
     /// <summary>Comprueba si existe una descripción de mantenimiento.</summary>
+    [EndpointSummary("Comprobar si existe tipo de mantenimiento por descripción")]
     [HttpGet("{description}/exists")]
     [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<bool>>> ExistsByDescriptionAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string description, CancellationToken cancellationToken = default)
@@ -86,6 +93,7 @@ public class TipoMantenimientoController : ApiControllerBase<TipoMantenimientoCo
     }
 
     /// <summary>Lista tipos que requieren una especialidad concreta.</summary>
+    [EndpointSummary("Filtrar tipos de mantenimiento por especialidad requerida")]
     [HttpGet("by-especialidad-requerida/{idEspecialidadRequerida:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TipoMantenimientoDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<TipoMantenimientoDto>>>> GetByEspecialidadRequeridaAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidadRequerida, CancellationToken cancellationToken = default)

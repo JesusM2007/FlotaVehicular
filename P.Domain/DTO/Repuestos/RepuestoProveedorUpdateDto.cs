@@ -1,3 +1,19 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace P.Domain.DTO;
 
-public record class RepuestoProveedorUpdateDto : RepuestoProveedorCreateDto;
+/// <summary>Condiciones comerciales de una pareja repuesto-proveedor existente.</summary>
+public record class RepuestoProveedorUpdateDto
+{
+    [Required(ErrorMessage = "El precio ofrecido es obligatorio.")]
+    [Range(typeof(decimal), "0", "9999999999999999.99", ParseLimitsInInvariantCulture = true,
+        ErrorMessage = "El precio ofrecido no puede ser negativo ni exceder la precisión permitida.")]
+    public decimal? PrecioOfrecido { get; set; }
+
+    [Required(ErrorMessage = "El tiempo de entrega es obligatorio.")]
+    [Range(0, int.MaxValue, ErrorMessage = "El tiempo de entrega no puede ser negativo.")]
+    public int? TiempoEntregaDias { get; set; }
+
+    [StringLength(500, ErrorMessage = "La descripción no puede superar 500 caracteres.")]
+    public string Descripcion { get; set; } = "";
+}

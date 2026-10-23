@@ -20,6 +20,7 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     }
 
     /// <summary>Lista los proveedores registrados.</summary>
+    [EndpointSummary("Listar proveedores")]
     [HttpGet]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ProveedorListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -31,16 +32,18 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     /// <summary>Consulta un proveedor por identificador.</summary>
     /// <param name="idProveedor" example="5">Identificador del proveedor.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    [EndpointSummary("Consultar detalle de proveedor")]
     [HttpGet("{idProveedor:int}", Name = "GetProveedorById")]
     [ProducesResponseType(typeof(Result<ProveedorListDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<Result<ProveedorListDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idProveedor, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<ProveedorDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idProveedor, CancellationToken cancellationToken = default)
     {
         var response = await _service.GetByIdAsync(idProveedor, cancellationToken);
         return StatusCode(response.Status, response);
     }
 
     /// <summary>Lista proveedores en orden descendente.</summary>
+    [EndpointSummary("Listar proveedores en orden descendente")]
     [HttpGet("SortDesc")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ProveedorListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -50,6 +53,7 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     }
 
     /// <summary>Lista proveedores de forma paginada.</summary>
+    [EndpointSummary("Listar proveedores con paginación")]
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ProveedorListDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
@@ -60,6 +64,7 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     }
 
     /// <summary>Cuenta los proveedores.</summary>
+    [EndpointSummary("Contar proveedores")]
     [HttpGet("Count")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
@@ -71,6 +76,7 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     /// <summary>Busca proveedores por nombre.</summary>
     /// <param name="name" example="Maquinarias Andinas">Texto de búsqueda.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
+    [EndpointSummary("Buscar proveedores por nombre")]
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ProveedorListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ProveedorListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)

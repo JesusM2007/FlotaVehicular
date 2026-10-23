@@ -21,6 +21,7 @@ public class EstadoOrdenController : ApiControllerBase<EstadoOrdenController>
     }
 
     /// <summary>Lista los estados de orden.</summary>
+    [EndpointSummary("Listar estados de orden")]
     [HttpGet]
     [ProducesResponseType(typeof(Result<IReadOnlyList<EstadoOrdenDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EstadoOrdenDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -30,6 +31,7 @@ public class EstadoOrdenController : ApiControllerBase<EstadoOrdenController>
     }
 
     /// <summary>Consulta un estado de orden por identificador.</summary>
+    [EndpointSummary("Consultar detalle de estado de orden")]
     [HttpGet("{idEstadoOrden:int}")]
     [ProducesResponseType(typeof(Result<EstadoOrdenDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -40,6 +42,7 @@ public class EstadoOrdenController : ApiControllerBase<EstadoOrdenController>
     }
 
     /// <summary>Lista los estados de orden ordenados descendentemente.</summary>
+    [EndpointSummary("Listar estados de orden en orden descendente")]
     [HttpGet("SortDesc")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<EstadoOrdenDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EstadoOrdenDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -49,6 +52,7 @@ public class EstadoOrdenController : ApiControllerBase<EstadoOrdenController>
     }
 
     /// <summary>Lista estados de orden de forma paginada.</summary>
+    [EndpointSummary("Listar estados de orden con paginación")]
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<EstadoOrdenDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
@@ -59,6 +63,7 @@ public class EstadoOrdenController : ApiControllerBase<EstadoOrdenController>
     }
 
     /// <summary>Cuenta los estados de orden.</summary>
+    [EndpointSummary("Contar estados de orden")]
     [HttpGet("Count")]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
@@ -68,6 +73,7 @@ public class EstadoOrdenController : ApiControllerBase<EstadoOrdenController>
     }
 
     /// <summary>Busca estados de orden por nombre.</summary>
+    [EndpointSummary("Buscar estados de orden por nombre")]
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<EstadoOrdenDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EstadoOrdenDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
