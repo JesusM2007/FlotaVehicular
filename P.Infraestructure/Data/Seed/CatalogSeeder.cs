@@ -9,6 +9,12 @@ namespace P.Infraestructure.Data.Seed;
 /// dentro de las migraciones y llegan a TODOS los ambientes (incluido el de la
 /// defensa). Son los catálogos de clasificación, no los datos operativos:
 /// esos van en DevelopmentSeeder.
+///
+/// CONTEXTO: Sistema de Gestión de Mantenimiento de Infraestructura
+/// Tecnológica para Vigilancia Digital 24/7. La empresa monitorea cámaras de
+/// seguridad, alarmas y accesos de condominios, comercios y empresas; su data
+/// center debe estar disponible siempre para recibir video, guardar
+/// grabaciones y alertar ante incidentes.
 /// </summary>
 internal static class CatalogSeeder
 {
@@ -50,8 +56,8 @@ internal static class CatalogSeeder
         );
 
         modelBuilder.Entity<Rol>().HasData(
-            new Rol { IdRol = SeedIds.RolAdministrador, Nombre = "Administrador", Descripcion = "Gestiona el inventario, los catálogos y las solicitudes de mantenimiento." },
-            new Rol { IdRol = SeedIds.RolSupervisor, Nombre = "Supervisor", Descripcion = "Revisa y prioriza las solicitudes de mantenimiento de la planta." },
+            new Rol { IdRol = SeedIds.RolAdministrador, Nombre = "Administrador", Descripcion = "Gestiona el inventario de infraestructura tecnológica, los catálogos y las solicitudes de mantenimiento." },
+            new Rol { IdRol = SeedIds.RolSupervisor, Nombre = "Supervisor", Descripcion = "Revisa y prioriza las solicitudes de mantenimiento del centro de monitoreo." },
             new Rol { IdRol = SeedIds.RolTecnico, Nombre = "Técnico", Descripcion = "Ejecuta las intervenciones de mantenimiento sobre los activos asignados." }
         );
     }
@@ -59,7 +65,9 @@ internal static class CatalogSeeder
     /// <summary>
     /// CategoriaActivo: catálogo de clasificación de activos (IDs fijos).
     /// IntervaloMantenimientoHoras es el parámetro de mantenimiento preventivo
-    /// asociado; MargenAvisoHoras es el COLCHÓN que se le avisa al supervisor.
+    /// asociado; MargenAvisoHoras es el COLCHÓN con el que se le avisa al
+    /// supervisor. Los intervalos reflejan criticidad 24/7: los equipos que
+    /// sostienen la grabación continua exigen revisiones más frecuentes.
     /// </summary>
     private static void FillTableCategoriaActivo(ModelBuilder modelBuilder)
     {
@@ -67,107 +75,83 @@ internal static class CatalogSeeder
             new CategoriaActivo
             {
                 IdCategoriaActivo = 1,
-                Nombre = "Máquina CNC",
-                Descripcion = "Equipos de control numérico computerizado para mecanizado de piezas de alta precisión.",
-                IntervaloMantenimientoHoras = 250m,
-                MargenAvisoHoras = 30m
+                Nombre = "Servidores de Videovigilancia",
+                Descripcion = "NVR, DVR y servidores de monitoreo que reciben y graban las señales de video de las cámaras del centro de monitoreo.",
+                IntervaloMantenimientoHoras = 500m,
+                MargenAvisoHoras = 60m
             },
             new CategoriaActivo
             {
                 IdCategoriaActivo = 2,
-                Nombre = "Centro de Maquinado",
-                Descripcion = "Centros de mecanizado vertical y horizontal con cambiador automático de herramientas.",
-                IntervaloMantenimientoHoras = 200m,
-                MargenAvisoHoras = 24m
-            },
-            new CategoriaActivo
-            {
-                IdCategoriaActivo = 3,
-                Nombre = "Compresor",
-                Descripcion = "Compresores de tornillo y de pistón para la red de aire comprimido de la planta.",
+                Nombre = "Almacenamiento y Discos",
+                Descripcion = "NAS y discos empresariales que respaldan las grabaciones; su redundancia protege la retención de video.",
                 IntervaloMantenimientoHoras = 400m,
                 MargenAvisoHoras = 48m
             },
             new CategoriaActivo
             {
+                IdCategoriaActivo = 3,
+                Nombre = "Red y Conectividad",
+                Descripcion = "Switches PoE, routers y firewalls que transportan el video y aseguran la comunicación con los dispositivos remotos.",
+                IntervaloMantenimientoHoras = 350m,
+                MargenAvisoHoras = 40m
+            },
+            new CategoriaActivo
+            {
                 IdCategoriaActivo = 4,
-                Nombre = "Bomba Hidráulica",
-                Descripcion = "Bombas y unidades de potencia hidráulica que mueven los sistemas de prensado.",
+                Nombre = "Energía y Respaldo",
+                Descripcion = "UPS y generadores que garantizan la continuidad del servicio ante cortes eléctricos.",
                 IntervaloMantenimientoHoras = 300m,
                 MargenAvisoHoras = 36m
             },
             new CategoriaActivo
             {
                 IdCategoriaActivo = 5,
-                Nombre = "Horno Industrial",
-                Descripcion = "Hornos de tratamiento térmico y de secado para el proceso de acabado de piezas.",
-                IntervaloMantenimientoHoras = 500m,
-                MargenAvisoHoras = 60m
-            },
-            new CategoriaActivo
-            {
-                IdCategoriaActivo = 6,
-                Nombre = "Transportador",
-                Descripcion = "Cintas transportadoras y rodillos de traslado entre estaciones de trabajo.",
-                IntervaloMantenimientoHoras = 150m,
-                MargenAvisoHoras = 20m
-            },
-            new CategoriaActivo
-            {
-                IdCategoriaActivo = 7,
-                Nombre = "Rectificadora",
-                Descripcion = "Rectificadoras de superficie, bancada y cilíndricas para el acabado de tolerancias.",
-                IntervaloMantenimientoHoras = 260m,
+                Nombre = "Infraestructura Física",
+                Descripcion = "Racks, bandejas y cableado estructurado que soportan y organizan el equipamiento del data center.",
+                IntervaloMantenimientoHoras = 250m,
                 MargenAvisoHoras = 30m
             },
             new CategoriaActivo
             {
-                IdCategoriaActivo = 8,
-                Nombre = "Torno Mecánico",
-                Descripcion = "Tornos paralelos y CN con avance automático para mecanizado de barras y bujes.",
-                IntervaloMantenimientoHoras = 220m,
-                MargenAvisoHoras = 25m
+                IdCategoriaActivo = 6,
+                Nombre = "Climatización de Precisión",
+                Descripcion = "Aires acondicionados de precisión que mantienen la temperatura del data center dentro del rango operativo.",
+                IntervaloMantenimientoHoras = 200m,
+                MargenAvisoHoras = 24m
             },
             new CategoriaActivo
             {
-                IdCategoriaActivo = 9,
-                Nombre = "Sierra Industrial",
-                Descripcion = "Sierras de cinta y sierras automáticas para corte de perfiles metálicos.",
-                IntervaloMantenimientoHoras = 180m,
+                IdCategoriaActivo = 7,
+                Nombre = "Dispositivos de Campo",
+                Descripcion = "Cámaras IP y equipos remotos distribuidos en los sitios monitoreados.",
+                IntervaloMantenimientoHoras = 150m,
                 MargenAvisoHoras = 20m
-            },
-            new CategoriaActivo
-            {
-                IdCategoriaActivo = 10,
-                Nombre = "Generador Eléctrico",
-                Descripcion = "Grupos electrógenos de respaldo para continuité operativa ante falla del suministro.",
-                IntervaloMantenimientoHoras = 350m,
-                MargenAvisoHoras = 40m
             }
         );
     }
 
     /// <summary>
     /// Especialidad: debe sembrarse antes que TipoMantenimiento (FK IdEspecialidadRequerida).
+    /// Las seis especialidades del contexto de vigilancia digital 24/7.
     /// </summary>
     private static void FillTableEspecialidad(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Especialidad>().HasData(
-            new Especialidad { IdEspecialidad = 1, Nombre = "Mecánica CNC", Descripcion = "Ajuste de servos, husillos, sistemas de backlash y calibración de ejes de máquinas CNC." },
-            new Especialidad { IdEspecialidad = 2, Nombre = "Electricidad Industrial", Descripcion = "Tableros, motores, variadores de frecuencia, protecciones y puesta a tierra." },
-            new Especialidad { IdEspecialidad = 3, Nombre = "Lubricación", Descripcion = "Planes de lubricación, cambio de filtros y control del desgaste por fricción." },
-            new Especialidad { IdEspecialidad = 4, Nombre = "Neumática", Descripcion = "Red de aire comprimido, válvulas, cilindros, purgadores y unidades de tratamiento." },
-            new Especialidad { IdEspecialidad = 5, Nombre = "Hidráulica", Descripcion = "Bombas, válvulas, mangueras, filtros de retorno y control de presión en sistemas hidráulicos." },
-            new Especialidad { IdEspecialidad = 6, Nombre = "Soldadura TIG", Descripcion = "Soldadura de tungsteno con protección de gas para reparación de estructuras y carcasas." },
-            new Especialidad { IdEspecialidad = 7, Nombre = "Refrigeración Industrial", Descripcion = "Sistemas de refrigeración por compresión, circuitos de refrigerante y control de temperatura." },
-            new Especialidad { IdEspecialidad = 8, Nombre = "Automatización y PLC", Descripcion = "Programación de PLC, diagnóstico de redes industriales y ajuste de sensores." },
-            new Especialidad { IdEspecialidad = 9, Nombre = "Análisis de Vibraciones", Descripcion = "Medición de vibración, análisis de espectro y detección temprana de fallas mecánicas." },
-            new Especialidad { IdEspecialidad = 10, Nombre = "Analítica de Aceites", Descripcion = "Muestreo y análisis de aceite para monitorear desgaste y contaminación en equipos rotativos." }
+            new Especialidad { IdEspecialidad = 1, Nombre = "Videovigilancia CCTV/IP", Descripcion = "Atiende cámaras, NVR, DVR, calidad de imagen y grabaciones." },
+            new Especialidad { IdEspecialidad = 2, Nombre = "Redes y Conectividad", Descripcion = "Atiende switches, routers, cableado y comunicación de cámaras." },
+            new Especialidad { IdEspecialidad = 3, Nombre = "Servidores y Almacenamiento", Descripcion = "Atiende servidores de monitoreo, NAS, discos y retención de video." },
+            new Especialidad { IdEspecialidad = 4, Nombre = "Energía y UPS", Descripcion = "Atiende UPS, baterías, protección eléctrica y pruebas de respaldo." },
+            new Especialidad { IdEspecialidad = 5, Nombre = "Climatización de Infraestructura", Descripcion = "Atiende aire acondicionado, ventilación y temperatura del rack." },
+            new Especialidad { IdEspecialidad = 6, Nombre = "Ciberseguridad de Sistemas de Vigilancia", Descripcion = "Atiende accesos, credenciales, firmware y protección de red." }
         );
     }
 
     /// <summary>
     /// TipoMantenimiento: depende de Especialidad (FK IdEspecialidadRequerida).
+    /// Cada tipo responde a una intervención real del contexto: discos con
+    /// alertas SMART, baterías de UPS, filtros del aire de precisión, switches
+    /// PoE que alimentan cámaras, cableado, generador y firmware.
     /// </summary>
     private static void FillTableTipoMantenimiento(ModelBuilder modelBuilder)
     {
@@ -175,65 +159,81 @@ internal static class CatalogSeeder
             new TipoMantenimiento
             {
                 IdTipoMantenimiento = 1,
-                IdEspecialidadRequerida = 1,      // Mecánica CNC
-                Nombre = "Preventivo Mecánico CNC",
-                Descripcion = "Inspección, ajuste de backlash, lubricación de guías y verificación de herramental según horas acumuladas.",
+                IdEspecialidadRequerida = 3,      // Servidores y Almacenamiento
+                Nombre = "Limpieza Interna de Servidores",
+                Descripcion = "Limpieza interna del servidor, revisión de ventiladores y verificación de temperatura de componentes.",
                 Modalidad = "Preventivo"
             },
             new TipoMantenimiento
             {
                 IdTipoMantenimiento = 2,
-                IdEspecialidadRequerida = 1,
-                Nombre = "Correctivo Mecánico CNC",
-                Descripcion = "Reparación de averías en husillos, ejes, servos y sistema de cambio automático de herramientas.",
+                IdEspecialidadRequerida = 3,      // Servidores y Almacenamiento
+                Nombre = "Revisión o Sustitución de Discos",
+                Descripcion = "Revisión o sustitución de discos duros con alertas SMART para preservar la redundancia de las grabaciones.",
                 Modalidad = "Correctivo"
             },
             new TipoMantenimiento
             {
                 IdTipoMantenimiento = 3,
-                IdEspecialidadRequerida = 2,      // Electricidad Industrial
-                Nombre = "Preventivo Eléctrico",
-                Descripcion = "Apretado de conexiones, limpieza de tableros, prueba de protecciones y verificación de aislamiento.",
+                IdEspecialidadRequerida = 4,      // Energía y UPS
+                Nombre = "Prueba de Autonomía de UPS",
+                Descripcion = "Sustitución de baterías de UPS y prueba de autonomía eléctrica simulando un corte del suministro.",
                 Modalidad = "Preventivo"
             },
             new TipoMantenimiento
             {
                 IdTipoMantenimiento = 4,
-                IdEspecialidadRequerida = 2,
-                Nombre = "Correctivo Eléctrico",
-                Descripcion = "Diagnóstico y reparación de motores, sensores, variadores y fallas de arranque en equipos.",
-                Modalidad = "Correctivo"
-            },
-            new TipoMantenimiento
-            {
-                IdTipoMantenimiento = 5,
-                IdEspecialidadRequerida = 3,      // Lubricación
-                Nombre = "Preventivo de Lubricación",
-                Descripcion = "Reemplazo de filtros de aire, aceite y combustible, y verificación de niveles en puntos de engrase.",
+                IdEspecialidadRequerida = 5,      // Climatización de Infraestructura
+                Nombre = "Climatización del Data Center",
+                Descripcion = "Limpieza de filtros del aire acondicionado de precisión y revisión de temperatura del rack.",
                 Modalidad = "Preventivo"
             },
             new TipoMantenimiento
             {
-                IdTipoMantenimiento = 6,
-                IdEspecialidadRequerida = 5,      // Hidráulica
-                Nombre = "Mantenimiento Hidráulico",
-                Descripcion = "Cambio de filtros de retorno y succión, verificación de presiones y reemplazo de mangueras.",
+                IdTipoMantenimiento = 5,
+                IdEspecialidadRequerida = 2,      // Redes y Conectividad
+                Nombre = "Sustitución de Switch Defectuoso",
+                Descripcion = "Actualización o sustitución física de switch PoE defectuoso para restaurar la alimentación y transmisión de cámaras.",
                 Modalidad = "Correctivo"
+            },
+            new TipoMantenimiento
+            {
+                IdTipoMantenimiento = 6,
+                IdEspecialidadRequerida = 2,      // Redes y Conectividad
+                Nombre = "Revisión de Cableado Estructurado",
+                Descripcion = "Revisión de cableado estructurado, conectores y certificación de enlaces del data center.",
+                Modalidad = "Preventivo"
             },
             new TipoMantenimiento
             {
                 IdTipoMantenimiento = 7,
-                IdEspecialidadRequerida = 7,      // Refrigeración Industrial
-                Nombre = "Mantenimiento de Refrigeración",
-                Descripcion = "Carga de refrigerante, limpieza de condensadores y control de presiones de alta y baja.",
-                Modalidad = "Correctivo"
+                IdEspecialidadRequerida = 4,      // Energía y UPS
+                Nombre = "Prueba de Generador Eléctrico",
+                Descripcion = "Prueba del generador eléctrico de respaldo con verificación de arranque automático y niveles de combustible.",
+                Modalidad = "Preventivo"
             },
             new TipoMantenimiento
             {
                 IdTipoMantenimiento = 8,
-                IdEspecialidadRequerida = 8,      // Automatización y PLC
-                Nombre = "Mantenimiento Preventivo Global",
-                Descripcion = "Revisión integral de la lógica de control, sensores, alarmas y redundancias de la línea.",
+                IdEspecialidadRequerida = 6,      // Ciberseguridad de Sistemas de Vigilancia
+                Nombre = "Actualización de Firmware y Seguridad",
+                Descripcion = "Actualización de firmware de cámaras y NVR, rotación de credenciales y revisión de accesos de la plataforma.",
+                Modalidad = "Preventivo"
+            },
+            new TipoMantenimiento
+            {
+                IdTipoMantenimiento = 9,
+                IdEspecialidadRequerida = 1,      // Videovigilancia CCTV/IP
+                Nombre = "Corrección de Transmisión de Cámaras",
+                Descripcion = "Diagnóstico de cámaras que dejan de transmitir: alimentación PoE, enfoque, calidad de imagen y grabación.",
+                Modalidad = "Correctivo"
+            },
+            new TipoMantenimiento
+            {
+                IdTipoMantenimiento = 10,
+                IdEspecialidadRequerida = 3,      // Servidores y Almacenamiento
+                Nombre = "Verificación de Retención de Video",
+                Descripcion = "Verificación de la retención de grabaciones sobre NAS y NVR: redundancia RAID, cuotas y respaldos.",
                 Modalidad = "Preventivo"
             }
         );

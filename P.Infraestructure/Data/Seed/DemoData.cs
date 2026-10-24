@@ -6,8 +6,11 @@ namespace P.Infraestructure.Data.Seed;
 /// <summary>
 /// DATOS OPERATIVOS FICTICIOS PARA DESARROLLO. Solo los usa DevelopmentSeeder.
 ///
-/// CONTEXTO ELEGIDO: mantenimiento de maquinaria industrial de una planta
-/// manufacturera en el Gran Area Metropolitana de Costa Rica.
+/// CONTEXTO ELEGIDO: Sistema de Gestión de Mantenimiento de Infraestructura
+/// Tecnológica para Vigilancia Digital 24/7. La empresa monitorea cámaras de
+/// seguridad, alarmas y accesos de condominios, comercios y empresas; su data
+/// center debe estar disponible siempre para recibir video, guardar grabaciones
+/// y alertar ante incidentes.
 ///
 /// Convenciones:
 ///  - Las llaves Id* son ValueGeneratedNever en AppDbContext: se asignan aqui.
@@ -17,10 +20,11 @@ namespace P.Infraestructure.Data.Seed;
 ///  - Codigo de orden:     ORD-2026-{secuencia 4 digitos}
 ///
 /// CASOS BORDE INCLUIDOS A PROPOSITO (rubro B6):
-///  - 3 activos en estado distinto de Operativo.
+///  - 4 activos en estado distinto de Operativo (disco y UPS En Mantenimiento;
+///    router y aire acondicionado Fuera de Servicio).
 ///  - El tecnico 1 (Sebastian Ramirez) tiene 3 especialidades.
 ///  - 4 repuestos con StockActual menor que StockMinimo.
-///  - 1 activo con mas de una orden de mantenimiento.
+///  - 1 activo (el NVR) con mas de una orden de mantenimiento.
 /// </summary>
 internal static class DemoData
 {
@@ -70,202 +74,237 @@ internal static class DemoData
     }
 
     // =====================================================================
-    // ACTIVOS  (modulo C - 10 registros)
+    // ACTIVOS  (modulo C - 12 registros de infraestructura de vigilancia)
     // =====================================================================
     public static List<Activo> Activos() =>
     [
         new Activo
         {
             IdActivo = 1,
-            IdCategoriaActivo = 2,
+            IdCategoriaActivo = 1,
             IdEstadoActivo = SeedIds.EstadoActivoOperativo,
-            Codigo = "ACT-02-001",
-            Nombre = "Centro de Maquinado Vertical Haas VF-4",
-            Descripcion = "Centro de mecanizado vertical de 4 ejes con husillo de 12000 rpm y cambiador automatico de 20 herramientas.",
+            Codigo = "ACT-01-001",
+            Nombre = "NVR Hikvision DS-9664NI-I8",
+            Descripcion = "Grabador de red de 64 canales con RAID, encargado de la grabacion continua de las camaras del centro de monitoreo.",
             FechaAdquisicion = new DateTime(2021, 3, 15),
-            CostoReferencia = 185000m,
-            ImagenUrl = "/imagenes/activos/act-02-001.jpg",
-            Marca = "Haas Automation",
-            Modelo = "VF-4SS",
-            NumeroSerie = "HM-88421",
-            Ubicacion = "Planta 1, Nave A, Estacion 2",
+            CostoReferencia = 1250000m,
+            ImagenUrl = "/imagenes/activos/act-01-001.jpg",
+            Marca = "Hikvision",
+            Modelo = "DS-9664NI-I8",
+            NumeroSerie = "HK-77214",
+            Ubicacion = "Data Center, Rack A, Bahias 1-2",
             Criticidad = "Alta",
             HorasUsoUltimoPreventivo = 1240m,
-            IntervaloMantenimientoHoras = 200m
+            IntervaloMantenimientoHoras = 500m
         },
         new Activo
         {
             IdActivo = 2,
-            IdCategoriaActivo = 2,
+            IdCategoriaActivo = 1,
             IdEstadoActivo = SeedIds.EstadoActivoOperativo,
-            Codigo = "ACT-02-002",
-            Nombre = "Centro de Maquinado DMG Mori NHX 5000",
-            Descripcion = "Centro horizontal de 4 ejes con pool de 30 herramientas y carga frontal para produccion en serie.",
+            Codigo = "ACT-01-002",
+            Nombre = "Servidor de Monitoreo Dell PowerEdge R450",
+            Descripcion = "Servidor que ejecuta la plataforma de monitoreo de alarmas y accesos, y consolida las alertas de incidentes.",
             FechaAdquisicion = new DateTime(2022, 8, 2),
-            CostoReferencia = 320000m,
-            ImagenUrl = "/imagenes/activos/act-02-002.jpg",
-            Marca = "DMG Mori",
-            Modelo = "NHX 5000",
-            NumeroSerie = "DM-19077",
-            Ubicacion = "Planta 1, Nave A, Estacion 5",
+            CostoReferencia = 2350000m,
+            ImagenUrl = "/imagenes/activos/act-01-002.jpg",
+            Marca = "Dell",
+            Modelo = "PowerEdge R450",
+            NumeroSerie = "DL-45092",
+            Ubicacion = "Data Center, Rack A, Bahias 3-4",
             Criticidad = "Alta",
             HorasUsoUltimoPreventivo = 860m,
-            IntervaloMantenimientoHoras = 200m
+            IntervaloMantenimientoHoras = 500m
         },
         new Activo
         {
             IdActivo = 3,
-            IdCategoriaActivo = 3,
+            IdCategoriaActivo = 2,
             IdEstadoActivo = SeedIds.EstadoActivoOperativo,
-            Codigo = "ACT-03-001",
-            Nombre = "Compresor de Tornillo Atlas Copco GA-75",
-            Descripcion = "Compresor de tornillo rotativo de 75 HP que alimenta la red de aire comprimido de la Nave A.",
-            FechaAdquisicion = new DateTime(2019, 5, 27),
-            CostoReferencia = 68000m,
-            ImagenUrl = "/imagenes/activos/act-03-001.jpg",
-            Marca = "Atlas Copco",
-            Modelo = "GA-75 VSD+",
-            NumeroSerie = "AC-551203",
-            Ubicacion = "Planta 1, Cuarto de compresores",
-            Criticidad = "Critica",
-            HorasUsoUltimoPreventivo = 3120m,
+            Codigo = "ACT-02-001",
+            Nombre = "NAS Synology RS2423RP+",
+            Descripcion = "Almacenamiento NAS de 12 bahias con alimentacion redundante, destino de respaldo de las grabaciones del NVR.",
+            FechaAdquisicion = new DateTime(2023, 1, 20),
+            CostoReferencia = 1850000m,
+            ImagenUrl = "/imagenes/activos/act-02-001.jpg",
+            Marca = "Synology",
+            Modelo = "RS2423RP+",
+            NumeroSerie = "SY-33810",
+            Ubicacion = "Data Center, Rack A, Bahias 5-6",
+            Criticidad = "Alta",
+            HorasUsoUltimoPreventivo = 640m,
             IntervaloMantenimientoHoras = 400m
         },
         new Activo
         {
             IdActivo = 4,
-            IdCategoriaActivo = 5,
-            // CASO BORDE: estado distinto de Operativo
+            IdCategoriaActivo = 2,
             IdEstadoActivo = SeedIds.EstadoActivoEnMantenimiento,
-            Codigo = "ACT-05-001",
-            Nombre = "Horno de Tratamiento Termico TT-1600",
-            Descripcion = "Horno de temple con control de temperatura en 5 zonas y aturdimiento con aceite.",
-            FechaAdquisicion = new DateTime(2018, 11, 9),
-            CostoReferencia = 142000m,
-            ImagenUrl = "/imagenes/activos/act-05-001.jpg",
-            Marca = "Thermal Process",
-            Modelo = "TT-1600",
-            NumeroSerie = "TP-77341",
-            Ubicacion = "Planta 2, Nave C, Estacion 1",
-            Criticidad = "Alta",
-            HorasUsoUltimoPreventivo = 4180m,
-            IntervaloMantenimientoHoras = 500m
+            Codigo = "ACT-02-002",
+            Nombre = "Disco WD Gold 8TB (Bahia NAS 3)",
+            Descripcion = "Disco empresarial de la bahia 3 del NAS; en mantenimiento preventivo por sectores pendientes detectados por SMART.",
+            FechaAdquisicion = new DateTime(2023, 4, 11),
+            CostoReferencia = 210000m,
+            ImagenUrl = "/imagenes/activos/act-02-002.jpg",
+            Marca = "Western Digital",
+            Modelo = "WD Gold 8TB WD8004FRYZ",
+            NumeroSerie = "WJ-19045",
+            Ubicacion = "Data Center, Rack A, Bahia NAS 3",
+            Criticidad = "Media",
+            HorasUsoUltimoPreventivo = 3200m,
+            IntervaloMantenimientoHoras = 400m
         },
         new Activo
         {
             IdActivo = 5,
-            IdCategoriaActivo = 6,
+            IdCategoriaActivo = 3,
             IdEstadoActivo = SeedIds.EstadoActivoOperativo,
-            Codigo = "ACT-06-001",
-            Nombre = "Transportador de Banda Interroll 1200 mm",
-            Descripcion = "Cinta transportadora modular de 18 metros para el traslado de piezas entre el torno y el area de acabado.",
-            FechaAdquisicion = new DateTime(2020, 2, 20),
-            CostoReferencia = 41500m,
-            ImagenUrl = "/imagenes/activos/act-06-001.jpg",
-            Marca = "Interroll",
-            Modelo = "MCP 1200",
-            NumeroSerie = "IN-20993",
-            Ubicacion = "Planta 1, Nave A, pasillo central",
-            Criticidad = "Media",
-            HorasUsoUltimoPreventivo = 970m,
-            IntervaloMantenimientoHoras = 150m
+            Codigo = "ACT-03-001",
+            Nombre = "Switch PoE Cisco CBS350-48FP",
+            Descripcion = "Switch de 48 puertos PoE que alimenta y conecta las camaras IP y los puntos de acceso del sitio principal.",
+            FechaAdquisicion = new DateTime(2022, 5, 9),
+            CostoReferencia = 980000m,
+            ImagenUrl = "/imagenes/activos/act-03-001.jpg",
+            Marca = "Cisco",
+            Modelo = "CBS350-48FP-4G",
+            NumeroSerie = "CS-50112",
+            Ubicacion = "Data Center, Rack B, Bahias 1-2",
+            Criticidad = "Alta",
+            HorasUsoUltimoPreventivo = 1580m,
+            IntervaloMantenimientoHoras = 350m
         },
         new Activo
         {
             IdActivo = 6,
-            IdCategoriaActivo = 8,
-            IdEstadoActivo = SeedIds.EstadoActivoOperativo,
-            Codigo = "ACT-08-001",
-            Nombre = "Torno Mecanico Monarch 1330",
-            Descripcion = "Torno paralelo de 13 pulgadas con avance automatico de husillo y torreta indexada de 4 posiciones.",
-            FechaAdquisicion = new DateTime(2017, 7, 14),
-            CostoReferencia = 56000m,
-            ImagenUrl = "/imagenes/activos/act-08-001.jpg",
-            Marca = "Monarch",
-            Modelo = "1330 MS",
-            NumeroSerie = "MN-30871",
-            Ubicacion = "Planta 1, Nave B, Estacion 3",
+            IdCategoriaActivo = 3,
+            IdEstadoActivo = SeedIds.EstadoActivoFueraDeServicio,
+            Codigo = "ACT-03-002",
+            Nombre = "Router MikroTik CCR2004",
+            Descripcion = "Router de borde del enlace dedicado; fuera de servicio tras la actualizacion de firmware, pendiente de reemplazo fisico.",
+            FechaAdquisicion = new DateTime(2021, 11, 30),
+            CostoReferencia = 385000m,
+            ImagenUrl = "/imagenes/activos/act-03-002.jpg",
+            Marca = "MikroTik",
+            Modelo = "CCR2004-1G-12S+2XS",
+            NumeroSerie = "MK-88201",
+            Ubicacion = "Data Center, Rack B, Bahia 3",
             Criticidad = "Media",
-            HorasUsoUltimoPreventivo = 2740m,
-            IntervaloMantenimientoHoras = 220m
+            HorasUsoUltimoPreventivo = 4100m,
+            IntervaloMantenimientoHoras = 350m
         },
         new Activo
         {
             IdActivo = 7,
-            IdCategoriaActivo = 10,
-            // CASO BORDE: estado distinto de Operativo
-            IdEstadoActivo = SeedIds.EstadoActivoFueraDeServicio,
-            Codigo = "ACT-10-001",
-            Nombre = "Generador Cummins C500",
-            Descripcion = "Grupo electrógeno de 500 kVA para continuidad operativa; bloqueado por falla en el arrancador.",
-            FechaAdquisicion = new DateTime(2016, 4, 30),
-            CostoReferencia = 98000m,
-            ImagenUrl = "/imagenes/activos/act-10-001.jpg",
-            Marca = "Cummins",
-            Modelo = "C500D5",
-            NumeroSerie = "CU-881204",
-            Ubicacion = "Planta 2, Casa de maquinas",
-            Criticidad = "Critica",
-            HorasUsoUltimoPreventivo = 2260m,
+            IdCategoriaActivo = 3,
+            IdEstadoActivo = SeedIds.EstadoActivoOperativo,
+            Codigo = "ACT-03-003",
+            Nombre = "Firewall FortiGate 60F",
+            Descripcion = "Firewall perimetral que protege el acceso a la plataforma de vigilancia y segmenta la red de camaras.",
+            FechaAdquisicion = new DateTime(2023, 7, 14),
+            CostoReferencia = 1420000m,
+            ImagenUrl = "/imagenes/activos/act-03-003.jpg",
+            Marca = "Fortinet",
+            Modelo = "FortiGate 60F",
+            NumeroSerie = "FG-61120",
+            Ubicacion = "Data Center, Rack B, Bahia 4",
+            Criticidad = "Alta",
+            HorasUsoUltimoPreventivo = 720m,
             IntervaloMantenimientoHoras = 350m
         },
         new Activo
         {
             IdActivo = 8,
             IdCategoriaActivo = 4,
-            IdEstadoActivo = SeedIds.EstadoActivoOperativo,
+            IdEstadoActivo = SeedIds.EstadoActivoEnMantenimiento,
             Codigo = "ACT-04-001",
-            Nombre = "Bomba Hidraulica Bosch Rexroth ABPAC",
-            Descripcion = "Unidad de potencia hidraulica de 30 L/min que alimenta la prensa de embutido de 150 toneladas.",
-            FechaAdquisicion = new DateTime(2023, 1, 12),
-            CostoReferencia = 37500m,
+            Nombre = "UPS APC Smart-UPS SRT 5000VA",
+            Descripcion = "UPS de 5 kVA que respalda Rack A; en mantenimiento por sustitucion programada del banco de baterias.",
+            FechaAdquisicion = new DateTime(2020, 9, 1),
+            CostoReferencia = 1980000m,
             ImagenUrl = "/imagenes/activos/act-04-001.jpg",
-            Marca = "Bosch Rexroth",
-            Modelo = "ABPAC-30",
-            NumeroSerie = "BR-447120",
-            Ubicacion = "Planta 2, Nave C, Estacion 3",
+            Marca = "APC",
+            Modelo = "Smart-UPS SRT 5000VA",
+            NumeroSerie = "AP-30441",
+            Ubicacion = "Data Center, Piso Tecnico, Lado A",
             Criticidad = "Alta",
-            HorasUsoUltimoPreventivo = 430m,
+            HorasUsoUltimoPreventivo = 2870m,
             IntervaloMantenimientoHoras = 300m
         },
         new Activo
         {
             IdActivo = 9,
-            IdCategoriaActivo = 7,
+            IdCategoriaActivo = 4,
             IdEstadoActivo = SeedIds.EstadoActivoOperativo,
-            Codigo = "ACT-07-001",
-            Nombre = "Rectificadora de Superficie Doall",
-            Descripcion = "Rectificadora de superficie para acabado plano de bancada con capacidad de 600 x 300 mm.",
-            FechaAdquisicion = new DateTime(2019, 9, 3),
-            CostoReferencia = 29500m,
-            ImagenUrl = "/imagenes/activos/act-07-001.jpg",
-            Marca = "Doall",
-            Modelo = "D-600-30",
-            NumeroSerie = "DO-112480",
-            Ubicacion = "Planta 1, Nave B, Estacion 6",
-            Criticidad = "Baja",
-            HorasUsoUltimoPreventivo = 610m,
-            IntervaloMantenimientoHoras = 260m
+            Codigo = "ACT-04-002",
+            Nombre = "Generador Cummins C80 D5",
+            Descripcion = "Grupo electrogeno de 80 kVA con arranque automatico que respalda el data center ante cortes del suministro electrico.",
+            FechaAdquisicion = new DateTime(2019, 6, 25),
+            CostoReferencia = 12800000m,
+            ImagenUrl = "/imagenes/activos/act-04-002.jpg",
+            Marca = "Cummins",
+            Modelo = "C80 D5",
+            NumeroSerie = "CM-55901",
+            Ubicacion = "Exterior, Caseta de Generacion",
+            Criticidad = "Alta",
+            HorasUsoUltimoPreventivo = 330m,
+            IntervaloMantenimientoHoras = 300m
         },
         new Activo
         {
             IdActivo = 10,
-            IdCategoriaActivo = 9,
-            // CASO BORDE: estado distinto de Operativo
-            IdEstadoActivo = SeedIds.EstadoActivoDadoDeBaja,
-            Codigo = "ACT-09-001",
-            Nombre = "Sierra Automatica Kasto KKS 400",
-            Descripcion = "Sierra de cinta automatica para perfiles de acero; sustituida en el 2025 por la Kasto KKS 520.",
-            FechaAdquisicion = new DateTime(2015, 6, 18),
-            CostoReferencia = 18500m,
-            ImagenUrl = "/imagenes/activos/act-09-001.jpg",
-            Marca = "Kasto",
-            Modelo = "KKS 400",
-            NumeroSerie = "KS-771209",
-            Ubicacion = "Planta 2, Nave D, almacen de equipos",
-            Criticidad = "Baja",
+            IdCategoriaActivo = 5,
+            IdEstadoActivo = SeedIds.EstadoActivoOperativo,
+            Codigo = "ACT-05-001",
+            Nombre = "Rack de Comunicaciones 42U",
+            Descripcion = "Rack de 42U con bandejas organizadoras y sistema de identificacion de cableado del data center.",
+            FechaAdquisicion = new DateTime(2020, 2, 14),
+            CostoReferencia = 890000m,
+            ImagenUrl = "/imagenes/activos/act-05-001.jpg",
+            Marca = "Legrand",
+            Modelo = "M-BL-4242",
+            NumeroSerie = "LG-10022",
+            Ubicacion = "Data Center, Zona de Racks",
+            Criticidad = "Media",
             HorasUsoUltimoPreventivo = 3980m,
-            IntervaloMantenimientoHoras = 180m
+            IntervaloMantenimientoHoras = 250m
+        },
+        new Activo
+        {
+            IdActivo = 11,
+            IdCategoriaActivo = 6,
+            IdEstadoActivo = SeedIds.EstadoActivoFueraDeServicio,
+            Codigo = "ACT-06-001",
+            Nombre = "Aire Acondicionado de Precision Vertiv Liebert",
+            Descripcion = "Unidad de precision de 6 kW; fuera de servicio por fuga en el circuito de refrigerante, pendiente de reparacion.",
+            FechaAdquisicion = new DateTime(2019, 12, 6),
+            CostoReferencia = 3650000m,
+            ImagenUrl = "/imagenes/activos/act-06-001.jpg",
+            Marca = "Vertiv",
+            Modelo = "Liebert PCW 6kW",
+            NumeroSerie = "VT-41007",
+            Ubicacion = "Data Center, Piso Tecnico, Lado B",
+            Criticidad = "Alta",
+            HorasUsoUltimoPreventivo = 1740m,
+            IntervaloMantenimientoHoras = 200m
+        },
+        new Activo
+        {
+            IdActivo = 12,
+            IdCategoriaActivo = 7,
+            IdEstadoActivo = SeedIds.EstadoActivoOperativo,
+            Codigo = "ACT-07-001",
+            Nombre = "Camara IP Axis P3265-LVE",
+            Descripcion = "Camara dome exterior de 2MP con iluminacion IR, instalada en la porteria del condominio principal.",
+            FechaAdquisicion = new DateTime(2024, 3, 18),
+            CostoReferencia = 245000m,
+            ImagenUrl = "/imagenes/activos/act-07-001.jpg",
+            Marca = "Axis",
+            Modelo = "P3265-LVE",
+            NumeroSerie = "AX-91032",
+            Ubicacion = "Condominio Vista Real, Porteria Principal",
+            Criticidad = "Media",
+            HorasUsoUltimoPreventivo = 220m,
+            IntervaloMantenimientoHoras = 150m
         }
     ];
 
@@ -274,46 +313,48 @@ internal static class DemoData
     // =====================================================================
     public static List<Tecnico> Tecnicos() =>
     [
-        new Tecnico { IdTecnico = 1, Identificacion = "3-101-456", NombreCompleto = "Sebastian Ramirez Vargas",  Telefono = "8811-2233", Correo = "sramirez@maquinaria.cr",  Disponible = true,  TarifaHora = 4500m, Activo = true },
-        new Tecnico { IdTecnico = 2, Identificacion = "3-102-789", NombreCompleto = "Daniela Jimenez Cruz",      Telefono = "8822-3344", Correo = "djimenez@maquinaria.cr",  Disponible = true,  TarifaHora = 4800m, Activo = true },
-        new Tecnico { IdTecnico = 3, Identificacion = "3-103-112", NombreCompleto = "Andres Soto Brenes",        Telefono = "8833-4455", Correo = "asoto@maquinaria.cr",    Disponible = true,  TarifaHora = 4200m, Activo = true },
-        new Tecnico { IdTecnico = 4, Identificacion = "3-104-334", NombreCompleto = "Sofia Nunez Madrigal",     Telefono = "8844-5566", Correo = "snunez@maquinaria.cr",   Disponible = false, TarifaHora = 5200m, Activo = true },
-        new Tecnico { IdTecnico = 5, Identificacion = "3-105-556", NombreCompleto = "Luis Gerardo Alfaro",      Telefono = "8855-6677", Correo = "lalfaro@maquinaria.cr",   Disponible = true,  TarifaHora = 3900m, Activo = true },
-        new Tecnico { IdTecnico = 6, Identificacion = "3-106-778", NombreCompleto = "Karla Jimenez Elizondo",    Telefono = "8866-7788", Correo = "kjimenez@maquinaria.cr",  Disponible = true,  TarifaHora = 4600m, Activo = true },
-        new Tecnico { IdTecnico = 7, Identificacion = "3-107-990", NombreCompleto = "Mauricio Ugalde Solano",    Telefono = "8877-8899", Correo = "mugalde@maquinaria.cr",   Disponible = false, TarifaHora = 4100m, Activo = true },
-        new Tecnico { IdTecnico = 8, Identificacion = "3-108-204", NombreCompleto = "Paola Herrera Fonseca",     Telefono = "8888-9900", Correo = "pherrera@maquinaria.cr",  Disponible = true,  TarifaHora = 5000m, Activo = true }
+        new Tecnico { IdTecnico = 1, Identificacion = "3-101-456", NombreCompleto = "Sebastian Ramirez Vargas",  Telefono = "8811-2233", Correo = "sramirez@vigilanciadv.cr",  Disponible = true,  TarifaHora = 4500m, Activo = true },
+        new Tecnico { IdTecnico = 2, Identificacion = "3-102-789", NombreCompleto = "Daniela Jimenez Cruz",      Telefono = "8822-3344", Correo = "djimenez@vigilanciadv.cr",  Disponible = true,  TarifaHora = 4800m, Activo = true },
+        new Tecnico { IdTecnico = 3, Identificacion = "3-103-112", NombreCompleto = "Andres Soto Brenes",        Telefono = "8833-4455", Correo = "asoto@vigilanciadv.cr",    Disponible = true,  TarifaHora = 4200m, Activo = true },
+        new Tecnico { IdTecnico = 4, Identificacion = "3-104-334", NombreCompleto = "Sofia Nunez Madrigal",     Telefono = "8844-5566", Correo = "snunez@vigilanciadv.cr",   Disponible = false, TarifaHora = 5200m, Activo = true },
+        new Tecnico { IdTecnico = 5, Identificacion = "3-105-556", NombreCompleto = "Luis Gerardo Alfaro",      Telefono = "8855-6677", Correo = "lalfaro@vigilanciadv.cr",   Disponible = true,  TarifaHora = 3900m, Activo = true },
+        new Tecnico { IdTecnico = 6, Identificacion = "3-106-778", NombreCompleto = "Karla Jimenez Elizondo",    Telefono = "8866-7788", Correo = "kjimenez@vigilanciadv.cr",  Disponible = true,  TarifaHora = 4600m, Activo = true },
+        new Tecnico { IdTecnico = 7, Identificacion = "3-107-990", NombreCompleto = "Mauricio Ugalde Solano",    Telefono = "8877-8899", Correo = "mugalde@vigilanciadv.cr",   Disponible = false, TarifaHora = 4100m, Activo = true },
+        new Tecnico { IdTecnico = 8, Identificacion = "3-108-204", NombreCompleto = "Paola Herrera Fonseca",     Telefono = "8888-9900", Correo = "pherrera@vigilanciadv.cr",  Disponible = true,  TarifaHora = 5000m, Activo = true }
     ];
 
     // =====================================================================
     // RELACION N:N  TECNICO - ESPECIALIDAD
     // Atributos propios de la tabla puente: nivel y fecha de obtencion.
     // El tecnico 1 tiene 3 especialidades: CASO BORDE.
+    // Especialidades (CatalogSeeder): 1 CCTV/IP, 2 Redes, 3 Servidores y
+    // Almacenamiento, 4 Energia y UPS, 5 Climatizacion, 6 Ciberseguridad.
     // =====================================================================
     public static List<TecnicoEspecialidad> TecnicoEspecialidades() =>
     [
         new TecnicoEspecialidad { IdTecnico = 1, IdEspecialidad = 1,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2019, 3, 12) },
         new TecnicoEspecialidad { IdTecnico = 1, IdEspecialidad = 3,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2020, 7, 1) },
-        new TecnicoEspecialidad { IdTecnico = 1, IdEspecialidad = 8,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2021, 2, 15) },
+        new TecnicoEspecialidad { IdTecnico = 1, IdEspecialidad = 6,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2021, 2, 15) },
 
         new TecnicoEspecialidad { IdTecnico = 2, IdEspecialidad = 2,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2018, 11, 5) },
-        new TecnicoEspecialidad { IdTecnico = 2, IdEspecialidad = 8,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2022, 5, 20) },
+        new TecnicoEspecialidad { IdTecnico = 2, IdEspecialidad = 6,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2022, 5, 20) },
 
         new TecnicoEspecialidad { IdTecnico = 3, IdEspecialidad = 1,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2021, 9, 10) },
-        new TecnicoEspecialidad { IdTecnico = 3, IdEspecialidad = 9,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2023, 3, 14) },
+        new TecnicoEspecialidad { IdTecnico = 3, IdEspecialidad = 2,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2023, 3, 14) },
 
         new TecnicoEspecialidad { IdTecnico = 4, IdEspecialidad = 4,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2017, 6, 30) },
-        new TecnicoEspecialidad { IdTecnico = 4, IdEspecialidad = 5,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2019, 1, 22) },
+        new TecnicoEspecialidad { IdTecnico = 4, IdEspecialidad = 2,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2019, 1, 22) },
 
-        new TecnicoEspecialidad { IdTecnico = 5, IdEspecialidad = 3,  NivelCertificacion = "Tecnico Basico",     FechaObtencion = new DateTime(2022, 8, 8) },
-        new TecnicoEspecialidad { IdTecnico = 5, IdEspecialidad = 1,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2020, 10, 5) },
+        new TecnicoEspecialidad { IdTecnico = 5, IdEspecialidad = 5,  NivelCertificacion = "Tecnico Basico",     FechaObtencion = new DateTime(2022, 8, 8) },
+        new TecnicoEspecialidad { IdTecnico = 5, IdEspecialidad = 4,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2020, 10, 5) },
 
         new TecnicoEspecialidad { IdTecnico = 6, IdEspecialidad = 2,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2021, 4, 18) },
-        new TecnicoEspecialidad { IdTecnico = 6, IdEspecialidad = 10, NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2023, 11, 2) },
+        new TecnicoEspecialidad { IdTecnico = 6, IdEspecialidad = 5,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2023, 11, 2) },
 
         new TecnicoEspecialidad { IdTecnico = 7, IdEspecialidad = 6,  NivelCertificacion = "Tecnico Intermedio", FechaObtencion = new DateTime(2019, 9, 9) },
-        new TecnicoEspecialidad { IdTecnico = 7, IdEspecialidad = 5,  NivelCertificacion = "Tecnico Basico",     FechaObtencion = new DateTime(2022, 12, 1) },
+        new TecnicoEspecialidad { IdTecnico = 7, IdEspecialidad = 3,  NivelCertificacion = "Tecnico Basico",     FechaObtencion = new DateTime(2022, 12, 1) },
 
-        new TecnicoEspecialidad { IdTecnico = 8, IdEspecialidad = 7,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2020, 2, 17) }
+        new TecnicoEspecialidad { IdTecnico = 8, IdEspecialidad = 5,  NivelCertificacion = "Tecnico Avanzado",  FechaObtencion = new DateTime(2020, 2, 17) }
     ];
 
     // =====================================================================
@@ -321,16 +362,16 @@ internal static class DemoData
     // =====================================================================
     public static List<Repuesto> Repuestos() =>
     [
-        new Repuesto { IdRepuesto = 1,  Codigo = "REP-001", Nombre = "Rodamiento SKF 6205-2RS",          Descripcion = "Rodamiento de bolas rigido a dos filas para alta velocidad.",              UnidadMedida = "Unidad",    StockActual = 24m, StockMinimo = 10m },
-        new Repuesto { IdRepuesto = 2,  Codigo = "REP-002", Nombre = "Correa Dentada Gates 8M-1600",     Descripcion = "Correa dentada de 8 mm de paso y 1600 mm de longitud, perfil estandar.",  UnidadMedida = "Unidad",    StockActual = 3m,  StockMinimo = 8m },
-        new Repuesto { IdRepuesto = 3,  Codigo = "REP-003", Nombre = "Filtro de Aire Atlas Copto 1613",   Descripcion = "Filtro de aire para los compresores de tornillo de la serie GA.",          UnidadMedida = "Unidad",    StockActual = 12m, StockMinimo = 6m },
-        new Repuesto { IdRepuesto = 4,  Codigo = "REP-004", Nombre = "Banda Transportadora Habasit 1200", Descripcion = "Banda modular de 1200 mm de ancho con tacos de poliuretano y uniniones ocultas.", UnidadMedida = "Metro", StockActual = 45m, StockMinimo = 20m },
-        new Repuesto { IdRepuesto = 5,  Codigo = "REP-005", Nombre = "Aceite Hidraulico ISO 46",          Descripcion = "Aceite hidraulico antidesgaste de 150 cSt a 40 grados Celsius.",         UnidadMedida = "Galon",     StockActual = 6m,  StockMinimo = 15m },
-        new Repuesto { IdRepuesto = 6,  Codigo = "REP-006", Nombre = "Electrodo ER70S-6 de 1.2 mm",      Descripcion = "Electrodo de acero inoxidable austenitico para soldadura con proteccion.", UnidadMedida = "Kilogramo", StockActual = 18m, StockMinimo = 10m },
-        new Repuesto { IdRepuesto = 7,  Codigo = "REP-007", Nombre = "Fusible HRC de 20 A",               Descripcion = "Fusible de cartucho de alta capacidad interruptiva para tableros de 400 V.", UnidadMedida = "Unidad", StockActual = 2m, StockMinimo = 25m },
-        new Repuesto { IdRepuesto = 8,  Codigo = "REP-008", Nombre = "Sensor Inductivo M18 PNP",          Descripcion = "Sensor de proximidad inductivo, salida PNP normalmente abierta, 8 mm.",  UnidadMedida = "Unidad",    StockActual = 9m,  StockMinimo = 5m },
-        new Repuesto { IdRepuesto = 9,  Codigo = "REP-009", Nombre = "Reten Mecanico 35x52x7",           Descripcion = "Reten mecanico de doble labio para husillo de 35 mm de diametro.",       UnidadMedida = "Unidad",    StockActual = 30m, StockMinimo = 12m },
-        new Repuesto { IdRepuesto = 10, Codigo = "REP-010", Nombre = "Refrigerante R-134a",               Descripcion = "Refrigerante para sistemas de compresion de media presion.",               UnidadMedida = "Galon",     StockActual = 4m,  StockMinimo = 6m }
+        new Repuesto { IdRepuesto = 1,  Codigo = "REP-001", Nombre = "Disco de Vigilancia WD Purple 6TB",      Descripcion = "Disco SATA de 6 TB optimizado para grabacion continua de video con carga de trabajo 24/7.",   UnidadMedida = "Unidad", StockActual = 3m,  StockMinimo = 6m },
+        new Repuesto { IdRepuesto = 2,  Codigo = "REP-002", Nombre = "Bateria UPS 12V 9Ah",                     Descripcion = "Bateria sellada de plomo-acido de 12 V y 9 Ah para bancos de UPS de 5 kVA.",                   UnidadMedida = "Unidad", StockActual = 4m,  StockMinimo = 8m },
+        new Repuesto { IdRepuesto = 3,  Codigo = "REP-003", Nombre = "Filtro de Aire para AC de Precision",     Descripcion = "Filtro de alta eficiencia para unidades de aire acondicionado de precision del data center.",   UnidadMedida = "Unidad", StockActual = 2m,  StockMinimo = 5m },
+        new Repuesto { IdRepuesto = 4,  Codigo = "REP-004", Nombre = "Ventilador de Chasis 80 mm para Servidor", Descripcion = "Ventilador hot-swap de 80 mm para servidores rack y NVR con alarma termica.",                 UnidadMedida = "Unidad", StockActual = 12m, StockMinimo = 6m },
+        new Repuesto { IdRepuesto = 5,  Codigo = "REP-005", Nombre = "Modulo SFP+ 10G",                          Descripcion = "Modulo transceptor SFP+ de 10 Gbps para enlaces de fibra entre switch, NAS y firewall.",       UnidadMedida = "Unidad", StockActual = 2m,  StockMinimo = 4m },
+        new Repuesto { IdRepuesto = 6,  Codigo = "REP-006", Nombre = "Patch Cord Cat6a 3 m",                     Descripcion = "Cable de red Cat6a blindado de 3 metros certificado para canalizaciones del rack.",            UnidadMedida = "Unidad", StockActual = 60m, StockMinimo = 25m },
+        new Repuesto { IdRepuesto = 7,  Codigo = "REP-007", Nombre = "Tarjeta de Red PoE para Camara IP",       Descripcion = "Tarjeta de interfaz PoE de repuesto para camaras IP exteriores de la serie Axis.",              UnidadMedida = "Unidad", StockActual = 8m,  StockMinimo = 3m },
+        new Repuesto { IdRepuesto = 8,  Codigo = "REP-008", Nombre = "Memoria RAM ECC 16GB DDR4",                Descripcion = "Modulo de memoria ECC UDIMM de 16 GB para servidor de monitoreo Dell PowerEdge R450.",          UnidadMedida = "Unidad", StockActual = 5m,  StockMinimo = 3m },
+        new Repuesto { IdRepuesto = 9,  Codigo = "REP-009", Nombre = "Fuente Redundante 750W para Servidor",    Descripcion = "Fuente redundante hot-plug de 750 W para servidores rack con doble alimentacion.",              UnidadMedida = "Unidad", StockActual = 4m,  StockMinimo = 2m },
+        new Repuesto { IdRepuesto = 10, Codigo = "REP-010", Nombre = "Refrigerante R-410A",                     Descripcion = "Refrigerante R-410A en cilindro de 11.3 kg para recargas del aire acondicionado de precision.", UnidadMedida = "Galon",  StockActual = 8m,  StockMinimo = 4m }
     ];
 
     // =====================================================================
@@ -338,14 +379,14 @@ internal static class DemoData
     // =====================================================================
     public static List<Proveedor> Proveedores() =>
     [
-        new Proveedor { IdProveedor = 1, Nombre = "Bodegas Industriales S.A.",       Contacto = "Maria Jose Fallas Bermudez",  Telefono = "2298-7700", Correo = "ventas@bodegasindustriales.cr",    Direccion = "Zona Industrial Pavones, San Jose",        CondicionesGenerales = "Entrega en 48 horas en San Jose. Credito a 30 dias. Descuento del 5% en compras mayores a 500 000 colones." },
-        new Proveedor { IdProveedor = 2, Nombre = "Importaciones Metalicas",         Contacto = "Jorge Alberto Ulate Solis",    Telefono = "2234-5566", Correo = "compras@importacionesmetalicas.cr", Direccion = "Parque Industrial Zarcero, Alajuela",     CondicionesGenerales = "Precios en dolares ajustados al tipo de cambio. Entrega de 5 a 7 dias habiles." },
-        new Proveedor { IdProveedor = 3, Nombre = "Suministros Electricos del Este",  Contacto = "Alfonso Jimenez Barahona",     Telefono = "2266-2210", Correo = "proyectos@seelectricosdeleste.cr",  Direccion = "Calle 14, Curridabat, San Jose",          CondicionesGenerales = "Asesoria tecnica sin costo. Entrega inmediata en San Jose y 24 horas en el Gran Area Metropolitana." },
-        new Proveedor { IdProveedor = 4, Nombre = "Refractarios y Hornos S.A.",       Contacto = "Gabriela Mora Zuniga",         Telefono = "2277-4499", Correo = "info@refractariosyhornos.cr",         Direccion = "Zona Industrial Santa Rosa, Escazu",     CondicionesGenerales = "Suministro e instalacion de refractarios. Garantia de 12 meses en mano de obra." },
-        new Proveedor { IdProveedor = 5, Nombre = "Rodamientos y Transmisiones",     Contacto = "Ricardo Brenes Umana",         Telefono = "2519-3300", Correo = "cotizaciones@rodtransmisiones.cr",   Direccion = "Avenida Multiples, La Uruca",            CondicionesGenerales = "Entrega en 3 dias para producto en piso. Sin credito para clientes nuevos." },
-        new Proveedor { IdProveedor = 6, Nombre = "Lubricantes del Caribe",          Contacto = "Melissa Corrales Arias",       Telefono = "2533-1122", Correo = "pedidos@lubricantescaribe.cr",        Direccion = "Parque Industrial Lindora, Cartago",     CondicionesGenerales = "Entrega programada en ruta cada dos semanas. Tanques de 200 litros a precio de tanque." },
-        new Proveedor { IdProveedor = 7, Nombre = "Neumatica Internacional",         Contacto = "Fernando Joaquin Vega",       Telefono = "2456-7788", Correo = "ventas@neumaticainternacional.cr",    Direccion = "Zona Industrial Belen, Heredia",        CondicionesGenerales = "Inventario permanente de los modelos mas usados. Entrega en 24 horas dentro del GAM." },
-        new Proveedor { IdProveedor = 8, Nombre = "Equipos de Refrigeracion S.A.",   Contacto = "Silvia Ramirez Fonseca",       Telefono = "2291-6677", Correo = "servicio@equiposrefrigeracion.cr",    Direccion = "Avenida Central 5, Escazu",            CondicionesGenerales = "Servicio tecnico en sitio con tecnico certificado. Contrato anual de mantenimiento preventivo." }
+        new Proveedor { IdProveedor = 1, Nombre = "Distribuidora de Seguridad Electronica S.A.", Contacto = "Maria Jose Fallas Bermudez", Telefono = "2298-7700", Correo = "ventas@distelectronica.cr",   Direccion = "Zona Industrial Pavones, San Jose",     CondicionesGenerales = "Entrega en 48 horas en el GAM. Credito a 30 dias. Descuento del 5% en compras mayores a 500 000 colones." },
+        new Proveedor { IdProveedor = 2, Nombre = "Soluciones de Red y Datos S.A.",              Contacto = "Jorge Alberto Ulate Solis",   Telefono = "2234-5566", Correo = "compras@redydatos.cr",         Direccion = "Parque Industrial Zarcero, Alajuela",  CondicionesGenerales = "Precios en dolares ajustados al tipo de cambio. Entrega de 5 a 7 dias habiles con factura de importacion." },
+        new Proveedor { IdProveedor = 3, Nombre = "Energia y Respaldo de Costa Rica",            Contacto = "Alfonso Jimenez Barahona",    Telefono = "2266-2210", Correo = "proyectos@energiayrespaldocr.cr", Direccion = "Calle 14, Curridabat, San Jose",      CondicionesGenerales = "Asesoria tecnica sin costo. Prueba de autonomia de UPS incluida con la venta de bancos de baterias." },
+        new Proveedor { IdProveedor = 4, Nombre = "Climatizacion de Precision S.A.",            Contacto = "Gabriela Mora Zuniga",        Telefono = "2277-4499", Correo = "info@climaprecision.cr",         Direccion = "Zona Industrial Santa Rosa, Escazu",  CondicionesGenerales = "Suministro e instalacion de filtros y refrigerante. Garantia de 12 meses en mano de obra." },
+        new Proveedor { IdProveedor = 5, Nombre = "Importadora de Videovigilancia",             Contacto = "Ricardo Brenes Umana",       Telefono = "2519-3300", Correo = "cotizaciones@importvigi.cr",    Direccion = "Avenida Multiples, La Uruca",        CondicionesGenerales = "Distribuidor autorizado Hikvision y Axis. Entrega en 3 dias para producto en piso." },
+        new Proveedor { IdProveedor = 6, Nombre = "Almacenamiento y Discos CR",                 Contacto = "Melissa Corrales Arias",     Telefono = "2533-1122", Correo = "pedidos@discoscr.cr",            Direccion = "Parque Industrial Lindora, Cartago",  CondicionesGenerales = "Discos empresariales probados antes del despacho. Entrega programada en ruta cada semana." },
+        new Proveedor { IdProveedor = 7, Nombre = "Equipos de Computo Empresarial",             Contacto = "Fernando Joaquin Vega",      Telefono = "2456-7788", Correo = "ventas@computoempresarial.cr",  Direccion = "Zona Industrial Belen, Heredia",     CondicionesGenerales = "Inventario permanente de servidores y componentes. Entrega en 24 horas dentro del GAM." },
+        new Proveedor { IdProveedor = 8, Nombre = "Ferreteria Tecnica del Este",                Contacto = "Silvia Ramirez Fonseca",     Telefono = "2291-6677", Correo = "servicio@ferretecnicaeste.cr",  Direccion = "Avenida Central 5, Escazu",           CondicionesGenerales = "Cableado, conectores y ferreteria tecnica. Contrato anual de mantenimiento preventivo disponible." }
     ];
 
     // =====================================================================
@@ -354,41 +395,42 @@ internal static class DemoData
     // =====================================================================
     public static List<RepuestoProveedor> RepuestoProveedores() =>
     [
-        new RepuestoProveedor { IdRepuesto = 1,  IdProveedor = 5, PrecioOfrecido = 7450m, TiempoEntregaDias = 3, Descripcion = "Rodamiento original SKF con garantia del fabricante." },
-        new RepuestoProveedor { IdRepuesto = 1,  IdProveedor = 2, PrecioOfrecido = 6980m, TiempoEntregaDias = 6, Descripcion = "Rodamiento de marca equivalente con menor plazo de entrega por stock local." },
+        new RepuestoProveedor { IdRepuesto = 1,  IdProveedor = 5, PrecioOfrecido = 118000m, TiempoEntregaDias = 3, Descripcion = "Disco WD Purple original con garantia del fabricante para grabacion 24/7." },
+        new RepuestoProveedor { IdRepuesto = 1,  IdProveedor = 6, PrecioOfrecido = 109500m, TiempoEntregaDias = 6, Descripcion = "Disco equivalente probado en banco antes del despacho, menor precio." },
 
-        new RepuestoProveedor { IdRepuesto = 2,  IdProveedor = 5, PrecioOfrecido = 8950m, TiempoEntregaDias = 4, Descripcion = "Correa Gates con perfil 8M de acero templado." },
-        new RepuestoProveedor { IdRepuesto = 2,  IdProveedor = 1, PrecioOfrecido = 9700m, TiempoEntregaDias = 2, Descripcion = "Correa equivalente de marca nacional, disponible en piso." },
+        new RepuestoProveedor { IdRepuesto = 2,  IdProveedor = 3, PrecioOfrecido = 32500m,  TiempoEntregaDias = 4, Descripcion = "Bateria sellada 12V 9Ah original APC con prueba de carga documentada." },
+        new RepuestoProveedor { IdRepuesto = 2,  IdProveedor = 1, PrecioOfrecido = 29800m,  TiempoEntregaDias = 2, Descripcion = "Bateria equivalente disponible en piso, ideal para reemplazos urgentes." },
 
-        new RepuestoProveedor { IdRepuesto = 3,  IdProveedor = 3, PrecioOfrecido = 12900m, TiempoEntregaDias = 2, Descripcion = "Filtro de aire original para la serie GA de Atlas Copco." },
-        new RepuestoProveedor { IdRepuesto = 3,  IdProveedor = 1, PrecioOfrecido = 11400m, TiempoEntregaDias = 3, Descripcion = "Filtro de aire aftermarket con sellado reforzado." },
+        new RepuestoProveedor { IdRepuesto = 3,  IdProveedor = 4, PrecioOfrecido = 18900m,  TiempoEntregaDias = 2, Descripcion = "Filtro de alta eficiencia para unidades Liebert con instalacion incluida." },
+        new RepuestoProveedor { IdRepuesto = 3,  IdProveedor = 8, PrecioOfrecido = 16200m,  TiempoEntregaDias = 3, Descripcion = "Filtro generico compatible de una pieza con marco rigido." },
 
-        new RepuestoProveedor { IdRepuesto = 4,  IdProveedor = 7, PrecioOfrecido = 23400m, TiempoEntregaDias = 5, Descripcion = "Banda modular con tacos de poliuretano y union oculta." },
-        new RepuestoProveedor { IdRepuesto = 4,  IdProveedor = 1, PrecioOfrecido = 21800m, TiempoEntregaDias = 7, Descripcion = "Banda de PVC reforzado para cargas livianas." },
+        new RepuestoProveedor { IdRepuesto = 4,  IdProveedor = 7, PrecioOfrecido = 13400m,  TiempoEntregaDias = 5, Descripcion = "Ventilador hot-swap de 80 mm con alarma termica para servidores rack." },
+        new RepuestoProveedor { IdRepuesto = 4,  IdProveedor = 1, PrecioOfrecido = 11800m,  TiempoEntregaDias = 7, Descripcion = "Ventilador de repuesto para NVR y chasis de 2U." },
 
-        new RepuestoProveedor { IdRepuesto = 5,  IdProveedor = 6, PrecioOfrecido = 3250m, TiempoEntregaDias = 10, Descripcion = "Aceite hidraulico antidesgaste ISO 46 en presentacion de 208 litros." },
-        new RepuestoProveedor { IdRepuesto = 5,  IdProveedor = 1, PrecioOfrecido = 3590m, TiempoEntregaDias = 2, Descripcion = "Aceite hidraulico de alta viscosidad en envase de un galon." },
+        new RepuestoProveedor { IdRepuesto = 5,  IdProveedor = 2, PrecioOfrecido = 42900m,  TiempoEntregaDias = 10, Descripcion = "Modulo SFP+ 10G original Cisco con certificado de compatibilidad." },
+        new RepuestoProveedor { IdRepuesto = 5,  IdProveedor = 1, PrecioOfrecido = 35900m,  TiempoEntregaDias = 2,  Descripcion = "Modulo SFP+ compatible, disponible en piso para enlaces de emergencia." },
 
-        new RepuestoProveedor { IdRepuesto = 6,  IdProveedor = 2, PrecioOfrecido = 8900m, TiempoEntregaDias = 5, Descripcion = "Electrodo ER70S-6 de 1.2 mm en presentacion de 5 kg." },
-        new RepuestoProveedor { IdRepuesto = 6,  IdProveedor = 4, PrecioOfrecido = 9450m, TiempoEntregaDias = 3, Descripcion = "Electrodo con alambre recocido y menor generacion de polvo." },
+        new RepuestoProveedor { IdRepuesto = 6,  IdProveedor = 8, PrecioOfrecido = 1850m,   TiempoEntregaDias = 1,  Descripcion = "Patch cord Cat6a blindado certificado, precio por unidad." },
+        new RepuestoProveedor { IdRepuesto = 6,  IdProveedor = 2, PrecioOfrecido = 1620m,   TiempoEntregaDias = 2,  Descripcion = "Patch cord Cat6a industrial en presentacion de caja por 20 unidades." },
 
-        new RepuestoProveedor { IdRepuesto = 7,  IdProveedor = 3, PrecioOfrecido = 1850m, TiempoEntregaDias = 1, Descripcion = "Fusible HRC de 20 A para proteccion de circuitos de media tension." },
-        new RepuestoProveedor { IdRepuesto = 7,  IdProveedor = 1, PrecioOfrecido = 1620m, TiempoEntregaDias = 2, Descripcion = "Fusible ceramico equivalente de 20 A." },
+        new RepuestoProveedor { IdRepuesto = 7,  IdProveedor = 5, PrecioOfrecido = 54000m,  TiempoEntregaDias = 2,  Descripcion = "Tarjeta PoE original Axis para camaras IP de la serie P32." },
+        new RepuestoProveedor { IdRepuesto = 7,  IdProveedor = 1, PrecioOfrecido = 49500m,  TiempoEntregaDias = 4,  Descripcion = "Tarjeta de repuesto para camaras exteriores con blindaje reforzado." },
 
-        new RepuestoProveedor { IdRepuesto = 8,  IdProveedor = 3, PrecioOfrecido = 5400m, TiempoEntregaDias = 2, Descripcion = "Sensor inductivo M18 con salida PNP normalmente abierta." },
-        new RepuestoProveedor { IdRepuesto = 8,  IdProveedor = 7, PrecioOfrecido = 4950m, TiempoEntregaDias = 4, Descripcion = "Sensor inductivo blindado para entornos con alto voltaje." },
+        new RepuestoProveedor { IdRepuesto = 8,  IdProveedor = 7, PrecioOfrecido = 112000m, TiempoEntregaDias = 3,  Descripcion = "Modulo ECC UDIMM 16GB original Dell para PowerEdge R450." },
+        new RepuestoProveedor { IdRepuesto = 8,  IdProveedor = 2, PrecioOfrecido = 98500m,  TiempoEntregaDias = 6,  Descripcion = "Modulo ECC compatible con garantia de compatibilidad de 12 meses." },
 
-        new RepuestoProveedor { IdRepuesto = 9,  IdProveedor = 5, PrecioOfrecido = 3200m, TiempoEntregaDias = 3, Descripcion = "Reten mecanico de doble labio con resorte de acero." },
-        new RepuestoProveedor { IdRepuesto = 9,  IdProveedor = 2, PrecioOfrecido = 2850m, TiempoEntregaDias = 6, Descripcion = "Reten mecanico equivalente en nitrilo." },
+        new RepuestoProveedor { IdRepuesto = 9,  IdProveedor = 7, PrecioOfrecido = 198000m, TiempoEntregaDias = 3,  Descripcion = "Fuente redundante hot-plug 750W original Dell con doble alimentacion." },
+        new RepuestoProveedor { IdRepuesto = 9,  IdProveedor = 6, PrecioOfrecido = 175500m, TiempoEntregaDias = 6,  Descripcion = "Fuente redundante equivalente probada bajo carga completa antes del despacho." },
 
-        new RepuestoProveedor { IdRepuesto = 10, IdProveedor = 8, PrecioOfrecido = 9600m, TiempoEntregaDias = 2, Descripcion = "Refrigerante R-134a en cilindro de 11.3 kg, analizado y verificado." },
-        new RepuestoProveedor { IdRepuesto = 10, IdProveedor = 2, PrecioOfrecido = 11200m, TiempoEntregaDias = 8, Descripcion = "R-134a importado en envase de 12 kg, precio sujeto al tipo de cambio." }
+        new RepuestoProveedor { IdRepuesto = 10, IdProveedor = 4, PrecioOfrecido = 96000m,  TiempoEntregaDias = 2,  Descripcion = "Refrigerante R-410A en cilindro de 11.3 kg con hoja de seguridad incluida." },
+        new RepuestoProveedor { IdRepuesto = 10, IdProveedor = 2, PrecioOfrecido = 112000m, TiempoEntregaDias = 8,  Descripcion = "R-410A importado en envase de 12 kg, precio sujeto al tipo de cambio." }
     ];
 
     // =====================================================================
     // ORDENES DE MANTENIMIENTO  (modulo G - 10 registros, todas Solicitada)
-    // El activo 1 acumula dos ordenes y el activo 10 se queda sin ninguna:
-    // asi el campo calculado "cantidad de ordenes" muestra 0, 1 y 2.
+    // El activo 1 (NVR) acumula dos ordenes y el activo 12 (camara IP) se
+    // queda sin ninguna: asi el campo calculado "cantidad de ordenes" muestra
+    // 0, 1 y 2.
     // =====================================================================
     public static List<OrdenMantenimiento> Ordenes() =>
     [
@@ -400,7 +442,7 @@ internal static class DemoData
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 2,
             Codigo = "ORD-2026-0001",
-            Motivo = "Se detecto juego excesivo en el eje Y durante el chequeo diario de calidad de pieza.",
+            Motivo = "El NVR presenta ventiladores ruidosos y acumulacion de polvo tras la inspeccion semanal del rack A.",
             Prioridad = "Alta",
             FechaSolicitud = new DateTime(2026, 7, 20, 7, 45, 0),
             FechaProgramada = new DateTime(2026, 7, 24, 8, 0, 0)
@@ -408,25 +450,25 @@ internal static class DemoData
         new OrdenMantenimiento
         {
             IdOrdenMantenimiento = 2,
-            IdActivo = 3,
-            IdTipoMantenimiento = 5,
+            IdActivo = 4,
+            IdTipoMantenimiento = 2,
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 2,
             Codigo = "ORD-2026-0002",
-            Motivo = "El compresor alcanzo las 3100 horas de uso; toca cambio de filtro de aire y engrase de etapas.",
-            Prioridad = "Media",
+            Motivo = "El disco de la bahia 3 del NAS marca sectores pendientes en SMART; se sustituye para preservar la redundancia de grabaciones.",
+            Prioridad = "Critica",
             FechaSolicitud = new DateTime(2026, 8, 3, 9, 10, 0),
-            FechaProgramada = new DateTime(2026, 8, 7, 8, 0, 0)
+            FechaProgramada = new DateTime(2026, 8, 5, 8, 0, 0)
         },
         new OrdenMantenimiento
         {
             IdOrdenMantenimiento = 3,
-            IdActivo = 7,
+            IdActivo = 11,
             IdTipoMantenimiento = 4,
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 2,
             Codigo = "ORD-2026-0003",
-            Motivo = "El generador no arranca en la prueba semanal; se sospecha del solenoide de arranque.",
+            Motivo = "El aire acondicionado de precision perdio refrigerante y la temperatura del data center subio a 32 grados Celsius.",
             Prioridad = "Critica",
             FechaSolicitud = new DateTime(2026, 9, 1, 6, 30, 0),
             FechaProgramada = null
@@ -434,12 +476,12 @@ internal static class DemoData
         new OrdenMantenimiento
         {
             IdOrdenMantenimiento = 4,
-            IdActivo = 4,
-            IdTipoMantenimiento = 6,
+            IdActivo = 8,
+            IdTipoMantenimiento = 3,
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 3,
             Codigo = "ORD-2026-0004",
-            Motivo = "Fuga de aceite en el cilindro de apertura de compuerta; se requiere cambio de sellos.",
+            Motivo = "El UPS del rack A no sostiene la carga en la prueba de autonomia; se sustituye el banco de baterias.",
             Prioridad = "Alta",
             FechaSolicitud = new DateTime(2026, 9, 12, 10, 20, 0),
             FechaProgramada = new DateTime(2026, 9, 16, 13, 0, 0)
@@ -447,38 +489,38 @@ internal static class DemoData
         new OrdenMantenimiento
         {
             IdOrdenMantenimiento = 5,
-            IdActivo = 6,
-            IdTipoMantenimiento = 1,
+            IdActivo = 5,
+            IdTipoMantenimiento = 5,
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 2,
             Codigo = "ORD-2026-0005",
-            Motivo = "Ajuste de alineacion del contrapunto y revision del avance automatico del husillo.",
-            Prioridad = "Media",
+            Motivo = "Doce camaras IP dejan de transmitir por fallas intermitentes de alimentacion PoE en el switch del rack B.",
+            Prioridad = "Alta",
             FechaSolicitud = new DateTime(2026, 9, 22, 8, 15, 0),
             FechaProgramada = new DateTime(2026, 9, 26, 8, 0, 0)
         },
         new OrdenMantenimiento
         {
             IdOrdenMantenimiento = 6,
-            IdActivo = 8,
-            IdTipoMantenimiento = 6,
+            IdActivo = 9,
+            IdTipoMantenimiento = 7,
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 3,
             Codigo = "ORD-2026-0006",
-            Motivo = "Ruido activo en el acople de la bomba y temperatura elevada en el filtro de retorno.",
-            Prioridad = "Alta",
+            Motivo = "Prueba trimestral del generador: se verifican arranque automatico, nivel de combustible y transferencia de carga.",
+            Prioridad = "Media",
             FechaSolicitud = new DateTime(2026, 10, 2, 11, 0, 0),
             FechaProgramada = null
         },
         new OrdenMantenimiento
         {
             IdOrdenMantenimiento = 7,
-            IdActivo = 5,
-            IdTipoMantenimiento = 8,
+            IdActivo = 10,
+            IdTipoMantenimiento = 6,
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 2,
             Codigo = "ORD-2026-0007",
-            Motivo = "Revision de sensores de presencia y ajuste de tension en los rodillos de retorno.",
+            Motivo = "Revision de cableado estructurado y etiquetado de enlaces del rack tras la instalacion de nuevos sitios monitoreados.",
             Prioridad = "Baja",
             FechaSolicitud = new DateTime(2026, 10, 6, 14, 30, 0),
             FechaProgramada = new DateTime(2026, 10, 20, 9, 0, 0)
@@ -487,11 +529,11 @@ internal static class DemoData
         {
             IdOrdenMantenimiento = 8,
             IdActivo = 1,
-            IdTipoMantenimiento = 3,
+            IdTipoMantenimiento = 8,
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 2,
             Codigo = "ORD-2026-0008",
-            Motivo = "El variador de frecuencia del spindle marca sobretemperatura en los ultimos turnos.",
+            Motivo = "Se detecto firmware desactualizado en el NVR y accesos con credenciales por defecto; corresponde actualizacion de seguridad.",
             Prioridad = "Media",
             FechaSolicitud = new DateTime(2026, 10, 9, 9, 40, 0),
             FechaProgramada = new DateTime(2026, 10, 15, 8, 0, 0)
@@ -500,11 +542,11 @@ internal static class DemoData
         {
             IdOrdenMantenimiento = 9,
             IdActivo = 2,
-            IdTipoMantenimiento = 8,
+            IdTipoMantenimiento = 10,
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 3,
             Codigo = "ORD-2026-0009",
-            Motivo = "Calibracion del pool de herramientas y verificacion de sensores del changehead frontal.",
+            Motivo = "Verificacion de retencion de video: revisar RAID del NAS, cuotas por sitio y integridad de los respaldos nocturnos.",
             Prioridad = "Media",
             FechaSolicitud = new DateTime(2026, 10, 13, 8, 5, 0),
             FechaProgramada = null
@@ -512,12 +554,12 @@ internal static class DemoData
         new OrdenMantenimiento
         {
             IdOrdenMantenimiento = 10,
-            IdActivo = 9,
-            IdTipoMantenimiento = 1,
+            IdActivo = 7,
+            IdTipoMantenimiento = 8,
             IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
             IdUsuarioSolicitante = 2,
             Codigo = "ORD-2026-0010",
-            Motivo = "Ajuste de las guias de la mesa y verificacion del paralelismo de la superficie de trabajo.",
+            Motivo = "Rotacion de credenciales y revision de reglas de acceso del firewall perimetral tras el reporte trimestral de seguridad.",
             Prioridad = "Baja",
             FechaSolicitud = new DateTime(2026, 10, 15, 16, 20, 0),
             FechaProgramada = new DateTime(2026, 10, 22, 8, 0, 0)
