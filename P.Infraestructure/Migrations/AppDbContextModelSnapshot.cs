@@ -147,82 +147,58 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdCategoriaActivo = 1,
-                            Descripcion = "Equipos de control numérico computerizado para mecanizado de piezas de alta precisión.",
-                            IntervaloMantenimientoHoras = 250m,
-                            MargenAvisoHoras = 30m,
-                            Nombre = "Máquina CNC"
+                            Descripcion = "NVR, DVR y servidores de monitoreo que reciben y graban las señales de video de las cámaras del centro de monitoreo.",
+                            IntervaloMantenimientoHoras = 500m,
+                            MargenAvisoHoras = 60m,
+                            Nombre = "Servidores de Videovigilancia"
                         },
                         new
                         {
                             IdCategoriaActivo = 2,
-                            Descripcion = "Centros de mecanizado vertical y horizontal con cambiador automático de herramientas.",
-                            IntervaloMantenimientoHoras = 200m,
-                            MargenAvisoHoras = 24m,
-                            Nombre = "Centro de Maquinado"
+                            Descripcion = "NAS y discos empresariales que respaldan las grabaciones; su redundancia protege la retención de video.",
+                            IntervaloMantenimientoHoras = 400m,
+                            MargenAvisoHoras = 48m,
+                            Nombre = "Almacenamiento y Discos"
                         },
                         new
                         {
                             IdCategoriaActivo = 3,
-                            Descripcion = "Compresores de tornillo y de pistón para la red de aire comprimido de la planta.",
-                            IntervaloMantenimientoHoras = 400m,
-                            MargenAvisoHoras = 48m,
-                            Nombre = "Compresor"
+                            Descripcion = "Switches PoE, routers y firewalls que transportan el video y aseguran la comunicación con los dispositivos remotos.",
+                            IntervaloMantenimientoHoras = 350m,
+                            MargenAvisoHoras = 40m,
+                            Nombre = "Red y Conectividad"
                         },
                         new
                         {
                             IdCategoriaActivo = 4,
-                            Descripcion = "Bombas y unidades de potencia hidráulica que mueven los sistemas de prensado.",
+                            Descripcion = "UPS y generadores que garantizan la continuidad del servicio ante cortes eléctricos.",
                             IntervaloMantenimientoHoras = 300m,
                             MargenAvisoHoras = 36m,
-                            Nombre = "Bomba Hidráulica"
+                            Nombre = "Energía y Respaldo"
                         },
                         new
                         {
                             IdCategoriaActivo = 5,
-                            Descripcion = "Hornos de tratamiento térmico y de secado para el proceso de acabado de piezas.",
-                            IntervaloMantenimientoHoras = 500m,
-                            MargenAvisoHoras = 60m,
-                            Nombre = "Horno Industrial"
+                            Descripcion = "Racks, bandejas y cableado estructurado que soportan y organizan el equipamiento del data center.",
+                            IntervaloMantenimientoHoras = 250m,
+                            MargenAvisoHoras = 30m,
+                            Nombre = "Infraestructura Física"
                         },
                         new
                         {
                             IdCategoriaActivo = 6,
-                            Descripcion = "Cintas transportadoras y rodillos de traslado entre estaciones de trabajo.",
-                            IntervaloMantenimientoHoras = 150m,
-                            MargenAvisoHoras = 20m,
-                            Nombre = "Transportador"
+                            Descripcion = "Aires acondicionados de precisión que mantienen la temperatura del data center dentro del rango operativo.",
+                            IntervaloMantenimientoHoras = 200m,
+                            MargenAvisoHoras = 24m,
+                            Nombre = "Climatización de Precisión"
                         },
                         new
                         {
                             IdCategoriaActivo = 7,
-                            Descripcion = "Rectificadoras de superficie, bancada y cilíndricas para el acabado de tolerancias.",
-                            IntervaloMantenimientoHoras = 260m,
-                            MargenAvisoHoras = 30m,
-                            Nombre = "Rectificadora"
-                        },
-                        new
-                        {
-                            IdCategoriaActivo = 8,
-                            Descripcion = "Tornos paralelos y CN con avance automático para mecanizado de barras y bujes.",
-                            IntervaloMantenimientoHoras = 220m,
-                            MargenAvisoHoras = 25m,
-                            Nombre = "Torno Mecánico"
-                        },
-                        new
-                        {
-                            IdCategoriaActivo = 9,
-                            Descripcion = "Sierras de cinta y sierras automáticas para corte de perfiles metálicos.",
-                            IntervaloMantenimientoHoras = 180m,
+                            Descripcion = "Cámaras IP y equipos remotos distribuidos en los sitios monitoreados.",
+                            IntervaloMantenimientoHoras = 150m,
                             MargenAvisoHoras = 20m,
-                            Nombre = "Sierra Industrial"
-                        },
-                        new
-                        {
-                            IdCategoriaActivo = 10,
-                            Descripcion = "Grupos electrógenos de respaldo para continuité operativa ante falla del suministro.",
-                            IntervaloMantenimientoHoras = 350m,
-                            MargenAvisoHoras = 40m,
-                            Nombre = "Generador Eléctrico"
+                            Nombre = "Dispositivos de Campo"
                         });
                 });
 
@@ -285,62 +261,38 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdEspecialidad = 1,
-                            Descripcion = "Ajuste de servos, husillos, sistemas de backlash y calibración de ejes de máquinas CNC.",
-                            Nombre = "Mecánica CNC"
+                            Descripcion = "Atiende cámaras, NVR, DVR, calidad de imagen y grabaciones.",
+                            Nombre = "Videovigilancia CCTV/IP"
                         },
                         new
                         {
                             IdEspecialidad = 2,
-                            Descripcion = "Tableros, motores, variadores de frecuencia, protecciones y puesta a tierra.",
-                            Nombre = "Electricidad Industrial"
+                            Descripcion = "Atiende switches, routers, cableado y comunicación de cámaras.",
+                            Nombre = "Redes y Conectividad"
                         },
                         new
                         {
                             IdEspecialidad = 3,
-                            Descripcion = "Planes de lubricación, cambio de filtros y control del desgaste por fricción.",
-                            Nombre = "Lubricación"
+                            Descripcion = "Atiende servidores de monitoreo, NAS, discos y retención de video.",
+                            Nombre = "Servidores y Almacenamiento"
                         },
                         new
                         {
                             IdEspecialidad = 4,
-                            Descripcion = "Red de aire comprimido, válvulas, cilindros, purgadores y unidades de tratamiento.",
-                            Nombre = "Neumática"
+                            Descripcion = "Atiende UPS, baterías, protección eléctrica y pruebas de respaldo.",
+                            Nombre = "Energía y UPS"
                         },
                         new
                         {
                             IdEspecialidad = 5,
-                            Descripcion = "Bombas, válvulas, mangueras, filtros de retorno y control de presión en sistemas hidráulicos.",
-                            Nombre = "Hidráulica"
+                            Descripcion = "Atiende aire acondicionado, ventilación y temperatura del rack.",
+                            Nombre = "Climatización de Infraestructura"
                         },
                         new
                         {
                             IdEspecialidad = 6,
-                            Descripcion = "Soldadura de tungsteno con protección de gas para reparación de estructuras y carcasas.",
-                            Nombre = "Soldadura TIG"
-                        },
-                        new
-                        {
-                            IdEspecialidad = 7,
-                            Descripcion = "Sistemas de refrigeración por compresión, circuitos de refrigerante y control de temperatura.",
-                            Nombre = "Refrigeración Industrial"
-                        },
-                        new
-                        {
-                            IdEspecialidad = 8,
-                            Descripcion = "Programación de PLC, diagnóstico de redes industriales y ajuste de sensores.",
-                            Nombre = "Automatización y PLC"
-                        },
-                        new
-                        {
-                            IdEspecialidad = 9,
-                            Descripcion = "Medición de vibración, análisis de espectro y detección temprana de fallas mecánicas.",
-                            Nombre = "Análisis de Vibraciones"
-                        },
-                        new
-                        {
-                            IdEspecialidad = 10,
-                            Descripcion = "Muestreo y análisis de aceite para monitorear desgaste y contaminación en equipos rotativos.",
-                            Nombre = "Analítica de Aceites"
+                            Descripcion = "Atiende accesos, credenciales, firmware y protección de red.",
+                            Nombre = "Ciberseguridad de Sistemas de Vigilancia"
                         });
                 });
 
@@ -825,13 +777,13 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdRol = 1,
-                            Descripcion = "Gestiona el inventario, los catálogos y las solicitudes de mantenimiento.",
+                            Descripcion = "Gestiona el inventario de infraestructura tecnológica, los catálogos y las solicitudes de mantenimiento.",
                             Nombre = "Administrador"
                         },
                         new
                         {
                             IdRol = 2,
-                            Descripcion = "Revisa y prioriza las solicitudes de mantenimiento de la planta.",
+                            Descripcion = "Revisa y prioriza las solicitudes de mantenimiento del centro de monitoreo.",
                             Nombre = "Supervisor"
                         },
                         new
@@ -945,66 +897,82 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdTipoMantenimiento = 1,
-                            Descripcion = "Inspección, ajuste de backlash, lubricación de guías y verificación de herramental según horas acumuladas.",
-                            IdEspecialidadRequerida = 1,
+                            Descripcion = "Limpieza interna del servidor, revisión de ventiladores y verificación de temperatura de componentes.",
+                            IdEspecialidadRequerida = 3,
                             Modalidad = "Preventivo",
-                            Nombre = "Preventivo Mecánico CNC"
+                            Nombre = "Limpieza Interna de Servidores"
                         },
                         new
                         {
                             IdTipoMantenimiento = 2,
-                            Descripcion = "Reparación de averías en husillos, ejes, servos y sistema de cambio automático de herramientas.",
-                            IdEspecialidadRequerida = 1,
+                            Descripcion = "Revisión o sustitución de discos duros con alertas SMART para preservar la redundancia de las grabaciones.",
+                            IdEspecialidadRequerida = 3,
                             Modalidad = "Correctivo",
-                            Nombre = "Correctivo Mecánico CNC"
+                            Nombre = "Revisión o Sustitución de Discos"
                         },
                         new
                         {
                             IdTipoMantenimiento = 3,
-                            Descripcion = "Apretado de conexiones, limpieza de tableros, prueba de protecciones y verificación de aislamiento.",
-                            IdEspecialidadRequerida = 2,
+                            Descripcion = "Sustitución de baterías de UPS y prueba de autonomía eléctrica simulando un corte del suministro.",
+                            IdEspecialidadRequerida = 4,
                             Modalidad = "Preventivo",
-                            Nombre = "Preventivo Eléctrico"
+                            Nombre = "Prueba de Autonomía de UPS"
                         },
                         new
                         {
                             IdTipoMantenimiento = 4,
-                            Descripcion = "Diagnóstico y reparación de motores, sensores, variadores y fallas de arranque en equipos.",
-                            IdEspecialidadRequerida = 2,
-                            Modalidad = "Correctivo",
-                            Nombre = "Correctivo Eléctrico"
+                            Descripcion = "Limpieza de filtros del aire acondicionado de precisión y revisión de temperatura del rack.",
+                            IdEspecialidadRequerida = 5,
+                            Modalidad = "Preventivo",
+                            Nombre = "Climatización del Data Center"
                         },
                         new
                         {
                             IdTipoMantenimiento = 5,
-                            Descripcion = "Reemplazo de filtros de aire, aceite y combustible, y verificación de niveles en puntos de engrase.",
-                            IdEspecialidadRequerida = 3,
-                            Modalidad = "Preventivo",
-                            Nombre = "Preventivo de Lubricación"
+                            Descripcion = "Actualización o sustitución física de switch PoE defectuoso para restaurar la alimentación y transmisión de cámaras.",
+                            IdEspecialidadRequerida = 2,
+                            Modalidad = "Correctivo",
+                            Nombre = "Sustitución de Switch Defectuoso"
                         },
                         new
                         {
                             IdTipoMantenimiento = 6,
-                            Descripcion = "Cambio de filtros de retorno y succión, verificación de presiones y reemplazo de mangueras.",
-                            IdEspecialidadRequerida = 5,
-                            Modalidad = "Correctivo",
-                            Nombre = "Mantenimiento Hidráulico"
+                            Descripcion = "Revisión de cableado estructurado, conectores y certificación de enlaces del data center.",
+                            IdEspecialidadRequerida = 2,
+                            Modalidad = "Preventivo",
+                            Nombre = "Revisión de Cableado Estructurado"
                         },
                         new
                         {
                             IdTipoMantenimiento = 7,
-                            Descripcion = "Carga de refrigerante, limpieza de condensadores y control de presiones de alta y baja.",
-                            IdEspecialidadRequerida = 7,
-                            Modalidad = "Correctivo",
-                            Nombre = "Mantenimiento de Refrigeración"
+                            Descripcion = "Prueba del generador eléctrico de respaldo con verificación de arranque automático y niveles de combustible.",
+                            IdEspecialidadRequerida = 4,
+                            Modalidad = "Preventivo",
+                            Nombre = "Prueba de Generador Eléctrico"
                         },
                         new
                         {
                             IdTipoMantenimiento = 8,
-                            Descripcion = "Revisión integral de la lógica de control, sensores, alarmas y redundancias de la línea.",
-                            IdEspecialidadRequerida = 8,
+                            Descripcion = "Actualización de firmware de cámaras y NVR, rotación de credenciales y revisión de accesos de la plataforma.",
+                            IdEspecialidadRequerida = 6,
                             Modalidad = "Preventivo",
-                            Nombre = "Mantenimiento Preventivo Global"
+                            Nombre = "Actualización de Firmware y Seguridad"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 9,
+                            Descripcion = "Diagnóstico de cámaras que dejan de transmitir: alimentación PoE, enfoque, calidad de imagen y grabación.",
+                            IdEspecialidadRequerida = 1,
+                            Modalidad = "Correctivo",
+                            Nombre = "Corrección de Transmisión de Cámaras"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 10,
+                            Descripcion = "Verificación de la retención de grabaciones sobre NAS y NVR: redundancia RAID, cuotas y respaldos.",
+                            IdEspecialidadRequerida = 3,
+                            Modalidad = "Preventivo",
+                            Nombre = "Verificación de Retención de Video"
                         });
                 });
 
