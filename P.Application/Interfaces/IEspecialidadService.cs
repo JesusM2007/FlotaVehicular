@@ -23,4 +23,6 @@ public interface IEspecialidadService
 
     Task<Result<EspecialidadDetailDto>> UpdateAsync(int id, EspecialidadCreateDto dto, CancellationToken cancellationToken = default);
 
+    Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default);
+
 }

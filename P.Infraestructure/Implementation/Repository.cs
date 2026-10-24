@@ -1,7 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using P.Infraestructure.Data;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 
 namespace P.Infraestructure.Implementation;
 

@@ -10,7 +10,7 @@ using P.Application.Mapper;
 using P.Infraestructure.Data;
 using P.Infraestructure.Data.Seed;
 using P.Infraestructure.Implementation;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 using ProyectoMaquinaIndustrial.Configuration;
 using Scalar.AspNetCore;
 

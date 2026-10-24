@@ -1,6 +1,6 @@
 using P.Domain.Entities;
 
-namespace P.Infraestructure.Interfaces;
+namespace P.Application.Interfaces.Repositories;
 
 /// <summary>
 /// Repositorio standalone para CategoriaActivo. No hereda de IRepository.

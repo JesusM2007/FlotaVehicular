@@ -6,7 +6,7 @@ using P.Domain.DTO;
 
 namespace ProyectoMaquinaIndustrial.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/Activos")]
 [ApiController]
 [Produces("application/json")]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
@@ -179,7 +179,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
         if (!response.IsSuccess)
             return StatusCode(response.Status, response);
 
-        // 201 Created + encabezado Location: /api/Activo/{id}
+        // 201 Created + encabezado Location: /api/Activos/{id}
         return CreatedAtRoute("GetActivoById", new { idActivo = response.Data!.IdActivo }, response);
     }
 

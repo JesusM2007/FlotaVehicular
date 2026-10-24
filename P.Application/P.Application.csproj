@@ -13,12 +13,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\P.Domain\P.Domain.csproj" />
-    <ProjectReference Include="..\P.Infraestructure\P.Infraestructure.csproj" />
     <ProjectReference Include="..\P.Shared\P.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Mapster" Version="10.0.13" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
 

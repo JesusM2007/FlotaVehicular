@@ -7,7 +7,7 @@ using P.Domain.DTO;
 namespace ProyectoMaquinaIndustrial.Controllers;
 
 /// <summary>Consulta el catálogo de tipos de mantenimiento.</summary>
-[Route("api/[controller]")]
+[Route("api/TiposMantenimiento")]
 [ApiController]
 [Produces("application/json")]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]

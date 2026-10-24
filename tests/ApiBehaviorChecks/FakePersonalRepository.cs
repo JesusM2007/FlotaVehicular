@@ -1,6 +1,6 @@
 using P.Domain.DTO;
 using P.Domain.Entities;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 
 public sealed class FakePersonalData
 {
@@ -25,7 +25,7 @@ public sealed class FakeTecnicoRepository(FakePersonalData data) : ITecnicoRepos
         var filtered = data.Tecnicos.Values.Where(t =>
             (string.IsNullOrWhiteSpace(search.Name) || t.NombreCompleto.Contains(search.Name))
             && (!search.IdEspecialidad.HasValue || data.Relaciones.Any(r => r.IdTecnico == t.IdTecnico && r.IdEspecialidad == search.IdEspecialidad.Value))
-            && (!search.Disponibilidad.HasValue || t.Disponible == search.Disponibilidad.Value)).ToList();
+            && (!search.Disponible.HasValue || t.Disponible == search.Disponible.Value)).ToList();
 
         var descending = search.SortDirection.Equals("desc", StringComparison.OrdinalIgnoreCase);
         var byTariff = search.SortBy.Equals("tarifa", StringComparison.OrdinalIgnoreCase);
@@ -121,6 +121,8 @@ public sealed class FakeEspecialidadRepository(FakePersonalData data) : IEspecia
         => Task.FromResult(data.Especialidades.Values.Any(e => e.Descripcion.Contains(description)));
     public Task<bool> NombreExisteAsync(string nombre, int? excluirId = null, CancellationToken cancellationToken = default)
         => Task.FromResult(data.Especialidades.Values.Any(e => e.IdEspecialidad != excluirId && string.Equals(e.Nombre, nombre, StringComparison.OrdinalIgnoreCase)));
+    public Task<bool> HasReferencesAsync(int id, CancellationToken cancellationToken = default)
+        => Task.FromResult(data.Relaciones.Any(r => r.IdEspecialidad == id));
     public Task<Especialidad> AddAsync(Especialidad entity, CancellationToken cancellationToken = default)
     {
         entity.IdEspecialidad = data.Especialidades.Keys.DefaultIfEmpty(0).Max() + 1;

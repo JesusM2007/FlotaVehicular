@@ -1,5 +1,5 @@
 using P.Domain.Entities;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 
 public sealed class FakeInventarioData
 {

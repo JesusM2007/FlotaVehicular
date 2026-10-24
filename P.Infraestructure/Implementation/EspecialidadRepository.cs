@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
 using P.Infraestructure.Data;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 
 namespace P.Infraestructure.Implementation;
 
@@ -31,6 +31,10 @@ public class EspecialidadRepository : Repository<Especialidad, int>, IEspecialid
 
     public Task<bool> NombreExisteAsync(string nombre, int? excluirId = null, CancellationToken cancellationToken = default)
         => _context.Especialidad.AnyAsync(e => e.IdEspecialidad != excluirId && e.Nombre == nombre, cancellationToken);
+
+    public async Task<bool> HasReferencesAsync(int id, CancellationToken cancellationToken = default)
+        => await _context.TecnicoEspecialidad.AnyAsync(te => te.IdEspecialidad == id, cancellationToken)
+            || await _context.TipoMantenimiento.AnyAsync(tm => tm.IdEspecialidadRequerida == id, cancellationToken);
 
     public override async Task<Especialidad?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {

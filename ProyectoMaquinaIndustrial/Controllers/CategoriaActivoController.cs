@@ -6,7 +6,7 @@ using P.Application.Interfaces;
 
 namespace ProyectoMaquinaIndustrial.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/CategoriasActivo")]
 [ApiController]
 [Produces("application/json")]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]

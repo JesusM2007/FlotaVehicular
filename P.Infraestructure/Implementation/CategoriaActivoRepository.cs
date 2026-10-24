@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
 using P.Infraestructure.Data;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 
 namespace P.Infraestructure.Implementation;
 

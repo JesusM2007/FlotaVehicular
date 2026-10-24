@@ -1,6 +1,668 @@
-@ProyectoMaquinaIndustrial_HostAddress = http://localhost:5017
+@baseUrl = http://localhost:5017
+@categoriaId = 11
+@activoId = 11
+@tecnicoId = 9
+@especialidadId = 11
+@repuestoId = 11
+@proveedorId = 9
+@ordenId = 11
 
-GET {{ProyectoMaquinaIndustrial_HostAddress}}/weatherforecast/
-Accept: application/json
+# Casos del Avance 1 para el video. Inicia con el perfil http y Development.
+# Los IDs de arriba son ejemplos: reemplázalos con data.id... de cada POST.
+# Usa una base de demostración. Los POST repetidos con el mismo código/nombre devuelven 409.
+# GET y DELETE no llevan JSON. La imagen se envía como multipart/form-data desde Scalar.
+# Éxito: isSuccess=true, status=200/201, data con resultado; errores: 400/404/409.
+
+### GET iniciales: 200, lista/objeto/contador en data
+GET {{baseUrl}}/api/Activos
 
 ###
+GET {{baseUrl}}/api/CategoriasActivo
+
+###
+GET {{baseUrl}}/api/Tecnicos
+
+###
+GET {{baseUrl}}/api/Especialidades
+
+###
+GET {{baseUrl}}/api/Repuestos
+
+###
+GET {{baseUrl}}/api/Proveedores
+
+###
+GET {{baseUrl}}/api/OrdenesMantenimiento
+
+###
+GET {{baseUrl}}/api/EstadosActivo
+
+###
+GET {{baseUrl}}/api/EstadosOrden
+
+###
+GET {{baseUrl}}/api/TiposMantenimiento
+
+### 200: el filtro combinado sí debe aplicarse
+GET {{baseUrl}}/api/Tecnicos/search?idEspecialidad=1&disponible=true&sortBy=tarifa&sortDirection=asc&pageNumber=1&pageSize=5
+
+### 200: solo StockActual < StockMinimo
+GET {{baseUrl}}/api/Repuestos/stock-bajo
+
+### 200: comparar las ofertas sembradas del repuesto 1
+GET {{baseUrl}}/api/Repuestos/1/proveedores/comparacion
+
+### 400: paginación fuera de rango
+GET {{baseUrl}}/api/Activos/pagination/1/100
+
+### 404: recurso inexistente
+GET {{baseUrl}}/api/Activos/999999
+
+### 400: ordenamiento inválido
+GET {{baseUrl}}/api/Tecnicos/search?sortBy=color
+
+### CATEGORÍA: 201. Copia data.idCategoriaActivo a @categoriaId
+POST {{baseUrl}}/api/CategoriasActivo
+Content-Type: application/json
+
+{
+  "nombre": "Categoria video 001",
+  "descripcion": "Categoria creada para verificar el Avance 1.",
+  "intervaloMantenimientoHoras": 500,
+  "margenAvisoHoras": 50
+}
+
+### 200: actualización de categoría
+PUT {{baseUrl}}/api/CategoriasActivo/{{categoriaId}}
+Content-Type: application/json
+
+{
+  "nombre": "Categoria video actualizada 001",
+  "descripcion": "Categoria actualizada durante la demostracion.",
+  "intervaloMantenimientoHoras": 600,
+  "margenAvisoHoras": 60
+}
+
+### 200: categoría nueva sin activos; 409 si tiene activos
+DELETE {{baseUrl}}/api/CategoriasActivo/{{categoriaId}}
+
+### 400: falta descripción obligatoria
+POST {{baseUrl}}/api/CategoriasActivo
+Content-Type: application/json
+
+{
+  "nombre": "Categoria sin descripcion",
+  "intervaloMantenimientoHoras": 500,
+  "margenAvisoHoras": 50
+}
+
+### 409: nombre sembrado duplicado
+POST {{baseUrl}}/api/CategoriasActivo
+Content-Type: application/json
+
+{
+  "nombre": "Máquina CNC",
+  "descripcion": "Debe fallar por nombre duplicado.",
+  "intervaloMantenimientoHoras": 500,
+  "margenAvisoHoras": 50
+}
+
+### 409: categoría sembrada 2 tiene activos
+DELETE {{baseUrl}}/api/CategoriasActivo/2
+
+### ACTIVO: 201. Copia data.idActivo a @activoId
+POST {{baseUrl}}/api/Activos
+Content-Type: application/json
+
+{
+  "codigo": "VID-001",
+  "nombre": "Compresor de demostracion",
+  "descripcion": "Activo creado para verificar el Avance 1.",
+  "idCategoriaActivo": 3,
+  "fechaAdquisicion": "2024-01-15T00:00:00Z",
+  "costoReferencia": 15000,
+  "marca": "Marca Demo",
+  "modelo": "MD-100",
+  "numeroSerie": "SERIE-VIDEO-001",
+  "ubicacion": "Planta de prueba",
+  "criticidad": "Media",
+  "horasUsoUltimoPreventivo": 100,
+  "intervaloMantenimientoHoras": 500
+}
+
+### 200: conserva imagen y estado
+PUT {{baseUrl}}/api/Activos/{{activoId}}
+Content-Type: application/json
+
+{
+  "codigo": "VID-001",
+  "nombre": "Compresor de demostracion actualizado",
+  "descripcion": "Activo actualizado para verificar el Avance 1.",
+  "idCategoriaActivo": 3,
+  "fechaAdquisicion": "2024-01-15T00:00:00Z",
+  "costoReferencia": 15500,
+  "marca": "Marca Demo",
+  "modelo": "MD-101",
+  "numeroSerie": "SERIE-VIDEO-001",
+  "ubicacion": "Planta de prueba",
+  "criticidad": "Alta",
+  "horasUsoUltimoPreventivo": 120,
+  "intervaloMantenimientoHoras": 500
+}
+
+### IMAGEN: POST /api/Activos/{id}/image, 200; en Scalar seleccionar JPG/PNG/WEBP < 2 MB en el campo file.
+
+### 200: nuevo activo sin órdenes; queda Fuera de Servicio
+PUT {{baseUrl}}/api/Activos/{{activoId}}/estado
+Content-Type: application/json
+
+{
+  "estado": "Fuera de Servicio"
+}
+
+### 200: baja lógica, después de las otras operaciones del activo
+DELETE {{baseUrl}}/api/Activos/{{activoId}}
+
+### 400: código con formato inválido
+POST {{baseUrl}}/api/Activos
+Content-Type: application/json
+
+{
+  "codigo": "ACT-1",
+  "nombre": "Activo invalido",
+  "descripcion": "Debe fallar por formato de codigo.",
+  "idCategoriaActivo": 3,
+  "fechaAdquisicion": "2024-01-15T00:00:00Z",
+  "costoReferencia": 15000,
+  "marca": "Marca Demo",
+  "modelo": "MD-100",
+  "numeroSerie": "SERIE-VIDEO-INVALIDO",
+  "ubicacion": "Planta de prueba",
+  "criticidad": "Media",
+  "horasUsoUltimoPreventivo": 100,
+  "intervaloMantenimientoHoras": 500
+}
+
+### 404: categoría inexistente; cuerpo por lo demás válido
+POST {{baseUrl}}/api/Activos
+Content-Type: application/json
+
+{
+  "codigo": "VID-404",
+  "nombre": "Activo sin categoria",
+  "descripcion": "Debe fallar por categoria inexistente.",
+  "idCategoriaActivo": 999999,
+  "fechaAdquisicion": "2024-01-15T00:00:00Z",
+  "costoReferencia": 15000,
+  "marca": "Marca Demo",
+  "modelo": "MD-100",
+  "numeroSerie": "SERIE-VIDEO-404",
+  "ubicacion": "Planta de prueba",
+  "criticidad": "Media",
+  "horasUsoUltimoPreventivo": 100,
+  "intervaloMantenimientoHoras": 500
+}
+
+### 409: activo sembrado 1 tiene órdenes abiertas
+PUT {{baseUrl}}/api/Activos/1/estado
+Content-Type: application/json
+
+{
+  "estado": "Fuera de Servicio"
+}
+
+### 409: no se puede dar de baja un activo con órdenes
+DELETE {{baseUrl}}/api/Activos/1
+
+### TÉCNICO: 201. Copia data.idTecnico a @tecnicoId
+POST {{baseUrl}}/api/Tecnicos
+Content-Type: application/json
+
+{
+  "identificacion": "VID-TEC-001",
+  "nombreCompleto": "Tecnico de demostracion",
+  "telefono": "8888-1111",
+  "correo": "tecnico.video@example.com",
+  "disponible": true,
+  "tarifaHora": 4500,
+  "activo": true
+}
+
+### 200: actualiza datos y disponibilidad
+PUT {{baseUrl}}/api/Tecnicos/{{tecnicoId}}
+Content-Type: application/json
+
+{
+  "identificacion": "VID-TEC-001",
+  "nombreCompleto": "Tecnico de demostracion actualizado",
+  "telefono": "8888-1111",
+  "correo": "tecnico.video@example.com",
+  "disponible": false,
+  "tarifaHora": 4700,
+  "activo": true
+}
+
+### ESPECIALIDAD: 201. Copia data.idEspecialidad a @especialidadId
+POST {{baseUrl}}/api/Especialidades
+Content-Type: application/json
+
+{
+  "nombre": "Especialidad video 001",
+  "descripcion": "Especialidad creada para verificar asociaciones."
+}
+
+### 200: actualiza especialidad
+PUT {{baseUrl}}/api/Especialidades/{{especialidadId}}
+Content-Type: application/json
+
+{
+  "nombre": "Especialidad video actualizada 001",
+  "descripcion": "Especialidad actualizada para verificar el Avance 1."
+}
+
+### 201: asocia técnico y especialidad con certificación
+POST {{baseUrl}}/api/Tecnicos/{{tecnicoId}}/especialidades
+Content-Type: application/json
+
+{
+  "idEspecialidad": {{especialidadId}},
+  "nivelCertificacion": "Avanzado",
+  "fechaObtencion": "2022-05-10T00:00:00Z"
+}
+
+### 409: repetir exactamente la asociación anterior
+POST {{baseUrl}}/api/Tecnicos/{{tecnicoId}}/especialidades
+Content-Type: application/json
+
+{
+  "idEspecialidad": {{especialidadId}},
+  "nivelCertificacion": "Avanzado",
+  "fechaObtencion": "2022-05-10T00:00:00Z"
+}
+
+### 409: especialidad referenciada por el técnico
+DELETE {{baseUrl}}/api/Especialidades/{{especialidadId}}
+
+### 200: elimina solo el vínculo
+DELETE {{baseUrl}}/api/Tecnicos/{{tecnicoId}}/especialidades/{{especialidadId}}
+
+### 200: ya sin vínculos, especialidad nueva se puede borrar
+DELETE {{baseUrl}}/api/Especialidades/{{especialidadId}}
+
+### 200: técnico nuevo sin órdenes se puede borrar
+DELETE {{baseUrl}}/api/Tecnicos/{{tecnicoId}}
+
+### 400: correo inválido
+POST {{baseUrl}}/api/Tecnicos
+Content-Type: application/json
+
+{
+  "identificacion": "VID-TEC-ERR",
+  "nombreCompleto": "Tecnico de error",
+  "telefono": "8888-1111",
+  "correo": "sin-arroba",
+  "disponible": true,
+  "tarifaHora": 4500,
+  "activo": true
+}
+
+### 409: especialidad sembrada 1 referenciada por técnicos y tipos
+DELETE {{baseUrl}}/api/Especialidades/1
+
+### REPUESTO: 201. Copia data.idRepuesto a @repuestoId
+POST {{baseUrl}}/api/Repuestos
+Content-Type: application/json
+
+{
+  "codigo": "VID-REP-001",
+  "nombre": "Filtro de demostracion",
+  "descripcion": "Repuesto creado para verificar el Avance 1.",
+  "unidadMedida": "Unidad",
+  "stockActual": 2,
+  "stockMinimo": 5
+}
+
+### 200: stock igual al mínimo deja de aparecer en stock-bajo
+PUT {{baseUrl}}/api/Repuestos/{{repuestoId}}
+Content-Type: application/json
+
+{
+  "codigo": "VID-REP-001",
+  "nombre": "Filtro de demostracion actualizado",
+  "descripcion": "Repuesto actualizado para verificar el Avance 1.",
+  "unidadMedida": "Unidad",
+  "stockActual": 5,
+  "stockMinimo": 5
+}
+
+### PROVEEDOR: 201. Copia data.idProveedor a @proveedorId
+POST {{baseUrl}}/api/Proveedores
+Content-Type: application/json
+
+{
+  "nombre": "Proveedor video 001",
+  "contacto": "Contacto de prueba",
+  "telefono": "8888-2222",
+  "correo": "proveedor.video@example.com",
+  "direccion": "Zona industrial de prueba",
+  "condicionesGenerales": "Pago a 30 dias."
+}
+
+### 200: actualiza condiciones generales
+PUT {{baseUrl}}/api/Proveedores/{{proveedorId}}
+Content-Type: application/json
+
+{
+  "nombre": "Proveedor video actualizado 001",
+  "contacto": "Contacto de prueba",
+  "telefono": "8888-2222",
+  "correo": "proveedor.video@example.com",
+  "direccion": "Zona industrial de prueba",
+  "condicionesGenerales": "Pago a 15 dias."
+}
+
+### 201: asocia proveedor al repuesto
+POST {{baseUrl}}/api/Repuestos/{{repuestoId}}/proveedores
+Content-Type: application/json
+
+{
+  "idProveedor": {{proveedorId}},
+  "precioOfrecido": 1200,
+  "tiempoEntregaDias": 3,
+  "descripcion": "Oferta de demostracion."
+}
+
+### 409: repetir la asociación anterior
+POST {{baseUrl}}/api/Repuestos/{{repuestoId}}/proveedores
+Content-Type: application/json
+
+{
+  "idProveedor": {{proveedorId}},
+  "precioOfrecido": 1200,
+  "tiempoEntregaDias": 3,
+  "descripcion": "Oferta repetida."
+}
+
+### 200: cambia precio/plazo solo para esta pareja
+PUT {{baseUrl}}/api/Repuestos/{{repuestoId}}/proveedores/{{proveedorId}}
+Content-Type: application/json
+
+{
+  "precioOfrecido": 1100,
+  "tiempoEntregaDias": 2,
+  "descripcion": "Oferta actualizada."
+}
+
+### 400: stock negativo
+POST {{baseUrl}}/api/Repuestos
+Content-Type: application/json
+
+{
+  "codigo": "VID-REP-ERR",
+  "nombre": "Repuesto invalido",
+  "descripcion": "Debe fallar por stock negativo.",
+  "unidadMedida": "Unidad",
+  "stockActual": -1,
+  "stockMinimo": 5
+}
+
+### 409: código REP-001 ya existe en el seed
+POST {{baseUrl}}/api/Repuestos
+Content-Type: application/json
+
+{
+  "codigo": "REP-001",
+  "nombre": "Repuesto duplicado",
+  "descripcion": "Debe fallar por codigo duplicado.",
+  "unidadMedida": "Unidad",
+  "stockActual": 2,
+  "stockMinimo": 5
+}
+
+### 200: borra el repuesto nuevo y sus ofertas; conserva el proveedor
+DELETE {{baseUrl}}/api/Repuestos/{{repuestoId}}
+
+### 200: borra el proveedor nuevo y sus vínculos; conserva repuestos
+DELETE {{baseUrl}}/api/Proveedores/{{proveedorId}}
+
+### ORDEN: 201. Copia data.idOrdenMantenimiento a @ordenId
+# El servidor genera codigo y fija el estado inicial Solicitada.
+POST {{baseUrl}}/api/OrdenesMantenimiento
+Content-Type: application/json
+
+{
+  "idActivo": 1,
+  "idTipoMantenimiento": 1,
+  "prioridad": "Alta",
+  "motivo": "Vibracion anormal detectada durante la inspeccion.",
+  "idUsuarioSolicitante": 1
+}
+
+### CONSULTAS ADICIONALES. Todas devuelven 200; si no hay coincidencias, data=[] o false.
+### Activos: detalle, orden, paginación, conteo, nombre, existencia, filtros y máximo costo
+GET {{baseUrl}}/api/Activos/1
+
+###
+GET {{baseUrl}}/api/Activos/SortDesc
+
+###
+GET {{baseUrl}}/api/Activos/pagination/1/5
+
+###
+GET {{baseUrl}}/api/Activos/Count
+
+###
+GET {{baseUrl}}/api/Activos/Centro/Name
+
+###
+GET {{baseUrl}}/api/Activos/video-inexistente/exists
+
+###
+GET {{baseUrl}}/api/Activos/by-categoria-activo/2
+
+###
+GET {{baseUrl}}/api/Activos/by-estado-activo/1
+
+###
+GET {{baseUrl}}/api/Activos/1000/PriceHigher
+
+###
+GET {{baseUrl}}/api/Activos/TopPrice
+
+### Categorías: detalle, orden, paginación, conteo, nombre y existencia
+GET {{baseUrl}}/api/CategoriasActivo/1
+
+###
+GET {{baseUrl}}/api/CategoriasActivo/SortDesc
+
+###
+GET {{baseUrl}}/api/CategoriasActivo/pagination/1/5
+
+###
+GET {{baseUrl}}/api/CategoriasActivo/Count
+
+###
+GET {{baseUrl}}/api/CategoriasActivo/CNC/Name
+
+###
+GET {{baseUrl}}/api/CategoriasActivo/video-inexistente/exists
+
+### Técnicos: listado filtrado, detalle, orden, paginación, conteo y tarifas
+GET {{baseUrl}}/api/Tecnicos?idEspecialidad=1&disponible=true
+
+###
+GET {{baseUrl}}/api/Tecnicos/1
+
+###
+GET {{baseUrl}}/api/Tecnicos/SortDesc
+
+###
+GET {{baseUrl}}/api/Tecnicos/pagination/1/5
+
+###
+GET {{baseUrl}}/api/Tecnicos/Count
+
+###
+GET {{baseUrl}}/api/Tecnicos/Sebastian/Name
+
+###
+GET {{baseUrl}}/api/Tecnicos/4000/PriceHigher
+
+###
+GET {{baseUrl}}/api/Tecnicos/TopPrice
+
+###
+GET {{baseUrl}}/api/Tecnicos/disponibles/by-especialidad/1
+
+### Especialidades: detalle, orden, paginación, conteo, nombre y existencia
+GET {{baseUrl}}/api/Especialidades/1
+
+###
+GET {{baseUrl}}/api/Especialidades/SortDesc
+
+###
+GET {{baseUrl}}/api/Especialidades/pagination/1/5
+
+###
+GET {{baseUrl}}/api/Especialidades/Count
+
+###
+GET {{baseUrl}}/api/Especialidades/CNC/Name
+
+###
+GET {{baseUrl}}/api/Especialidades/video-inexistente/exists
+
+### Repuestos: detalle, orden, paginación, conteo, nombre y existencia
+GET {{baseUrl}}/api/Repuestos/1
+
+###
+GET {{baseUrl}}/api/Repuestos/SortDesc
+
+###
+GET {{baseUrl}}/api/Repuestos/pagination/1/5
+
+###
+GET {{baseUrl}}/api/Repuestos/Count
+
+###
+GET {{baseUrl}}/api/Repuestos/Rodamiento/Name
+
+###
+GET {{baseUrl}}/api/Repuestos/video-inexistente/exists
+
+### Proveedores: detalle, orden, paginación, conteo y nombre
+GET {{baseUrl}}/api/Proveedores/1
+
+###
+GET {{baseUrl}}/api/Proveedores/SortDesc
+
+###
+GET {{baseUrl}}/api/Proveedores/pagination/1/5
+
+###
+GET {{baseUrl}}/api/Proveedores/Count
+
+###
+GET {{baseUrl}}/api/Proveedores/Lubricantes/Name
+
+### Órdenes: detalle, orden, paginación, conteo, código y filtros
+GET {{baseUrl}}/api/OrdenesMantenimiento/1
+
+###
+GET {{baseUrl}}/api/OrdenesMantenimiento/SortDesc
+
+###
+GET {{baseUrl}}/api/OrdenesMantenimiento/pagination/1/5
+
+###
+GET {{baseUrl}}/api/OrdenesMantenimiento/Count
+
+###
+GET {{baseUrl}}/api/OrdenesMantenimiento/ORD-2026-0001/Codigo
+
+###
+GET {{baseUrl}}/api/OrdenesMantenimiento/by-activo/1
+
+###
+GET {{baseUrl}}/api/OrdenesMantenimiento/by-tipo-mantenimiento/1
+
+###
+GET {{baseUrl}}/api/OrdenesMantenimiento/by-estado-orden/1
+
+### Estado de activo: detalle, orden, paginación, conteo y nombre
+GET {{baseUrl}}/api/EstadosActivo/1
+
+###
+GET {{baseUrl}}/api/EstadosActivo/SortDesc
+
+###
+GET {{baseUrl}}/api/EstadosActivo/pagination/1/5
+
+###
+GET {{baseUrl}}/api/EstadosActivo/Count
+
+###
+GET {{baseUrl}}/api/EstadosActivo/Operativo/Name
+
+### Estado de orden: detalle, orden, paginación, conteo y nombre
+GET {{baseUrl}}/api/EstadosOrden/1
+
+###
+GET {{baseUrl}}/api/EstadosOrden/SortDesc
+
+###
+GET {{baseUrl}}/api/EstadosOrden/pagination/1/5
+
+###
+GET {{baseUrl}}/api/EstadosOrden/Count
+
+###
+GET {{baseUrl}}/api/EstadosOrden/Solicitada/Name
+
+### Tipo de mantenimiento: detalle, orden, paginación, conteo, nombre, existencia y especialidad
+GET {{baseUrl}}/api/TiposMantenimiento/1
+
+###
+GET {{baseUrl}}/api/TiposMantenimiento/SortDesc
+
+###
+GET {{baseUrl}}/api/TiposMantenimiento/pagination/1/5
+
+###
+GET {{baseUrl}}/api/TiposMantenimiento/Count
+
+###
+GET {{baseUrl}}/api/TiposMantenimiento/Preventivo/Name
+
+###
+GET {{baseUrl}}/api/TiposMantenimiento/video-inexistente/exists
+
+###
+GET {{baseUrl}}/api/TiposMantenimiento/by-especialidad-requerida/1
+
+### 200: comprobar nombreEstadoOrden=Solicitada
+GET {{baseUrl}}/api/OrdenesMantenimiento/{{ordenId}}
+
+### 400: prioridad inválida
+POST {{baseUrl}}/api/OrdenesMantenimiento
+Content-Type: application/json
+
+{
+  "idActivo": 1,
+  "idTipoMantenimiento": 1,
+  "prioridad": "Urgentisima",
+  "motivo": "Vibracion anormal detectada durante la inspeccion.",
+  "idUsuarioSolicitante": 1
+}
+
+### 404: activo inexistente
+POST {{baseUrl}}/api/OrdenesMantenimiento
+Content-Type: application/json
+
+{
+  "idActivo": 999999,
+  "idTipoMantenimiento": 1,
+  "prioridad": "Alta",
+  "motivo": "Vibracion anormal detectada durante la inspeccion.",
+  "idUsuarioSolicitante": 1
+}

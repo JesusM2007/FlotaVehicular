@@ -6,7 +6,7 @@ using P.Domain.DTO;
 
 namespace ProyectoMaquinaIndustrial.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/Especialidades")]
 [ApiController]
 [Produces("application/json")]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
@@ -129,6 +129,21 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
         [FromBody] EspecialidadUpdateDto dto, CancellationToken cancellationToken = default)
     {
         var response = await _service.UpdateAsync(idEspecialidad, dto, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    /// <summary>Elimina una especialidad sin relaciones activas.</summary>
+    [HttpDelete("{idEspecialidad:int}")]
+    [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Eliminar especialidad")]
+    [EndpointDescription("Responde 409 si tiene técnicos o tipos de mantenimiento asociados.")]
+    public async Task<ActionResult<Result<int>>> DeleteAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEspecialidad,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.DeleteAsync(idEspecialidad, cancellationToken);
         return StatusCode(response.Status, response);
     }
 }

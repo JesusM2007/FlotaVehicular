@@ -28,9 +28,10 @@ public static class ActivoChecks
         var input = new ActivoCreateDto { Codigo = "ACT-001", Nombre = "Bomba principal", Descripcion = "Bomba de prueba",
             IdCategoriaActivo = 1, FechaAdquisicion = DateTime.Today.AddYears(-3).AddDays(1), CostoReferencia = 100,
             Marca = "Marca", Modelo = "Modelo", NumeroSerie = "SN-1", Ubicacion = "Planta", Criticidad = "Alta", IntervaloMantenimientoHoras = 100 };
-        var created = await Send(HttpMethod.Post, "api/Activo", input, 201);
+        await Send(HttpMethod.Post, "api/Activos", input with { Codigo = "sin-formato" }, 400);
+        var created = await Send(HttpMethod.Post, "api/Activos", input, 201);
         var id = created.GetProperty("data").GetProperty("idActivo").GetInt32();
-        var path = $"api/Activo/{id}";
+        var path = $"api/Activos/{id}";
         var data = created.GetProperty("data");
         check(data.GetProperty("antiguedadAnios").GetInt32() == 2, "Antigüedad antes del aniversario incorrecta");
         check(data.GetProperty("categoria").GetProperty("intervaloMantenimientoHoras").GetDecimal() == 250, "Se confundió el intervalo del activo con el de la categoría");
@@ -41,7 +42,7 @@ public static class ActivoChecks
         await Send(HttpMethod.Put, path + "/estado", new { Estado = "Operativo" }, 400);
         await Send(HttpMethod.Put, path + "/estado", new { Estado = "En Mantenimiento" }, 400);
         await Send(HttpMethod.Put, path + "/estado", new { }, 400);
-        await Send(HttpMethod.Put, "api/Activo/999/estado", new { Estado = "Fuera de Servicio" }, 404);
+        await Send(HttpMethod.Put, "api/Activos/999/estado", new { Estado = "Fuera de Servicio" }, 404);
         var updated = await Send(HttpMethod.Put, path + "/estado", new { Estado = "Fuera de Servicio" }, 200);
         check(updated.GetProperty("data").GetProperty("nombreEstado").GetString() == "Fuera de Servicio", "El estado no se guardó");
 
@@ -58,7 +59,7 @@ public static class ActivoChecks
         var order = data.GetProperty("ordenes")[0];
         check(order.GetProperty("codigo").GetString() == "ORD-001" && order.GetProperty("tipoMantenimiento").GetString() == "Preventivo"
             && order.GetProperty("prioridad").GetString() == "Alta" && order.GetProperty("estado").GetString() == "Solicitada", "Resumen de órdenes incompleto");
-        foreach (var listPath in new[] { "api/Activo", "api/Activo/by-categoria-activo/1", "api/Activo/by-estado-activo/3" })
+        foreach (var listPath in new[] { "api/Activos", "api/Activos/by-categoria-activo/1", "api/Activos/by-estado-activo/3" })
         {
             var list = (await Send(HttpMethod.Get, listPath, null, 200)).GetProperty("data");
             check(list.GetArrayLength() == 1 && list[0].GetProperty("cantidadOrdenes").GetInt32() == 1, "Listado filtrado sin conteo");
@@ -86,7 +87,7 @@ public static class ActivoChecks
         await Upload(path + "/image", [], "vacia.png", 400);
         await Upload(path + "/image", new byte[ActivoService.MaxImageSize + 1], "grande.png", 400);
         await Upload(path + "/image", png, "imagen.png", 400, false);
-        await Upload("api/Activo/999/image", png, "imagen.png", 404);
+        await Upload("api/Activos/999/image", png, "imagen.png", 404);
         check(Directory.GetFiles(imageDirectory).Length == 0, "Una carga inválida escribió archivos");
         var upload = await Upload(path + "/image", png, "../../imagen.PNG", 200);
         var url = upload.GetProperty("data").GetString()!;
@@ -124,6 +125,6 @@ public static class ActivoChecks
         await Send(HttpMethod.Delete, path, null, 404);
         await Send(HttpMethod.Put, path + "/estado", new { Estado = "Fuera de Servicio" }, 404);
         await Upload(path + "/image", png, "imagen.png", 404);
-        check((await Send(HttpMethod.Get, "api/Activo", null, 200)).GetProperty("data").GetArrayLength() == 0, "El activo dado de baja sigue en el listado");
+        check((await Send(HttpMethod.Get, "api/Activos", null, 200)).GetProperty("data").GetArrayLength() == 0, "El activo dado de baja sigue en el listado");
     }
 }

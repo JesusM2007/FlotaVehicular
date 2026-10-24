@@ -17,7 +17,7 @@ public record class TecnicoSearchDto : IValidatableObject
 
     /// <summary>Filtra por disponibilidad operativa.</summary>
     /// <example>true</example>
-    public bool? Disponibilidad { get; set; }
+    public bool? Disponible { get; set; }
 
     /// <summary>Campo de ordenamiento: nombre o tarifa.</summary>
     /// <example>nombre</example>

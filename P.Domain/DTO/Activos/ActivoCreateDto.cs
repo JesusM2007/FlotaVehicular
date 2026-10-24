@@ -17,6 +17,7 @@ public record class ActivoCreateDto
     /// <example>EXC-001</example>
     [Required(ErrorMessage = "El código del activo es obligatorio.")]
     [StringLength(50, MinimumLength = 2, ErrorMessage = "El código debe tener entre 2 y 50 caracteres.")]
+    [RegularExpression("^[A-Z]{2,5}(?:-[0-9]{2})?-[0-9]{3,6}$", ErrorMessage = "El código debe tener formato ABC-001 o ABC-02-001.")]
     public string Codigo { get; set; } = "";
 
     /// <summary>Nombre identificable de la máquina o equipo.</summary>

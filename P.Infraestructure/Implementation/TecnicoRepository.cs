@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
 using P.Infraestructure.Data;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 
 namespace P.Infraestructure.Implementation;
 
@@ -78,8 +78,8 @@ public class TecnicoRepository : Repository<Tecnico, int>, ITecnicoRepository
             query = query.Where(tecnico => tecnico.NombreCompleto.Contains(search.Name));
         if (search.IdEspecialidad.HasValue)
             query = query.Where(tecnico => tecnico.TecnicoEspecialidades.Any(te => te.IdEspecialidad == search.IdEspecialidad.Value));
-        if (search.Disponibilidad.HasValue)
-            query = query.Where(tecnico => tecnico.Disponible == search.Disponibilidad.Value);
+        if (search.Disponible.HasValue)
+            query = query.Where(tecnico => tecnico.Disponible == search.Disponible.Value);
 
         var totalRecords = await query.CountAsync(cancellationToken);
         query = search.SortBy.ToLowerInvariant() switch

@@ -1,4 +1,4 @@
-namespace P.Infraestructure.Interfaces;
+namespace P.Application.Interfaces.Repositories;
 
 /// <summary>
 /// Operaciones de acceso a datos. Cada escritura guarda los cambios del contexto.

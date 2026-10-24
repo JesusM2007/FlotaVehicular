@@ -1,6 +1,6 @@
 using P.Domain.Entities;
 
-namespace P.Infraestructure.Interfaces;
+namespace P.Application.Interfaces.Repositories;
 
 public interface IEspecialidadRepository : IRepository<Especialidad, int>
 {
@@ -17,5 +17,7 @@ public interface IEspecialidadRepository : IRepository<Especialidad, int>
     Task<bool> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
 
     Task<bool> NombreExisteAsync(string nombre, int? excluirId = null, CancellationToken cancellationToken = default);
+
+    Task<bool> HasReferencesAsync(int id, CancellationToken cancellationToken = default);
 
 }

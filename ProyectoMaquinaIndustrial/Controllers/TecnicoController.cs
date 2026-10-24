@@ -6,7 +6,7 @@ using P.Domain.DTO;
 
 namespace ProyectoMaquinaIndustrial.Controllers;
 
-[Route("api/[controller]")]
+[Route("api/Tecnicos")]
 [ApiController]
 [Produces("application/json")]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
@@ -27,7 +27,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     [EndpointDescription("Filtros opcionales combinables: idEspecialidad y disponible (true o false). Sin coincidencias devuelve una lista vacía.")]
     public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> GetAllAsync([FromQuery] TecnicoSearchDto search, CancellationToken cancellationToken = default)
     {
-        var response = search.IdEspecialidad.HasValue || search.Disponibilidad.HasValue || !string.IsNullOrWhiteSpace(search.Name)
+        var response = search.IdEspecialidad.HasValue || search.Disponible.HasValue || !string.IsNullOrWhiteSpace(search.Name)
             ? await _service.SearchAsync(search, cancellationToken)
             : await _service.GetAllAsync(cancellationToken);
         return StatusCode(response.Status, response);

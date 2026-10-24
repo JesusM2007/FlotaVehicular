@@ -5,7 +5,7 @@ using MapsterMapper;
 using P.Application.Interfaces;
 using P.Domain.DTO;
 using P.Domain.Entities;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 
 namespace P.Application.Implementation;
 
@@ -105,6 +105,21 @@ public class EspecialidadService : IEspecialidadService
         if (!await _repository.UpdateAsync(entity, cancellationToken))
             return Result<EspecialidadDetailDto>.Failure(404, "Not Found", "No se encontró la especialidad.", "NO_ENCONTRADO");
         return await GetByIdAsync(id, cancellationToken);
+    }
+
+    public async Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        if (await _repository.GetByIdAsync(id, cancellationToken) is null)
+            return Result<int>.Failure(404, "Not Found", "No se encontró la especialidad.", "NO_ENCONTRADO");
+
+        if (await _repository.HasReferencesAsync(id, cancellationToken))
+            return Result<int>.Failure(409, "Conflict", "No se puede eliminar: la especialidad tiene técnicos o tipos de mantenimiento asociados.", "TIENE_REFERENCIAS");
+
+        if (!await _repository.DeleteAsync(id, cancellationToken))
+            return Result<int>.Failure(404, "Not Found", "No se encontró la especialidad.", "NO_ENCONTRADO");
+
+        _logger.LogInformation("Especialidad {IdEspecialidad} eliminada", id);
+        return Result<int>.Success(id, 200, "OK", "Especialidad eliminada.");
     }
 
     private static EspecialidadCreateDto Normalizar(EspecialidadCreateDto dto) => dto with

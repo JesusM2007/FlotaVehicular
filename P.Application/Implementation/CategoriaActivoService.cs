@@ -5,7 +5,7 @@ using P.Domain.DTO;
 using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Domain.Entities;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 
 namespace P.Application.Implementation;
 

@@ -29,7 +29,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             logger.LogError(exception, "Error no controlado {TraceId} en {Method} {Path}",
                 traceId, httpContext.Request.Method, httpContext.Request.Path);
         }
-        else if (status == 409)
+        else
         {
             logger.LogWarning(exception, "Excepción convertida en {StatusCode} {TraceId} en {Method} {Path}",
                 status, traceId, httpContext.Request.Method, httpContext.Request.Path);

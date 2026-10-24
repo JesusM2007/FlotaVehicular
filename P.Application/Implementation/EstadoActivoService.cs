@@ -4,7 +4,7 @@ using MapsterMapper;
 using P.Application.Interfaces;
 using P.Domain.DTO;
 using P.Domain.Entities;
-using P.Infraestructure.Interfaces;
+using P.Application.Interfaces.Repositories;
 
 namespace P.Application.Implementation;
 
