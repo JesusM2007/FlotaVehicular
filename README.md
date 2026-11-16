@@ -4,12 +4,15 @@ API ASP.NET Core 10 para el Avance 1 de ISW-621, contextualizada para el manteni
 
 Los vehículos manejan código interno, placa, VIN, año, combustible, ubicación, criticidad y mantenimiento preventivo por kilometraje. La base de datos predeterminada es `ProyectoWeb2VehicularDB`.
 
-Configura `ConnectionStrings:DefaultConnection` para tu SQL Server. En Development, guarda las contraseñas de los datos iniciales en User Secrets (sustituye los valores de ejemplo por tus claves):
+La cadena de conexión y las contraseñas de los datos iniciales no se guardan en `appsettings.json`. En Development, configúralas con User Secrets (sustituye los valores de ejemplo por los de tu equipo):
 
 ```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=ProyectoWeb2VehicularDB;Encrypt=false;Trusted_Connection=True" --project ProyectoMaquinaIndustrial/ProyectoMaquinaIndustrial.csproj
 dotnet user-secrets set "Seed:AdminPassword" "TU_CLAVE_ADMIN" --project ProyectoMaquinaIndustrial/ProyectoMaquinaIndustrial.csproj
 dotnet user-secrets set "Seed:DemoPassword" "TU_CLAVE_DEMO" --project ProyectoMaquinaIndustrial/ProyectoMaquinaIndustrial.csproj
 ```
+
+El origen permitido para el FrontEnd se configura en `Cors:AllowedOrigins`. El valor de desarrollo es `http://localhost:5173`; para otro puerto o para producción debe sobrescribirse en la configuración del ambiente.
 
 Al iniciar, la API aplica migraciones y datos iniciales automáticamente. Para compilar y comprobar el contrato HTTP:
 

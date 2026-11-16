@@ -24,12 +24,14 @@ public record class ActivoCreateDto
     /// <example>Pickup de operaciones 01</example>
     [Required(ErrorMessage = "El nombre del activo es obligatorio.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 100 caracteres.")]
+    [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string Nombre { get; set; } = "";
 
     /// <summary>Descripción breve para identificar el uso o configuración del activo.</summary>
     /// <example>Vehículo asignado a supervisión de rutas regionales.</example>
     [Required(ErrorMessage = "La descripción es obligatoria.")]
     [StringLength(500, ErrorMessage = "La descripción no puede superar 500 caracteres.")]
+    [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string Descripcion { get; set; } = "";
 
     /// <summary>Identificador de la categoría del activo.</summary>
@@ -51,12 +53,14 @@ public record class ActivoCreateDto
     /// <example>Toyota</example>
     [Required(ErrorMessage = "La marca es obligatoria.")]
     [StringLength(80, ErrorMessage = "La marca no puede superar 80 caracteres.")]
+    [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string Marca { get; set; } = "";
 
     /// <summary>Modelo comercial del fabricante.</summary>
     /// <example>Hilux</example>
     [Required(ErrorMessage = "El modelo es obligatorio.")]
     [StringLength(80, ErrorMessage = "El modelo no puede superar 80 caracteres.")]
+    [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string Modelo { get; set; } = "";
 
     /// <summary>Placa única del vehículo.</summary>
@@ -70,6 +74,7 @@ public record class ActivoCreateDto
     /// <example>8AJHA3CD4M1234567</example>
     [Required(ErrorMessage = "El VIN es obligatorio.")]
     [StringLength(17, MinimumLength = 11, ErrorMessage = "El VIN debe tener entre 11 y 17 caracteres.")]
+    [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string Vin { get; set; } = "";
 
     /// <summary>Año modelo del vehículo.</summary>
@@ -87,6 +92,7 @@ public record class ActivoCreateDto
     /// <example>Plantel central - San José</example>
     [Required(ErrorMessage = "La ubicación es obligatoria.")]
     [StringLength(200, ErrorMessage = "La ubicación no puede superar 200 caracteres.")]
+    [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string Ubicacion { get; set; } = "";
 
     /// <summary>Nivel de criticidad operativa del activo.</summary>

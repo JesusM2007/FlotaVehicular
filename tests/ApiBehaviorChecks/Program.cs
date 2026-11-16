@@ -25,10 +25,16 @@ using ProyectoMaquinaIndustrial.Handlers;
 // Este host no ejecuta Program.cs de la API ni registra AppDbContext.
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls("http://127.0.0.1:0");
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+{
+    ["Cors:AllowedOrigins:0"] = "http://localhost:5173"
+});
 var logs = new CapturedLogs();
 builder.Logging.ClearProviders();
 builder.Logging.AddProvider(logs);
 builder.Services.AddApiControllers().AddApplicationPart(typeof(ActivoController).Assembly);
+builder.Services.AddApiCors(builder.Configuration);
 builder.Services.AddOpenApi();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -56,10 +62,12 @@ foreach (var contract in typeof(IActivoService).Assembly.GetTypes()
     builder.Services.AddScoped(contract, implementation);
 }
 await using var app = builder.Build();
+app.UseApiSecurityHeaders();
 app.UseExceptionHandler();
 app.UseApiErrorHandling();
 using var imageProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(imageDirectory);
 app.UseStaticFiles(new StaticFileOptions { FileProvider = imageProvider, RequestPath = ActivoService.ActivoImagesUrl.TrimEnd('/') });
+app.UseCors(ApiConfiguration.FrontendCorsPolicy);
 app.MapControllers();
 app.MapOpenApi();
 await app.StartAsync();
@@ -84,7 +92,37 @@ try
         Check(!string.IsNullOrWhiteSpace(body.GetProperty("traceId").GetString()), "Falta traceId");
         Check(body.GetProperty("timestamp").GetDateTime().Kind == DateTimeKind.Utc, "Timestamp no UTC");
         Check(body.TryGetProperty("codigo", out _) && body.TryGetProperty("mensaje", out _), "Faltan campos del contrato");
+        Check(response.Headers.TryGetValues("X-Content-Type-Options", out var contentTypeOptions)
+            && contentTypeOptions.Single() == "nosniff", "Falta X-Content-Type-Options");
+        Check(response.Headers.TryGetValues("X-Frame-Options", out var frameOptions)
+            && frameOptions.Single() == "DENY", "Falta X-Frame-Options");
+        Check(response.Headers.TryGetValues("Content-Security-Policy", out var csp)
+            && csp.Single() == "default-src 'none'; frame-ancestors 'none'", "Falta Content-Security-Policy");
+        Check(!response.Headers.Contains("Server"), "Kestrel expuso el header Server");
         return body;
+    }
+
+    using (var allowedCors = new HttpRequestMessage(HttpMethod.Get, "api/Activos"))
+    {
+        allowedCors.Headers.Add("Origin", "http://localhost:5173");
+        using var response = await client.SendAsync(allowedCors);
+        Check(response.Headers.TryGetValues("Access-Control-Allow-Origin", out var origins)
+            && origins.Single() == "http://localhost:5173", "CORS no autorizó el FrontEnd configurado");
+    }
+    using (var blockedCors = new HttpRequestMessage(HttpMethod.Get, "api/Activos"))
+    {
+        blockedCors.Headers.Add("Origin", "https://example.com");
+        using var response = await client.SendAsync(blockedCors);
+        Check(!response.Headers.Contains("Access-Control-Allow-Origin"), "CORS autorizó un origen desconocido");
+    }
+    using (var blockedMethod = new HttpRequestMessage(HttpMethod.Options, "api/Activos"))
+    {
+        blockedMethod.Headers.Add("Origin", "http://localhost:5173");
+        blockedMethod.Headers.Add("Access-Control-Request-Method", "PATCH");
+        using var response = await client.SendAsync(blockedMethod);
+        Check(!response.Headers.TryGetValues("Access-Control-Allow-Methods", out var methods)
+            || !methods.Any(value => value.Split(',').Any(method => method.Trim() == "PATCH")),
+            "CORS autorizó el verbo PATCH");
     }
 
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
@@ -118,7 +156,8 @@ try
 
     foreach (var path in new[] { "api/Activos/0", "api/Activos/-1", "api/Activos/by-categoria-activo/0",
         "api/Activos/pagination/0/10", "api/Activos/pagination/1/0", "api/Activos/pagination/1/101",
-        "api/Activos/pagination/2147483647/100", "api/Activos/%20/Name", "api/Activos/-1/PriceHigher" })
+        "api/Activos/pagination/2147483647/100", "api/Activos/%20/Name",
+        "api/Activos/%27%20OR%201%3D1%20--/Name", "api/Activos/-1/PriceHigher" })
     {
         var calls = FakeRepository.Calls;
         var error = await Get(path, 400);
@@ -145,6 +184,15 @@ try
     // Escrituras de Activo (alta, edicion, baja logica): validacion 400 y 404 sin tocar la base.
     using (var response = await client.PostAsJsonAsync("api/Activos", new { codigo = "X" }))
         Check((int)response.StatusCode == 400, $"POST api/Activos inválido: {response.StatusCode}: {await response.Content.ReadAsStringAsync()}. {logs.Entries.LastOrDefault(log => log.Level == LogLevel.Error).Exception}");
+    using (var response = await client.PostAsJsonAsync("api/Activos", new
+    {
+        codigo = "ACT-001", nombre = "<script>alert(1)</script>", descripcion = "Descripción segura",
+        idCategoriaActivo = 1, fechaAdquisicion = "2024-01-15", costoReferencia = 10,
+        marca = "Toyota", modelo = "Hilux", placa = "TST-100", vin = "8AJHA3CD4R1234100",
+        anio = 2024, tipoCombustible = "Diésel", ubicacion = "Plantel", criticidad = "Media",
+        kilometrajeUltimoPreventivo = 0, intervaloMantenimientoKilometros = 8000
+    }))
+        Check((int)response.StatusCode == 400, "La validación permitió guardar texto con <script>");
     var activoValido = new { codigo = "ACT-001", nombre = "Activo", descripcion = "Descripcion", idCategoriaActivo = 1,
         fechaAdquisicion = "2024-01-15", costoReferencia = 10, marca = "Toyota", modelo = "Hilux",
         placa = "TST-100", vin = "8AJHA3CD4R1234100", anio = 2024, tipoCombustible = "Diésel",
@@ -191,6 +239,9 @@ try
             Nombre = "Prueba", Descripcion = description, IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 400);
         Check(categories.Writes == before, "La actualización inválida permitió guardar");
     }
+    await Write(HttpMethod.Post, "api/CategoriasActivo", new {
+        Nombre = "<script>alert(1)</script>", Descripcion = "Descripción segura",
+        IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 400);
     await Write(HttpMethod.Post, "api/CategoriasActivo", new {
         Nombre = " A ", Descripcion = "Nombre demasiado corto", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 400);
     await Write(HttpMethod.Post, "api/CategoriasActivo", new {

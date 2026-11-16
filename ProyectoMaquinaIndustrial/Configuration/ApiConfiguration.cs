@@ -7,6 +7,45 @@ namespace ProyectoMaquinaIndustrial.Configuration;
 
 public static class ApiConfiguration
 {
+    public const string FrontendCorsPolicy = "Frontend";
+
+    public static IServiceCollection AddApiCors(this IServiceCollection services, IConfiguration configuration)
+    {
+        var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
+        services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy => policy
+            .WithOrigins(allowedOrigins)
+            .WithMethods("GET", "POST", "PUT", "DELETE")
+            .WithHeaders("Content-Type")
+            .WithExposedHeaders("Location")
+            .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
+
+        return services;
+    }
+
+    public static IApplicationBuilder UseApiSecurityHeaders(this IApplicationBuilder app)
+    {
+        return app.Use(async (context, next) =>
+        {
+            context.Response.OnStarting(() =>
+            {
+                var headers = context.Response.Headers;
+                headers["X-Content-Type-Options"] = "nosniff";
+                headers["X-Frame-Options"] = "DENY";
+                headers["Referrer-Policy"] = "no-referrer";
+                headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+
+                // Scalar necesita scripts y estilos; el resto de la API solo entrega JSON e imágenes.
+                if (!context.Request.Path.StartsWithSegments("/scalar"))
+                    headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+
+                return Task.CompletedTask;
+            });
+
+            await next();
+        });
+    }
+
     public static IApplicationBuilder UseApiErrorHandling(this IApplicationBuilder app)
     {
         return app.UseStatusCodePages(async statusContext =>

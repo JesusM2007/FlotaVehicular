@@ -36,6 +36,7 @@ public record class OrdenMantenimientoCreateDto
     /// <example>Vibración anormal en el sistema hidráulico.</example>
     [Required(ErrorMessage = "Debe indicar el motivo de la solicitud.")]
     [StringLength(2000, MinimumLength = 10, ErrorMessage = "El motivo debe tener entre 10 y 2000 caracteres.")]
+    [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string Motivo { get; set; } = "";
 
     /// <summary>

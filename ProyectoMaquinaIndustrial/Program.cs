@@ -16,9 +16,13 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Kestrel no anuncia el servidor en las respuestas HTTP.
+builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+
 // Add services to the container.
 
 builder.Services.AddApiControllers();
+builder.Services.AddApiCors(builder.Configuration);
 var isDevelopment = builder.Environment.IsDevelopment();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
@@ -70,8 +74,11 @@ builder.Services.AddTransient<IEstadoOrdenService, EstadoOrdenService>();
 
 var adminPassword = builder.Configuration["Seed:AdminPassword"];
 var demoPassword = builder.Configuration["Seed:DemoPassword"];
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "Configura ConnectionStrings:DefaultConnection en User Secrets o en una variable de entorno.");
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
+    options.UseSqlServer(connectionString)
         // Los seeders NO se ejecutan solos: corren dentro de Migrate/MigrateAsync,
         // que es lo que se dispara al final de este Program (ver mas abajo).
         // Las herramientas de EF (dotnet ef database update) usan la version sincrona.
@@ -113,6 +120,9 @@ builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(a
 
 var app = builder.Build();
 
+// Se registran antes de los demás middlewares para incluirlos también en errores.
+app.UseApiSecurityHeaders();
+
 // ---------------------------------------------------------------------
 // ARRANQUE EN ENTORNO LIMPIO
 // Aplica las migraciones pendientes y, al hacerlo, dispara los seeders
@@ -151,6 +161,10 @@ app.UseStaticFiles(new StaticFileOptions
     FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(activoImagesPath),
     RequestPath = "/imagenes/activos"
 });
+
+app.UseCors(ApiConfiguration.FrontendCorsPolicy);
+
+app.UseHttpsRedirection();
 
 app.UseAuthorization();
 

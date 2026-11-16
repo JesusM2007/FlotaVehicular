@@ -99,7 +99,11 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     [EndpointSummary("Buscar técnicos por nombre")]
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoListDto>>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoListDto>>>> FindByNameAsync(
+        [Required(ErrorMessage = "Debe indicar el texto a buscar.")]
+        [StringLength(100, ErrorMessage = "El texto a buscar no puede superar 100 caracteres.")]
+        [RegularExpression(@"^[\p{L}\p{N}\s.\-]*$", ErrorMessage = "El texto a buscar solo admite letras, números, espacios, punto y guion.")]
+        string name, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByNameAsync(name, cancellationToken);
         return StatusCode(response.Status, response);

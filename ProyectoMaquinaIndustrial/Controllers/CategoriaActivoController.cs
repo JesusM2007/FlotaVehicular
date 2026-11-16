@@ -84,7 +84,11 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
     [HttpGet("{name}/Name")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<CategoriaActivoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Buscar categorias por nombre")]
-    public async Task<ActionResult<Result<IReadOnlyList<CategoriaActivoListDto>>>> FindByNameAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string name, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<CategoriaActivoListDto>>>> FindByNameAsync(
+        [Required(ErrorMessage = "Debe indicar el texto a buscar.")]
+        [StringLength(100, ErrorMessage = "El texto a buscar no puede superar 100 caracteres.")]
+        [RegularExpression(@"^[\p{L}\p{N}\s.\-]*$", ErrorMessage = "El texto a buscar solo admite letras, números, espacios, punto y guion.")]
+        string name, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByNameAsync(name, cancellationToken);
         return StatusCode(response.Status, response);

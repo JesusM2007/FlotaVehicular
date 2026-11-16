@@ -8,6 +8,7 @@ public record class TecnicoSearchDto : IValidatableObject
     /// <summary>Texto opcional contenido en el nombre completo.</summary>
     /// <example>Ana</example>
     [StringLength(150, ErrorMessage = "El nombre no puede superar 150 caracteres.")]
+    [RegularExpression(@"^[\p{L}\p{N}\s.\-]*$", ErrorMessage = "El texto a buscar solo admite letras, números, espacios, punto y guion.")]
     public string? Name { get; set; }
 
     /// <summary>Filtra por la especialidad asociada al técnico.</summary>

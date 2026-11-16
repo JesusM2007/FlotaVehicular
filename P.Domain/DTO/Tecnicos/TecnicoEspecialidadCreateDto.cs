@@ -9,6 +9,7 @@ public record class TecnicoEspecialidadCreateDto : IValidatableObject
 
     [Required(ErrorMessage = "El nivel de certificación es obligatorio.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "El nivel debe tener entre 2 y 100 caracteres.")]
+    [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string NivelCertificacion { get; set; } = "";
 
     [Required(ErrorMessage = "La fecha de obtención es obligatoria.")]

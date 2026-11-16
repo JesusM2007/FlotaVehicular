@@ -15,5 +15,6 @@ public record class RepuestoProveedorUpdateDto
     public int? TiempoEntregaDias { get; set; }
 
     [StringLength(500, ErrorMessage = "La descripción no puede superar 500 caracteres.")]
+    [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string Descripcion { get; set; } = "";
 }

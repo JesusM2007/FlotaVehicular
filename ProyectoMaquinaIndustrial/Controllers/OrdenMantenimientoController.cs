@@ -84,7 +84,11 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     [HttpGet("{codigo}/Codigo")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Buscar ordenes por codigo")]
-    public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> FindByCodigoAsync([Required(ErrorMessage = "Debe indicar el texto a buscar.")] string codigo, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> FindByCodigoAsync(
+        [Required(ErrorMessage = "Debe indicar el texto a buscar.")]
+        [StringLength(50, ErrorMessage = "El código a buscar no puede superar 50 caracteres.")]
+        [RegularExpression(@"^[\p{L}\p{N}\s.\-]*$", ErrorMessage = "El código a buscar solo admite letras, números, espacios, punto y guion.")]
+        string codigo, CancellationToken cancellationToken = default)
     {
         var response = await _service.FindByCodigoAsync(codigo, cancellationToken);
         return StatusCode(response.Status, response);
