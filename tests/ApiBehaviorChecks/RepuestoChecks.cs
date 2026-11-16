@@ -27,7 +27,7 @@ public static class RepuestoChecks
             return body;
         }
 
-        var input = new RepuestoCreateDto { Codigo = " REP-001 ", Nombre = " Rodamiento ", Descripcion = "Rodamiento industrial",
+        var input = new RepuestoCreateDto { Codigo = " REP-001 ", Nombre = " Pastilla de freno ", Descripcion = "Pastilla de freno automotriz",
             UnidadMedida = "Unidad", StockActual = 2, StockMinimo = 5 };
         await Send(HttpMethod.Post, "api/Repuestos", new { }, 400);
         await Send(HttpMethod.Post, "api/Repuestos", input with { StockActual = -1 }, 400);
@@ -55,8 +55,8 @@ public static class RepuestoChecks
         check(low.GetProperty("data")[0].GetProperty("idRepuesto").GetInt32() == id && low.GetProperty("data")[1].GetProperty("idRepuesto").GetInt32() == zeroId,
             "Stock bajo: perdió repuesto agotado o el orden por código.");
 
-        var supplier = new ProveedorCreateDto { Nombre = " Proveedor Industrial ", Contacto = "Ventas", Telefono = "2298-7700",
-            Correo = "ventas@example.com", Direccion = "Zona industrial", CondicionesGenerales = "Crédito a 30 días" };
+        var supplier = new ProveedorCreateDto { Nombre = " Proveedor Automotriz ", Contacto = "Ventas", Telefono = "2298-7700",
+            Correo = "ventas@example.com", Direccion = "Zona automotriz", CondicionesGenerales = "Crédito a 30 días" };
         await Send(HttpMethod.Post, "api/Proveedores", supplier with { Correo = "invalido" }, 400);
         await Send(HttpMethod.Post, "api/Proveedores", supplier with { Nombre = " " }, 400);
         var p1 = await Send(HttpMethod.Post, "api/Proveedores", supplier, 201);

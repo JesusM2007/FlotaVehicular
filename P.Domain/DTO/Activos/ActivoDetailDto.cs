@@ -18,11 +18,14 @@ public record class ActivoDetailDto
     public string? ImagenUrl { get; set; }
     public string? Marca { get; set; }
     public string? Modelo { get; set; }
-    public string? NumeroSerie { get; set; }
+    public string? Placa { get; set; }
+    public string? Vin { get; set; }
+    public int Anio { get; set; }
+    public string? TipoCombustible { get; set; }
     public string? Ubicacion { get; set; }
     public string? Criticidad { get; set; }
-    public decimal HorasUsoUltimoPreventivo { get; set; }
-    public decimal IntervaloMantenimientoHoras { get; set; }
+    public decimal KilometrajeUltimoPreventivo { get; set; }
+    public decimal IntervaloMantenimientoKilometros { get; set; }
     public int AntiguedadAnios { get; set; }
     public int CantidadOrdenes { get; set; }
     public CategoriaEnActivoDto Categoria { get; set; } = new();

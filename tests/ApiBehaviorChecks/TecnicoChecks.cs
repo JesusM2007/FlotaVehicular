@@ -89,9 +89,9 @@ public static class TecnicoChecks
         var updated = await Send(HttpMethod.Get, $"api/Tecnicos/{id}", null, 200);
         check(updated.GetProperty("data").GetProperty("nombreCompleto").GetString() == "Ana Actualizada", "PUT técnico no quedó guardado.");
         check(updated.GetProperty("data").GetProperty("especialidades").GetArrayLength() == 2, "PUT técnico eliminó sus especialidades.");
-        await Send(HttpMethod.Put, $"api/Especialidades/{especialidadId}", new { Nombre = "Electricidad industrial", Descripcion = "Actualizada" }, 200);
+        await Send(HttpMethod.Put, $"api/Especialidades/{especialidadId}", new { Nombre = "Electricidad automotriz", Descripcion = "Actualizada" }, 200);
         var renamed = await Send(HttpMethod.Get, $"api/Tecnicos/{id}", null, 200);
-        check(renamed.GetProperty("data").GetProperty("especialidades").EnumerateArray().Any(e => e.GetProperty("nombreEspecialidad").GetString() == "Electricidad industrial"),
+        check(renamed.GetProperty("data").GetProperty("especialidades").EnumerateArray().Any(e => e.GetProperty("nombreEspecialidad").GetString() == "Electricidad automotriz"),
             "PUT especialidad no se refleja en las relaciones.");
 
         await Send(HttpMethod.Delete, associationPath + $"/{especialidadId}", null, 200);

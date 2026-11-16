@@ -16,9 +16,9 @@ public record class CategoriaActivoUpdateDto
     [StringLength(500, ErrorMessage = "La descripción no puede exceder 500 caracteres.")]
     public string Descripcion { get; set; } = "";
 
-    [Range(1, 10000, ErrorMessage = "El intervalo de mantenimiento preventivo debe estar entre 1 y 10000 horas.")]
-    public decimal IntervaloMantenimientoHoras { get; set; }
+    [Range(1, 10000, ErrorMessage = "El intervalo de mantenimiento preventivo debe estar entre 1 y 10000 kilómetros.")]
+    public decimal IntervaloMantenimientoKilometros { get; set; }
 
-    [Range(0, 1000, ErrorMessage = "El margen de aviso debe estar entre 0 y 1000 horas.")]
-    public decimal MargenAvisoHoras { get; set; }
+    [Range(0, 1000, ErrorMessage = "El margen de aviso debe estar entre 0 y 1000 kilómetros.")]
+    public decimal MargenAvisoKilometros { get; set; }
 }

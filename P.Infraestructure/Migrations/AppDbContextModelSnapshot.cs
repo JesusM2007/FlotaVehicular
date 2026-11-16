@@ -27,6 +27,9 @@ namespace P.Infraestructure.Migrations
                     b.Property<int>("IdActivo")
                         .HasColumnType("int");
 
+                    b.Property<int>("Anio")
+                        .HasColumnType("int");
+
                     b.Property<string>("Codigo")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -55,10 +58,6 @@ namespace P.Infraestructure.Migrations
                     b.Property<DateTime?>("FechaBaja")
                         .HasColumnType("datetime2");
 
-                    b.Property<decimal>("HorasUsoUltimoPreventivo")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<int>("IdCategoriaActivo")
                         .HasColumnType("int");
 
@@ -70,7 +69,11 @@ namespace P.Infraestructure.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
 
-                    b.Property<decimal>("IntervaloMantenimientoHoras")
+                    b.Property<decimal>("IntervaloMantenimientoKilometros")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("KilometrajeUltimoPreventivo")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -89,15 +92,25 @@ namespace P.Infraestructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("NumeroSerie")
+                    b.Property<string>("Placa")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TipoCombustible")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Ubicacion")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Vin")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("IdActivo");
 
@@ -109,6 +122,12 @@ namespace P.Infraestructure.Migrations
                     b.HasIndex("IdEstadoActivo");
 
                     b.HasIndex("Nombre");
+
+                    b.HasIndex("Placa")
+                        .IsUnique();
+
+                    b.HasIndex("Vin")
+                        .IsUnique();
 
                     b.ToTable("Activo");
                 });
@@ -123,11 +142,11 @@ namespace P.Infraestructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<decimal>("IntervaloMantenimientoHoras")
+                    b.Property<decimal>("IntervaloMantenimientoKilometros")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("MargenAvisoHoras")
+                    b.Property<decimal>("MargenAvisoKilometros")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -147,58 +166,58 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdCategoriaActivo = 1,
-                            Descripcion = "NVR, DVR y servidores de monitoreo que reciben y graban las señales de video de las cámaras del centro de monitoreo.",
-                            IntervaloMantenimientoHoras = 500m,
-                            MargenAvisoHoras = 60m,
-                            Nombre = "Servidores de Videovigilancia"
+                            Descripcion = "Vehículos livianos para traslados administrativos y supervisión.",
+                            IntervaloMantenimientoKilometros = 10000m,
+                            MargenAvisoKilometros = 1000m,
+                            Nombre = "Automóviles"
                         },
                         new
                         {
                             IdCategoriaActivo = 2,
-                            Descripcion = "NAS y discos empresariales que respaldan las grabaciones; su redundancia protege la retención de video.",
-                            IntervaloMantenimientoHoras = 400m,
-                            MargenAvisoHoras = 48m,
-                            Nombre = "Almacenamiento y Discos"
+                            Descripcion = "Vehículos de trabajo para personal, herramientas y carga liviana.",
+                            IntervaloMantenimientoKilometros = 8000m,
+                            MargenAvisoKilometros = 800m,
+                            Nombre = "Pickups"
                         },
                         new
                         {
                             IdCategoriaActivo = 3,
-                            Descripcion = "Switches PoE, routers y firewalls que transportan el video y aseguran la comunicación con los dispositivos remotos.",
-                            IntervaloMantenimientoHoras = 350m,
-                            MargenAvisoHoras = 40m,
-                            Nombre = "Red y Conectividad"
+                            Descripcion = "Unidades para transporte colectivo de personal.",
+                            IntervaloMantenimientoKilometros = 7500m,
+                            MargenAvisoKilometros = 750m,
+                            Nombre = "Microbuses"
                         },
                         new
                         {
                             IdCategoriaActivo = 4,
-                            Descripcion = "UPS y generadores que garantizan la continuidad del servicio ante cortes eléctricos.",
-                            IntervaloMantenimientoHoras = 300m,
-                            MargenAvisoHoras = 36m,
-                            Nombre = "Energía y Respaldo"
+                            Descripcion = "Unidades de alta capacidad para transporte regular de pasajeros.",
+                            IntervaloMantenimientoKilometros = 6000m,
+                            MargenAvisoKilometros = 600m,
+                            Nombre = "Autobuses"
                         },
                         new
                         {
                             IdCategoriaActivo = 5,
-                            Descripcion = "Racks, bandejas y cableado estructurado que soportan y organizan el equipamiento del data center.",
-                            IntervaloMantenimientoHoras = 250m,
-                            MargenAvisoHoras = 30m,
-                            Nombre = "Infraestructura Física"
+                            Descripcion = "Vehículos de carga para distribución urbana y regional.",
+                            IntervaloMantenimientoKilometros = 7000m,
+                            MargenAvisoKilometros = 700m,
+                            Nombre = "Camiones Livianos"
                         },
                         new
                         {
                             IdCategoriaActivo = 6,
-                            Descripcion = "Aires acondicionados de precisión que mantienen la temperatura del data center dentro del rango operativo.",
-                            IntervaloMantenimientoHoras = 200m,
-                            MargenAvisoHoras = 24m,
-                            Nombre = "Climatización de Precisión"
+                            Descripcion = "Unidades de carga pesada con mantenimiento reforzado.",
+                            IntervaloMantenimientoKilometros = 5000m,
+                            MargenAvisoKilometros = 500m,
+                            Nombre = "Camiones Pesados"
                         },
                         new
                         {
                             IdCategoriaActivo = 7,
-                            Descripcion = "Cámaras IP y equipos remotos distribuidos en los sitios monitoreados.",
-                            IntervaloMantenimientoHoras = 150m,
-                            MargenAvisoHoras = 20m,
-                            Nombre = "Dispositivos de Campo"
+                            Descripcion = "Vehículos de dos ruedas para mensajería y operación.",
+                            IntervaloMantenimientoKilometros = 4000m,
+                            MargenAvisoKilometros = 400m,
+                            Nombre = "Motocicletas"
                         });
                 });
 
@@ -261,38 +280,38 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdEspecialidad = 1,
-                            Descripcion = "Atiende cámaras, NVR, DVR, calidad de imagen y grabaciones.",
-                            Nombre = "Videovigilancia CCTV/IP"
+                            Descripcion = "Motor, transmisión, suspensión y dirección.",
+                            Nombre = "Mecánica Automotriz"
                         },
                         new
                         {
                             IdEspecialidad = 2,
-                            Descripcion = "Atiende switches, routers, cableado y comunicación de cámaras.",
-                            Nombre = "Redes y Conectividad"
+                            Descripcion = "Batería, alternador, arranque, sensores y diagnóstico electrónico.",
+                            Nombre = "Electricidad y Electrónica Automotriz"
                         },
                         new
                         {
                             IdEspecialidad = 3,
-                            Descripcion = "Atiende servidores de monitoreo, NAS, discos y retención de video.",
-                            Nombre = "Servidores y Almacenamiento"
+                            Descripcion = "Frenos, amortiguadores, dirección y tren delantero.",
+                            Nombre = "Frenos y Suspensión"
                         },
                         new
                         {
                             IdEspecialidad = 4,
-                            Descripcion = "Atiende UPS, baterías, protección eléctrica y pruebas de respaldo.",
-                            Nombre = "Energía y UPS"
+                            Descripcion = "Inyección, turbo, combustible y emisiones de motores diésel.",
+                            Nombre = "Motores Diésel"
                         },
                         new
                         {
                             IdEspecialidad = 5,
-                            Descripcion = "Atiende aire acondicionado, ventilación y temperatura del rack.",
-                            Nombre = "Climatización de Infraestructura"
+                            Descripcion = "Montaje, balanceo, alineación, rotación y desgaste de neumáticos.",
+                            Nombre = "Llantas y Alineación"
                         },
                         new
                         {
                             IdEspecialidad = 6,
-                            Descripcion = "Atiende accesos, credenciales, firmware y protección de red.",
-                            Nombre = "Ciberseguridad de Sistemas de Vigilancia"
+                            Descripcion = "Diagnóstico y reparación de climatización vehicular.",
+                            Nombre = "Aire Acondicionado Vehicular"
                         });
                 });
 
@@ -464,15 +483,15 @@ namespace P.Infraestructure.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("(sysdatetime())");
 
-                    b.Property<decimal>("HorasAcumuladas")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<int>("IdActivo")
                         .HasColumnType("int");
 
                     b.Property<int>("IdUsuarioRegistro")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("KilometrajeAcumulado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.HasKey("IdLecturaUsoActivo");
 
@@ -777,19 +796,19 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdRol = 1,
-                            Descripcion = "Gestiona el inventario de infraestructura tecnológica, los catálogos y las solicitudes de mantenimiento.",
+                            Descripcion = "Gestiona la flota vehicular, los catálogos, los usuarios y las órdenes de mantenimiento.",
                             Nombre = "Administrador"
                         },
                         new
                         {
                             IdRol = 2,
-                            Descripcion = "Revisa y prioriza las solicitudes de mantenimiento del centro de monitoreo.",
+                            Descripcion = "Prioriza solicitudes, coordina el taller y asigna trabajos de mantenimiento.",
                             Nombre = "Supervisor"
                         },
                         new
                         {
                             IdRol = 3,
-                            Descripcion = "Ejecuta las intervenciones de mantenimiento sobre los activos asignados.",
+                            Descripcion = "Ejecuta intervenciones de mantenimiento sobre los vehículos asignados.",
                             Nombre = "Técnico"
                         });
                 });
@@ -897,82 +916,82 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdTipoMantenimiento = 1,
-                            Descripcion = "Limpieza interna del servidor, revisión de ventiladores y verificación de temperatura de componentes.",
-                            IdEspecialidadRequerida = 3,
+                            Descripcion = "Cambio de aceite y filtros e inspección general por kilometraje.",
+                            IdEspecialidadRequerida = 1,
                             Modalidad = "Preventivo",
-                            Nombre = "Limpieza Interna de Servidores"
+                            Nombre = "Servicio Preventivo General"
                         },
                         new
                         {
                             IdTipoMantenimiento = 2,
-                            Descripcion = "Revisión o sustitución de discos duros con alertas SMART para preservar la redundancia de las grabaciones.",
+                            Descripcion = "Inspección de pastillas, discos, tambores, líquido y líneas.",
                             IdEspecialidadRequerida = 3,
-                            Modalidad = "Correctivo",
-                            Nombre = "Revisión o Sustitución de Discos"
+                            Modalidad = "Preventivo",
+                            Nombre = "Revisión del Sistema de Frenos"
                         },
                         new
                         {
                             IdTipoMantenimiento = 3,
-                            Descripcion = "Sustitución de baterías de UPS y prueba de autonomía eléctrica simulando un corte del suministro.",
-                            IdEspecialidadRequerida = 4,
+                            Descripcion = "Alineación, balanceo y rotación programada de llantas.",
+                            IdEspecialidadRequerida = 5,
                             Modalidad = "Preventivo",
-                            Nombre = "Prueba de Autonomía de UPS"
+                            Nombre = "Alineación, Balanceo y Rotación"
                         },
                         new
                         {
                             IdTipoMantenimiento = 4,
-                            Descripcion = "Limpieza de filtros del aire acondicionado de precisión y revisión de temperatura del rack.",
-                            IdEspecialidadRequerida = 5,
-                            Modalidad = "Preventivo",
-                            Nombre = "Climatización del Data Center"
+                            Descripcion = "Diagnóstico de batería, alternador, arranque, luces y sensores.",
+                            IdEspecialidadRequerida = 2,
+                            Modalidad = "Correctivo",
+                            Nombre = "Diagnóstico Eléctrico"
                         },
                         new
                         {
                             IdTipoMantenimiento = 5,
-                            Descripcion = "Actualización o sustitución física de switch PoE defectuoso para restaurar la alimentación y transmisión de cámaras.",
-                            IdEspecialidadRequerida = 2,
+                            Descripcion = "Diagnóstico y reparación de fallas mecánicas del motor.",
+                            IdEspecialidadRequerida = 1,
                             Modalidad = "Correctivo",
-                            Nombre = "Sustitución de Switch Defectuoso"
+                            Nombre = "Reparación de Motor"
                         },
                         new
                         {
                             IdTipoMantenimiento = 6,
-                            Descripcion = "Revisión de cableado estructurado, conectores y certificación de enlaces del data center.",
-                            IdEspecialidadRequerida = 2,
+                            Descripcion = "Limpieza y calibración de inyectores y sistema de combustible.",
+                            IdEspecialidadRequerida = 4,
                             Modalidad = "Preventivo",
-                            Nombre = "Revisión de Cableado Estructurado"
+                            Nombre = "Servicio de Inyección Diésel"
                         },
                         new
                         {
                             IdTipoMantenimiento = 7,
-                            Descripcion = "Prueba del generador eléctrico de respaldo con verificación de arranque automático y niveles de combustible.",
-                            IdEspecialidadRequerida = 4,
+                            Descripcion = "Prueba de presión, detección de fugas y recarga de refrigerante.",
+                            IdEspecialidadRequerida = 6,
                             Modalidad = "Preventivo",
-                            Nombre = "Prueba de Generador Eléctrico"
+                            Nombre = "Servicio de Aire Acondicionado"
                         },
                         new
                         {
                             IdTipoMantenimiento = 8,
-                            Descripcion = "Actualización de firmware de cámaras y NVR, rotación de credenciales y revisión de accesos de la plataforma.",
-                            IdEspecialidadRequerida = 6,
-                            Modalidad = "Preventivo",
-                            Nombre = "Actualización de Firmware y Seguridad"
+                            Descripcion = "Sustitución de amortiguadores, bujes, rótulas y dirección.",
+                            IdEspecialidadRequerida = 3,
+                            Modalidad = "Correctivo",
+                            Nombre = "Reparación de Suspensión"
                         },
                         new
                         {
                             IdTipoMantenimiento = 9,
-                            Descripcion = "Diagnóstico de cámaras que dejan de transmitir: alimentación PoE, enfoque, calidad de imagen y grabación.",
-                            IdEspecialidadRequerida = 1,
+                            Descripcion = "Reemplazo de neumáticos por desgaste, daño o vencimiento.",
+                            IdEspecialidadRequerida = 5,
                             Modalidad = "Correctivo",
-                            Nombre = "Corrección de Transmisión de Cámaras"
+                            Nombre = "Sustitución de Llantas"
                         },
                         new
                         {
                             IdTipoMantenimiento = 10,
-                            Descripcion = "Verificación de la retención de grabaciones sobre NAS y NVR: redundancia RAID, cuotas y respaldos.",
-                            IdEspecialidadRequerida = 3,
+                            Descripcion = "Revisión integral de luces, frenos, dirección, fluidos y seguridad.",
+                            IdEspecialidadRequerida = 1,
                             Modalidad = "Preventivo",
-                            Nombre = "Verificación de Retención de Video"
+                            Nombre = "Inspección Técnica de Seguridad"
                         });
                 });
 

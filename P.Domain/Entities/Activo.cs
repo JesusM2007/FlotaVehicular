@@ -13,11 +13,14 @@ public record class Activo
     public string ImagenUrl { get; set; } = null!;
     public string Marca { get; set; } = null!;
     public string Modelo { get; set; } = null!;
-    public string NumeroSerie { get; set; } = null!;
+    public string Placa { get; set; } = null!;
+    public string Vin { get; set; } = null!;
+    public int Anio { get; set; }
+    public string TipoCombustible { get; set; } = null!;
     public string Ubicacion { get; set; } = null!;
     public string Criticidad { get; set; } = null!;
-    public decimal HorasUsoUltimoPreventivo { get; set; }
-    public decimal IntervaloMantenimientoHoras { get; set; }
+    public decimal KilometrajeUltimoPreventivo { get; set; }
+    public decimal IntervaloMantenimientoKilometros { get; set; }
 
     // Baja lógica (el enunciado prohíbe el borrado físico de activos con órdenes).
     public bool Eliminado { get; set; }

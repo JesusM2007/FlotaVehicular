@@ -45,8 +45,8 @@ public class AppDbContext : DbContext
             entity.Property(e => e.IdCategoriaActivo).ValueGeneratedNever();
             entity.Property(e => e.Nombre).HasMaxLength(100);
             entity.Property(e => e.Descripcion).HasMaxLength(500);
-            entity.Property(e => e.IntervaloMantenimientoHoras).HasPrecision(18, 2);
-            entity.Property(e => e.MargenAvisoHoras).HasPrecision(18, 2);
+            entity.Property(e => e.IntervaloMantenimientoKilometros).HasPrecision(18, 2);
+            entity.Property(e => e.MargenAvisoKilometros).HasPrecision(18, 2);
         });
 
         // Activo
@@ -62,12 +62,18 @@ public class AppDbContext : DbContext
             entity.Property(e => e.ImagenUrl).HasMaxLength(2048);
             entity.Property(e => e.Marca).HasMaxLength(80);
             entity.Property(e => e.Modelo).HasMaxLength(80);
-            entity.Property(e => e.NumeroSerie).HasMaxLength(100);
+            entity.HasIndex(e => e.Placa).IsUnique();
+            entity.Property(e => e.Placa).HasMaxLength(20);
+            entity.HasIndex(e => e.Vin).IsUnique();
+            // Se conserva longitud de base de datos compatible con el antiguo número de serie.
+            // El DTO limita nuevos VIN al estándar de 17 caracteres.
+            entity.Property(e => e.Vin).HasMaxLength(100);
+            entity.Property(e => e.TipoCombustible).HasMaxLength(20);
             entity.Property(e => e.Ubicacion).HasMaxLength(200);
             entity.Property(e => e.Criticidad).HasMaxLength(30);
             entity.Property(e => e.CostoReferencia).HasPrecision(18, 2);
-            entity.Property(e => e.HorasUsoUltimoPreventivo).HasPrecision(18, 2);
-            entity.Property(e => e.IntervaloMantenimientoHoras).HasPrecision(18, 2);
+            entity.Property(e => e.KilometrajeUltimoPreventivo).HasPrecision(18, 2);
+            entity.Property(e => e.IntervaloMantenimientoKilometros).HasPrecision(18, 2);
             entity.Property(e => e.FechaAdquisicion).HasColumnType("date");
             entity.Property(e => e.FechaBaja).IsRequired(false);
 
@@ -87,7 +93,7 @@ public class AppDbContext : DbContext
         {
             entity.HasKey(e => e.IdLecturaUsoActivo);
             entity.Property(e => e.IdLecturaUsoActivo).ValueGeneratedNever();
-            entity.Property(e => e.HorasAcumuladas).HasPrecision(18, 2);
+            entity.Property(e => e.KilometrajeAcumulado).HasPrecision(18, 2);
             entity.Property(e => e.FechaLectura).HasDefaultValueSql("(sysdatetime())");
 
             entity.HasOne(d => d.Activo)

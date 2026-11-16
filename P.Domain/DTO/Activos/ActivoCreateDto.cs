@@ -13,21 +13,21 @@ namespace P.Domain.DTO;
 /// </summary>
 public record class ActivoCreateDto
 {
-    /// <summary>Código único del activo, por ejemplo «EXC-001».</summary>
-    /// <example>EXC-001</example>
+    /// <summary>Código interno único del vehículo, por ejemplo «VEH-001».</summary>
+    /// <example>VEH-001</example>
     [Required(ErrorMessage = "El código del activo es obligatorio.")]
     [StringLength(50, MinimumLength = 2, ErrorMessage = "El código debe tener entre 2 y 50 caracteres.")]
     [RegularExpression("^[A-Z]{2,5}(?:-[0-9]{2})?-[0-9]{3,6}$", ErrorMessage = "El código debe tener formato ABC-001 o ABC-02-001.")]
     public string Codigo { get; set; } = "";
 
-    /// <summary>Nombre identificable de la máquina o equipo.</summary>
-    /// <example>Excavadora hidráulica</example>
+    /// <summary>Nombre identificable de la unidad.</summary>
+    /// <example>Pickup de operaciones 01</example>
     [Required(ErrorMessage = "El nombre del activo es obligatorio.")]
     [StringLength(100, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 100 caracteres.")]
     public string Nombre { get; set; } = "";
 
     /// <summary>Descripción breve para identificar el uso o configuración del activo.</summary>
-    /// <example>Equipo para movimiento de tierra en planta norte.</example>
+    /// <example>Vehículo asignado a supervisión de rutas regionales.</example>
     [Required(ErrorMessage = "La descripción es obligatoria.")]
     [StringLength(500, ErrorMessage = "La descripción no puede superar 500 caracteres.")]
     public string Descripcion { get; set; } = "";
@@ -48,25 +48,43 @@ public record class ActivoCreateDto
     public decimal CostoReferencia { get; set; }
 
     /// <summary>Marca del fabricante.</summary>
-    /// <example>Caterpillar</example>
+    /// <example>Toyota</example>
     [Required(ErrorMessage = "La marca es obligatoria.")]
     [StringLength(80, ErrorMessage = "La marca no puede superar 80 caracteres.")]
     public string Marca { get; set; } = "";
 
     /// <summary>Modelo comercial del fabricante.</summary>
-    /// <example>320D3</example>
+    /// <example>Hilux</example>
     [Required(ErrorMessage = "El modelo es obligatorio.")]
     [StringLength(80, ErrorMessage = "El modelo no puede superar 80 caracteres.")]
     public string Modelo { get; set; } = "";
 
-    /// <summary>Número de serie único grabado por el fabricante.</summary>
-    /// <example>CAT0320D3AB12345</example>
-    [Required(ErrorMessage = "El número de serie es obligatorio.")]
-    [StringLength(100, ErrorMessage = "El número de serie no puede superar 100 caracteres.")]
-    public string NumeroSerie { get; set; } = "";
+    /// <summary>Placa única del vehículo.</summary>
+    /// <example>ABC-123</example>
+    [Required(ErrorMessage = "La placa es obligatoria.")]
+    [StringLength(20, ErrorMessage = "La placa no puede superar 20 caracteres.")]
+    [RegularExpression("^[A-Z0-9-]{3,20}$", ErrorMessage = "La placa solo puede contener letras mayúsculas, números y guiones.")]
+    public string Placa { get; set; } = "";
+
+    /// <summary>VIN o número de chasis único del vehículo.</summary>
+    /// <example>8AJHA3CD4M1234567</example>
+    [Required(ErrorMessage = "El VIN es obligatorio.")]
+    [StringLength(17, MinimumLength = 11, ErrorMessage = "El VIN debe tener entre 11 y 17 caracteres.")]
+    public string Vin { get; set; } = "";
+
+    /// <summary>Año modelo del vehículo.</summary>
+    /// <example>2023</example>
+    [Range(1950, 2100, ErrorMessage = "El año debe estar entre 1950 y 2100.")]
+    public int Anio { get; set; }
+
+    /// <summary>Tipo de combustible utilizado por el vehículo.</summary>
+    /// <example>Diésel</example>
+    [Required(ErrorMessage = "El tipo de combustible es obligatorio.")]
+    [RegularExpression("^(Gasolina|Diésel|Híbrido|Eléctrico|GLP)$", ErrorMessage = "El combustible debe ser Gasolina, Diésel, Híbrido, Eléctrico o GLP.")]
+    public string TipoCombustible { get; set; } = "";
 
     /// <summary>Ubicación física habitual del activo.</summary>
-    /// <example>Planta norte - Patio de áridos</example>
+    /// <example>Plantel central - San José</example>
     [Required(ErrorMessage = "La ubicación es obligatoria.")]
     [StringLength(200, ErrorMessage = "La ubicación no puede superar 200 caracteres.")]
     public string Ubicacion { get; set; } = "";
@@ -77,13 +95,13 @@ public record class ActivoCreateDto
     [RegularExpression("^(Baja|Media|Alta|Critica)$", ErrorMessage = "La criticidad debe ser una de: Baja, Media, Alta o Critica.")]
     public string Criticidad { get; set; } = "";
 
-    /// <summary>Horas acumuladas al último mantenimiento preventivo.</summary>
-    /// <example>1240.5</example>
-    [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "Las horas de uso del último preventivo no pueden ser negativas.")]
-    public decimal HorasUsoUltimoPreventivo { get; set; }
+    /// <summary>Kilometraje registrado al último mantenimiento preventivo.</summary>
+    /// <example>45000</example>
+    [Range(typeof(decimal), "0", "9999999999999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "El kilometraje del último preventivo no puede ser negativo.")]
+    public decimal KilometrajeUltimoPreventivo { get; set; }
 
-    /// <summary>Intervalo entre mantenimientos preventivos, expresado en horas.</summary>
-    /// <example>500</example>
+    /// <summary>Intervalo entre mantenimientos preventivos, expresado en kilómetros.</summary>
+    /// <example>10000</example>
     [Range(typeof(decimal), "0.01", "9999999999999999", ParseLimitsInInvariantCulture = true, ErrorMessage = "El intervalo de mantenimiento debe ser mayor que cero.")]
-    public decimal IntervaloMantenimientoHoras { get; set; }
+    public decimal IntervaloMantenimientoKilometros { get; set; }
 }

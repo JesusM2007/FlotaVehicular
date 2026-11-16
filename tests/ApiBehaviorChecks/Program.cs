@@ -146,8 +146,9 @@ try
     using (var response = await client.PostAsJsonAsync("api/Activos", new { codigo = "X" }))
         Check((int)response.StatusCode == 400, $"POST api/Activos inválido: {response.StatusCode}: {await response.Content.ReadAsStringAsync()}. {logs.Entries.LastOrDefault(log => log.Level == LogLevel.Error).Exception}");
     var activoValido = new { codigo = "ACT-001", nombre = "Activo", descripcion = "Descripcion", idCategoriaActivo = 1,
-        fechaAdquisicion = "2024-01-15", costoReferencia = 10, marca = "Marca", modelo = "M1", numeroSerie = "SN-1",
-        ubicacion = "Planta", criticidad = "Media", horasUsoUltimoPreventivo = 0, intervaloMantenimientoHoras = 100 };
+        fechaAdquisicion = "2024-01-15", costoReferencia = 10, marca = "Toyota", modelo = "Hilux",
+        placa = "TST-100", vin = "8AJHA3CD4R1234100", anio = 2024, tipoCombustible = "Diésel",
+        ubicacion = "Plantel", criticidad = "Media", kilometrajeUltimoPreventivo = 0, intervaloMantenimientoKilometros = 8000 };
     using (var response = await client.PutAsJsonAsync("api/Activos/999", activoValido))
         Check((int)response.StatusCode == 404, "PUT api/Activos de un activo ausente debe responder 404");
     using (var response = await client.DeleteAsync("api/Activos/999"))
@@ -183,23 +184,23 @@ try
     {
         var before = categories.Writes;
         var error = await Write(HttpMethod.Post, "api/CategoriasActivo", new {
-            Nombre = "Prueba", Descripcion = description, IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 400);
+            Nombre = "Prueba", Descripcion = description, IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 400);
         Check(error.GetProperty("errores").TryGetProperty("Descripcion", out _), "Falta error de descripción");
         Check(categories.Writes == before, "La validación de descripción permitió guardar");
         await Write(HttpMethod.Put, "api/CategoriasActivo/1", new {
-            Nombre = "Prueba", Descripcion = description, IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 400);
+            Nombre = "Prueba", Descripcion = description, IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 400);
         Check(categories.Writes == before, "La actualización inválida permitió guardar");
     }
     await Write(HttpMethod.Post, "api/CategoriasActivo", new {
-        Nombre = " A ", Descripcion = "Nombre demasiado corto", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 400);
+        Nombre = " A ", Descripcion = "Nombre demasiado corto", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 400);
     await Write(HttpMethod.Post, "api/CategoriasActivo", new {
-        Nombre = "Sin descripción", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 400);
+        Nombre = "Sin descripción", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 400);
     var created = await Write(HttpMethod.Post, "api/CategoriasActivo", new {
-        Nombre = "  Bombas  ", Descripcion = "Bombas industriales", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 201);
-    Check(created.GetProperty("data").GetProperty("nombre").GetString() == "Bombas", "Nombre no normalizado");
+        Nombre = "  Pickups  ", Descripcion = "Tipos de vehículo", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 201);
+    Check(created.GetProperty("data").GetProperty("nombre").GetString() == "Pickups", "Nombre no normalizado");
     var categoryId = created.GetProperty("data").GetProperty("idCategoriaActivo").GetInt32();
     await Write(HttpMethod.Post, "api/CategoriasActivo", new {
-        Nombre = "Bombas", Descripcion = "Duplicada", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 409);
+        Nombre = "Pickups", Descripcion = "Duplicada", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 409);
     categories.AddActivo(categoryId);
     var categoryDetail = await Get($"api/CategoriasActivo/{categoryId}", 200);
     Check(categoryDetail.GetProperty("data").GetProperty("activos")[0].GetProperty("estado").GetString() == "Operativo", "Falta estado del activo");
@@ -207,19 +208,19 @@ try
     Check(categoryList.GetProperty("data")[0].GetProperty("cantidadActivos").GetInt32() == 1, "No se utilizó el conteo agregado");
     Check(categoryDetail.GetProperty("data").GetProperty("cantidadActivos").GetInt32() == 1, "Conteo incorrecto en detalle");
     var updated = await Write(HttpMethod.Put, $"api/CategoriasActivo/{categoryId}", new {
-        IdCategoriaActivo = 999, Nombre = "Bombas", Descripcion = "Descripción actualizada", IntervaloMantenimientoHoras = 200, MargenAvisoHoras = 20 }, 200);
+        IdCategoriaActivo = 999, Nombre = "Pickups", Descripcion = "Descripción actualizada", IntervaloMantenimientoKilometros = 200, MargenAvisoKilometros = 20 }, 200);
     Check(updated.GetProperty("data").GetProperty("idCategoriaActivo").GetInt32() == categoryId, "El mapeo cambió la clave");
     Check(updated.GetProperty("data").GetProperty("activos").GetArrayLength() == 1, "El mapeo eliminó relaciones");
     var readUpdated = await Get($"api/CategoriasActivo/{categoryId}", 200);
     Check(readUpdated.GetProperty("data").GetProperty("descripcion").GetString() == "Descripción actualizada", "No se guardó la actualización");
     await Write(HttpMethod.Delete, $"api/CategoriasActivo/{categoryId}", null, 409);
     await Write(HttpMethod.Put, "api/CategoriasActivo/999", new {
-        Nombre = "No existe", Descripcion = "Categoría inexistente", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 404);
+        Nombre = "No existe", Descripcion = "Categoría inexistente", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 404);
     var emptyCategory = await Write(HttpMethod.Post, "api/CategoriasActivo", new {
-        Nombre = "Sin activos", Descripcion = "Categoría vacía", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 201);
+        Nombre = "Sin activos", Descripcion = "Categoría vacía", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 201);
     var emptyId = emptyCategory.GetProperty("data").GetProperty("idCategoriaActivo").GetInt32();
     await Write(HttpMethod.Put, $"api/CategoriasActivo/{emptyId}", new {
-        Nombre = "Bombas", Descripcion = "Nombre duplicado", IntervaloMantenimientoHoras = 100, MargenAvisoHoras = 10 }, 409);
+        Nombre = "Pickups", Descripcion = "Nombre duplicado", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 409);
     var emptyList = await Get("api/CategoriasActivo", 200);
     Check(emptyList.GetProperty("data").EnumerateArray().Single(c => c.GetProperty("idCategoriaActivo").GetInt32() == emptyId)
         .GetProperty("cantidadActivos").GetInt32() == 0, "Una categoría sin grupo debe tener conteo cero");
@@ -327,7 +328,7 @@ public class FakeRepository : DispatchProxy
             {
                 _createdOrder = (OrdenMantenimiento)args![0]!;
                 _createdOrder.IdOrdenMantenimiento = 13;
-                _createdOrder.Activo = new Activo { Codigo = "ACT-TEST", Nombre = "Equipo", CategoriaActivo = new CategoriaActivo { Nombre = "Bombas" }, EstadoActivo = new EstadoActivo { Nombre = "Operativo" } };
+                _createdOrder.Activo = new Activo { Codigo = "ACT-TEST", Nombre = "Equipo", CategoriaActivo = new CategoriaActivo { Nombre = "Pickups" }, EstadoActivo = new EstadoActivo { Nombre = "Operativo" } };
                 _createdOrder.TipoMantenimiento = new TipoMantenimiento { Nombre = "Preventivo" };
                 _createdOrder.EstadoOrden = new EstadoOrden { Nombre = "Solicitada" };
                 _createdOrder.UsuarioSolicitante = new Usuario { NombreCompleto = "Usuario de prueba" };

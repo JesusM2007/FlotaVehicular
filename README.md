@@ -1,6 +1,8 @@
-# Sistema de gestión de mantenimiento de activos
+# Sistema de gestión de flota vehicular
 
-API ASP.NET Core 10 para el Avance 1 de ISW-621. Incluye Activos, Categorías, Técnicos, Especialidades, Repuestos, Proveedores y solicitudes básicas de Orden de Mantenimiento. Las rutas comienzan con `/api/` y utilizan recursos en plural. Scalar está disponible en `/scalar` durante Development.
+API ASP.NET Core 10 para el Avance 1 de ISW-621, contextualizada para el mantenimiento de una flota vehicular. Incluye vehículos registrados como activos, categorías vehiculares, técnicos, especialidades automotrices, repuestos, proveedores y solicitudes de orden de mantenimiento. Las rutas conservan los nombres genéricos `/api/Activos`, `/api/CategoriasActivo` y demás recursos existentes. Scalar está disponible en `/scalar` durante Development.
+
+Los vehículos manejan código interno, placa, VIN, año, combustible, ubicación, criticidad y mantenimiento preventivo por kilometraje. La base de datos predeterminada es `ProyectoWeb2VehicularDB`.
 
 Configura `ConnectionStrings:DefaultConnection` para tu SQL Server. En Development, guarda las contraseñas de los datos iniciales en User Secrets (sustituye los valores de ejemplo por tus claves):
 

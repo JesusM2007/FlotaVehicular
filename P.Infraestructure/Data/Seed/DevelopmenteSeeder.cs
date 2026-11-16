@@ -5,8 +5,8 @@ namespace P.Infraestructure.Data.Seed;
 
 /// <summary>
 /// SEED DE DESARROLLO (UseAsyncSeeding, solo si el ambiente es Development).
-/// Datos operativos ficticios: personal, activos, tecnicos, repuestos, proveedores
-/// y ordenes de mantenimiento. Nunca llega a produccion.
+/// Datos operativos ficticios de flota vehicular: personal, vehículos,
+/// técnicos, repuestos, proveedores y órdenes. Nunca llega a producción.
 ///
 /// Los catalogos (estados, roles, categorias, especialidades y tipos de
 /// mantenimiento) NO se siembran aqui: viajan dentro de la migracion via HasData.

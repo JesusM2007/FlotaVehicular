@@ -31,7 +31,7 @@ public static class RepuestosChecks
             return body;
         }
 
-        var input = new RepuestoCreateDto { Codigo = " REP-001 ", Nombre = "Rodamiento", Descripcion = "Rodamiento industrial", UnidadMedida = "Unidad", StockActual = 2.5m, StockMinimo = 5 };
+        var input = new RepuestoCreateDto { Codigo = " REP-001 ", Nombre = "Pastilla de freno", Descripcion = "Pastilla de freno automotriz", UnidadMedida = "Unidad", StockActual = 2.5m, StockMinimo = 5 };
         foreach (var invalid in new[] { input with { Codigo = " " }, input with { StockActual = -1 }, input with { StockMinimo = -1 }, input with { Nombre = new string('a', 101) } })
             await Send(HttpMethod.Post, "api/Repuestos", invalid, 400);
         var created = (await Send(HttpMethod.Post, "api/Repuestos", input, 201)).GetProperty("data");
@@ -46,7 +46,7 @@ public static class RepuestosChecks
         var low = (await Send(HttpMethod.Get, "api/Repuestos/stock-bajo", null, 200)).GetProperty("data");
         check(low.GetArrayLength() == 1 && low[0].GetProperty("idRepuesto").GetInt32() == rid, "Stock igual o mayor al mínimo apareció en stock bajo");
 
-        var provider = new ProveedorCreateDto { Nombre = " Suministros ", Contacto = "Laura", Telefono = "8888-7777", Correo = "laura@example.com", Direccion = "Zona industrial", CondicionesGenerales = "Contado" };
+        var provider = new ProveedorCreateDto { Nombre = " Suministros ", Contacto = "Laura", Telefono = "8888-7777", Correo = "laura@example.com", Direccion = "Zona automotriz", CondicionesGenerales = "Contado" };
         await Send(HttpMethod.Post, "api/Proveedores", provider with { Correo = "invalido" }, 400);
         await Send(HttpMethod.Post, "api/Proveedores", provider with { CondicionesGenerales = " " }, 400);
         var pid = (await Send(HttpMethod.Post, "api/Proveedores", provider, 201)).GetProperty("data").GetProperty("idProveedor").GetInt32();
@@ -79,12 +79,12 @@ public static class RepuestosChecks
         var detail = (await Send(HttpMethod.Get, $"api/Proveedores/{pid}", null, 200)).GetProperty("data");
         check(detail.GetProperty("repuestos").GetArrayLength() == 2, "Detalle inverso incompleto");
         var offered = detail.GetProperty("repuestos").EnumerateArray().Single(r => r.GetProperty("idRepuesto").GetInt32() == rid);
-        check(offered.GetProperty("codigo").GetString() == "REP-001" && offered.GetProperty("nombre").GetString() == "Rodamiento"
+        check(offered.GetProperty("codigo").GetString() == "REP-001" && offered.GetProperty("nombre").GetString() == "Pastilla de freno"
             && offered.GetProperty("precioOfrecido").GetDecimal() == 12.25m, "Detalle inverso no refleja las condiciones");
         check(detail.GetProperty("repuestos").EnumerateArray().Single(r => r.GetProperty("idRepuesto").GetInt32() == equalId)
             .GetProperty("precioOfrecido").GetDecimal() == 15.75m, "Se modificaron condiciones de otro repuesto");
 
-        var edit = new RepuestoUpdateDto { Codigo = "REP-001", Nombre = "Rodamiento nuevo", Descripcion = "Actualizado", UnidadMedida = "Unidad", StockActual = 5, StockMinimo = 5 };
+        var edit = new RepuestoUpdateDto { Codigo = "REP-001", Nombre = "Pastilla de freno nuevo", Descripcion = "Actualizado", UnidadMedida = "Unidad", StockActual = 5, StockMinimo = 5 };
         await Send(HttpMethod.Put, path, edit with { StockActual = -1 }, 400);
         await Send(HttpMethod.Put, path, edit with { StockMinimo = -1 }, 400);
         await Send(HttpMethod.Put, "api/Repuestos/999", edit, 404);

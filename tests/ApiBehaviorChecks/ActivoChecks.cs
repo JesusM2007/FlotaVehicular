@@ -25,16 +25,19 @@ public static class ActivoChecks
             return body;
         }
 
-        var input = new ActivoCreateDto { Codigo = "ACT-001", Nombre = "Bomba principal", Descripcion = "Bomba de prueba",
+        var input = new ActivoCreateDto { Codigo = "VEH-901", Nombre = "Pickup de prueba", Descripcion = "Vehículo de prueba",
             IdCategoriaActivo = 1, FechaAdquisicion = DateTime.Today.AddYears(-3).AddDays(1), CostoReferencia = 100,
-            Marca = "Marca", Modelo = "Modelo", NumeroSerie = "SN-1", Ubicacion = "Planta", Criticidad = "Alta", IntervaloMantenimientoHoras = 100 };
+            Marca = "Toyota", Modelo = "Hilux", Placa = "TST-901", Vin = "8AJHA3CD4R1234901", Anio = 2023,
+            TipoCombustible = "Diésel", Ubicacion = "Plantel", Criticidad = "Alta", IntervaloMantenimientoKilometros = 8000 };
         await Send(HttpMethod.Post, "api/Activos", input with { Codigo = "sin-formato" }, 400);
         var created = await Send(HttpMethod.Post, "api/Activos", input, 201);
         var id = created.GetProperty("data").GetProperty("idActivo").GetInt32();
         var path = $"api/Activos/{id}";
         var data = created.GetProperty("data");
+        check(data.GetProperty("placa").GetString() == "TST-901" && data.GetProperty("vin").GetString() == "8AJHA3CD4R1234901",
+            "El detalle no devuelve placa y VIN del vehículo");
         check(data.GetProperty("antiguedadAnios").GetInt32() == 2, "Antigüedad antes del aniversario incorrecta");
-        check(data.GetProperty("categoria").GetProperty("intervaloMantenimientoHoras").GetDecimal() == 250, "Se confundió el intervalo del activo con el de la categoría");
+        check(data.GetProperty("categoria").GetProperty("intervaloMantenimientoKilometros").GetDecimal() == 250, "Se confundió el intervalo del activo con el de la categoría");
         check(data.GetProperty("cantidadOrdenes").GetInt32() == 0, "Un activo sin órdenes debe tener conteo cero");
         check(MapsterConfig.AntiguedadAnios(DateTime.Today.AddYears(-3)) == 3, "Antigüedad en el aniversario incorrecta");
         check(MapsterConfig.AntiguedadAnios(DateTime.Today.AddDays(1)) == 0, "Antigüedad futura negativa");
@@ -96,7 +99,7 @@ public static class ActivoChecks
         check(File.Exists(Path.Combine(imageDirectory, Path.GetFileName(url))), "La imagen no se guardó");
 
         // PUT de datos conserva la imagen administrada por el endpoint dedicado.
-        updated = await Send(HttpMethod.Put, path, input with { Nombre = "Bomba actualizada" }, 200);
+        updated = await Send(HttpMethod.Put, path, input with { Nombre = "Pickup actualizada" }, 200);
         check(updated.GetProperty("data").GetProperty("imagenUrl").GetString() == url, "Editar datos borró la imagen");
         activo = FakeActivoRepository.Data.Single();
         var replacement = (await Upload(path + "/image", png, "segunda.png", 200)).GetProperty("data").GetString()!;

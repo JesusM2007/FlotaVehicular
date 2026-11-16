@@ -11,8 +11,8 @@ public record class CategoriaActivoDetailDto
     public int IdCategoriaActivo { get; set; }
     public string? Nombre { get; set; }
     public string? Descripcion { get; set; }
-    public decimal IntervaloMantenimientoHoras { get; set; }
-    public decimal MargenAvisoHoras { get; set; }
+    public decimal IntervaloMantenimientoKilometros { get; set; }
+    public decimal MargenAvisoKilometros { get; set; }
 
     // Campo calculado (D9): resuelto en SQL.
     public int CantidadActivos { get; set; }

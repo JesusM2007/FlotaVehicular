@@ -82,10 +82,10 @@ public static class TecnicosChecks
         var owner = detail.GetProperty("tecnicos").EnumerateArray().Single(t => t.GetProperty("idTecnico").GetInt32() == tid);
         check(owner.GetProperty("nombreCompleto").GetString() == edit.NombreCompleto && !owner.GetProperty("disponible").GetBoolean()
             && owner.GetProperty("nivelCertificacion").GetString() == "Avanzado", "Detalle inverso de especialidad incompleto");
-        detail = (await Send(HttpMethod.Put, $"api/Especialidades/{eid}", new { Nombre = "Mecánica industrial", Descripcion = "Actualizada" }, 200)).GetProperty("data");
+        detail = (await Send(HttpMethod.Put, $"api/Especialidades/{eid}", new { Nombre = "Mecánica automotriz", Descripcion = "Actualizada" }, 200)).GetProperty("data");
         check(detail.GetProperty("tecnicos").GetArrayLength() == 2 && detail.GetProperty("descripcion").GetString() == "Actualizada", "Editar especialidad perdió las asociaciones");
         linked = (await Send(HttpMethod.Get, path, null, 200)).GetProperty("data");
-        check(linked.GetProperty("especialidades").EnumerateArray().Any(e => e.GetProperty("nombreEspecialidad").GetString() == "Mecánica industrial"), "El detalle del técnico no refleja la edición de especialidad");
+        check(linked.GetProperty("especialidades").EnumerateArray().Any(e => e.GetProperty("nombreEspecialidad").GetString() == "Mecánica automotriz"), "El detalle del técnico no refleja la edición de especialidad");
 
         await Send(HttpMethod.Delete, path + $"/especialidades/{eid}", null, 200);
         await Send(HttpMethod.Delete, path + $"/especialidades/{eid}", null, 404);

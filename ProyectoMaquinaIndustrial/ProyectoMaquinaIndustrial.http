@@ -68,8 +68,8 @@ Content-Type: application/json
 {
   "nombre": "Categoria video 001",
   "descripcion": "Categoria creada para verificar el Avance 1.",
-  "intervaloMantenimientoHoras": 500,
-  "margenAvisoHoras": 50
+  "intervaloMantenimientoKilometros": 500,
+  "margenAvisoKilometros": 50
 }
 
 ### 200: actualización de categoría
@@ -79,8 +79,8 @@ Content-Type: application/json
 {
   "nombre": "Categoria video actualizada 001",
   "descripcion": "Categoria actualizada durante la demostracion.",
-  "intervaloMantenimientoHoras": 600,
-  "margenAvisoHoras": 60
+  "intervaloMantenimientoKilometros": 600,
+  "margenAvisoKilometros": 60
 }
 
 ### 200: categoría nueva sin activos; 409 si tiene activos
@@ -92,8 +92,8 @@ Content-Type: application/json
 
 {
   "nombre": "Categoria sin descripcion",
-  "intervaloMantenimientoHoras": 500,
-  "margenAvisoHoras": 50
+  "intervaloMantenimientoKilometros": 500,
+  "margenAvisoKilometros": 50
 }
 
 ### 409: nombre sembrado duplicado
@@ -101,10 +101,10 @@ POST {{baseUrl}}/api/CategoriasActivo
 Content-Type: application/json
 
 {
-  "nombre": "Máquina CNC",
+  "nombre": "Pickups",
   "descripcion": "Debe fallar por nombre duplicado.",
-  "intervaloMantenimientoHoras": 500,
-  "margenAvisoHoras": 50
+  "intervaloMantenimientoKilometros": 500,
+  "margenAvisoKilometros": 50
 }
 
 ### 409: categoría sembrada 2 tiene activos
@@ -116,18 +116,21 @@ Content-Type: application/json
 
 {
   "codigo": "VID-001",
-  "nombre": "Compresor de demostracion",
-  "descripcion": "Activo creado para verificar el Avance 1.",
-  "idCategoriaActivo": 3,
+  "nombre": "Pickup de demostracion",
+  "descripcion": "Vehiculo creado para verificar el Avance 1.",
+  "idCategoriaActivo": 2,
   "fechaAdquisicion": "2024-01-15T00:00:00Z",
   "costoReferencia": 15000,
-  "marca": "Marca Demo",
-  "modelo": "MD-100",
-  "numeroSerie": "SERIE-VIDEO-001",
-  "ubicacion": "Planta de prueba",
+  "marca": "Toyota",
+  "modelo": "Hilux",
+  "placa": "ABC-123",
+  "vin": "8AJHA3CD4R1234567",
+  "anio": 2024,
+  "tipoCombustible": "Diésel",
+  "ubicacion": "Plantel central",
   "criticidad": "Media",
-  "horasUsoUltimoPreventivo": 100,
-  "intervaloMantenimientoHoras": 500
+  "kilometrajeUltimoPreventivo": 25000,
+  "intervaloMantenimientoKilometros": 8000
 }
 
 ### 200: conserva imagen y estado
@@ -136,18 +139,21 @@ Content-Type: application/json
 
 {
   "codigo": "VID-001",
-  "nombre": "Compresor de demostracion actualizado",
-  "descripcion": "Activo actualizado para verificar el Avance 1.",
-  "idCategoriaActivo": 3,
+  "nombre": "Pickup de demostracion actualizada",
+  "descripcion": "Vehiculo actualizado para verificar el Avance 1.",
+  "idCategoriaActivo": 2,
   "fechaAdquisicion": "2024-01-15T00:00:00Z",
   "costoReferencia": 15500,
-  "marca": "Marca Demo",
-  "modelo": "MD-101",
-  "numeroSerie": "SERIE-VIDEO-001",
-  "ubicacion": "Planta de prueba",
+  "marca": "Toyota",
+  "modelo": "Hilux",
+  "placa": "ABC-123",
+  "vin": "8AJHA3CD4R1234567",
+  "anio": 2024,
+  "tipoCombustible": "Diésel",
+  "ubicacion": "Plantel central",
   "criticidad": "Alta",
-  "horasUsoUltimoPreventivo": 120,
-  "intervaloMantenimientoHoras": 500
+  "kilometrajeUltimoPreventivo": 26000,
+  "intervaloMantenimientoKilometros": 8000
 }
 
 ### IMAGEN: POST /api/Activos/{id}/image, 200; en Scalar seleccionar JPG/PNG/WEBP < 2 MB en el campo file.
@@ -174,13 +180,16 @@ Content-Type: application/json
   "idCategoriaActivo": 3,
   "fechaAdquisicion": "2024-01-15T00:00:00Z",
   "costoReferencia": 15000,
-  "marca": "Marca Demo",
-  "modelo": "MD-100",
-  "numeroSerie": "SERIE-VIDEO-INVALIDO",
-  "ubicacion": "Planta de prueba",
+  "marca": "Toyota",
+  "modelo": "Hilux",
+  "placa": "ABC-124",
+  "vin": "8AJHA3CD4R1234568",
+  "anio": 2024,
+  "tipoCombustible": "Diésel",
+  "ubicacion": "Plantel central",
   "criticidad": "Media",
-  "horasUsoUltimoPreventivo": 100,
-  "intervaloMantenimientoHoras": 500
+  "kilometrajeUltimoPreventivo": 25000,
+  "intervaloMantenimientoKilometros": 8000
 }
 
 ### 404: categoría inexistente; cuerpo por lo demás válido
@@ -194,13 +203,16 @@ Content-Type: application/json
   "idCategoriaActivo": 999999,
   "fechaAdquisicion": "2024-01-15T00:00:00Z",
   "costoReferencia": 15000,
-  "marca": "Marca Demo",
-  "modelo": "MD-100",
-  "numeroSerie": "SERIE-VIDEO-404",
-  "ubicacion": "Planta de prueba",
+  "marca": "Toyota",
+  "modelo": "Hilux",
+  "placa": "ABC-404",
+  "vin": "8AJHA3CD4R1234404",
+  "anio": 2024,
+  "tipoCombustible": "Diésel",
+  "ubicacion": "Plantel central",
   "criticidad": "Media",
-  "horasUsoUltimoPreventivo": 100,
-  "intervaloMantenimientoHoras": 500
+  "kilometrajeUltimoPreventivo": 25000,
+  "intervaloMantenimientoKilometros": 8000
 }
 
 ### 409: activo sembrado 1 tiene órdenes abiertas
@@ -344,7 +356,7 @@ Content-Type: application/json
   "contacto": "Contacto de prueba",
   "telefono": "8888-2222",
   "correo": "proveedor.video@example.com",
-  "direccion": "Zona industrial de prueba",
+  "direccion": "La Uruca, San José",
   "condicionesGenerales": "Pago a 30 dias."
 }
 
@@ -357,7 +369,7 @@ Content-Type: application/json
   "contacto": "Contacto de prueba",
   "telefono": "8888-2222",
   "correo": "proveedor.video@example.com",
-  "direccion": "Zona industrial de prueba",
+  "direccion": "La Uruca, San José",
   "condicionesGenerales": "Pago a 15 dias."
 }
 
@@ -482,7 +494,7 @@ GET {{baseUrl}}/api/CategoriasActivo/pagination/1/5
 GET {{baseUrl}}/api/CategoriasActivo/Count
 
 ###
-GET {{baseUrl}}/api/CategoriasActivo/CNC/Name
+GET {{baseUrl}}/api/CategoriasActivo/Mecánica/Name
 
 ###
 GET {{baseUrl}}/api/CategoriasActivo/video-inexistente/exists
@@ -527,7 +539,7 @@ GET {{baseUrl}}/api/Especialidades/pagination/1/5
 GET {{baseUrl}}/api/Especialidades/Count
 
 ###
-GET {{baseUrl}}/api/Especialidades/CNC/Name
+GET {{baseUrl}}/api/Especialidades/Mecánica/Name
 
 ###
 GET {{baseUrl}}/api/Especialidades/video-inexistente/exists

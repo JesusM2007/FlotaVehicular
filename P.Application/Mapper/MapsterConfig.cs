@@ -67,7 +67,7 @@ namespace P.Application.Mapper
             // solo se mapea lo que viene de las relaciones cargadas con Include.
             TypeAdapterConfig<Activo, ActivoListDto>.NewConfig()
                 .Map(dest => dest.NombreCategoria, src => src.CategoriaActivo.Nombre)
-                .Map(dest => dest.MargenAvisoHoras, src => src.CategoriaActivo.MargenAvisoHoras)
+                .Map(dest => dest.MargenAvisoKilometros, src => src.CategoriaActivo.MargenAvisoKilometros)
                 .Map(dest => dest.AntiguedadAnios, src => AntiguedadAnios(src.FechaAdquisicion))
                 .Ignore(dest => dest.CantidadOrdenes) // Conteo agrupado en SQL.
                 .Map(dest => dest.NombreEstado, src => src.EstadoActivo.Nombre);
@@ -90,11 +90,14 @@ namespace P.Application.Mapper
                 .Map(dest => dest.ImagenUrl, src => src.ImagenUrl)
                 .Map(dest => dest.Marca, src => src.Marca)
                 .Map(dest => dest.Modelo, src => src.Modelo)
-                .Map(dest => dest.NumeroSerie, src => src.NumeroSerie)
+                .Map(dest => dest.Placa, src => src.Placa)
+                .Map(dest => dest.Vin, src => src.Vin)
+                .Map(dest => dest.Anio, src => src.Anio)
+                .Map(dest => dest.TipoCombustible, src => src.TipoCombustible)
                 .Map(dest => dest.Ubicacion, src => src.Ubicacion)
                 .Map(dest => dest.Criticidad, src => src.Criticidad)
-                .Map(dest => dest.HorasUsoUltimoPreventivo, src => src.HorasUsoUltimoPreventivo)
-                .Map(dest => dest.IntervaloMantenimientoHoras, src => src.IntervaloMantenimientoHoras)
+                .Map(dest => dest.KilometrajeUltimoPreventivo, src => src.KilometrajeUltimoPreventivo)
+                .Map(dest => dest.IntervaloMantenimientoKilometros, src => src.IntervaloMantenimientoKilometros)
                 .Map(dest => dest.NombreCategoria, src => src.CategoriaActivo.Nombre)
                 .Map(dest => dest.AntiguedadAnios, src => AntiguedadAnios(src.FechaAdquisicion))
                 .Map(dest => dest.Categoria, src => src.CategoriaActivo)
@@ -123,16 +126,16 @@ namespace P.Application.Mapper
                 .Map(dest => dest.IdCategoriaActivo, src => src.IdCategoriaActivo)
                 .Map(dest => dest.Nombre, src => src.Nombre)
                 .Map(dest => dest.Descripcion, src => src.Descripcion)
-                .Map(dest => dest.IntervaloMantenimientoHoras, src => src.IntervaloMantenimientoHoras)
-                .Map(dest => dest.MargenAvisoHoras, src => src.MargenAvisoHoras)
+                .Map(dest => dest.IntervaloMantenimientoKilometros, src => src.IntervaloMantenimientoKilometros)
+                .Map(dest => dest.MargenAvisoKilometros, src => src.MargenAvisoKilometros)
                 .Ignore(dest => dest.CantidadActivos); // COUNT en SQL, asignado por el servicio.
 
             TypeAdapterConfig<CategoriaActivo, CategoriaActivoDetailDto>.NewConfig()
                 .Map(dest => dest.IdCategoriaActivo, src => src.IdCategoriaActivo)
                 .Map(dest => dest.Nombre, src => src.Nombre)
                 .Map(dest => dest.Descripcion, src => src.Descripcion)
-                .Map(dest => dest.IntervaloMantenimientoHoras, src => src.IntervaloMantenimientoHoras)
-                .Map(dest => dest.MargenAvisoHoras, src => src.MargenAvisoHoras)
+                .Map(dest => dest.IntervaloMantenimientoKilometros, src => src.IntervaloMantenimientoKilometros)
+                .Map(dest => dest.MargenAvisoKilometros, src => src.MargenAvisoKilometros)
                 .Ignore(dest => dest.CantidadActivos) // Lo obtiene el repositorio mediante COUNT en SQL.
                 .Map(dest => dest.Activos,
                     src => src.Activos

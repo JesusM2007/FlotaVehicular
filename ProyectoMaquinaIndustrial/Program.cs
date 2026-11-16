@@ -27,7 +27,7 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     {
         Title = "Sistema de Gestión de Mantenimiento de Activos API",
         Version = "v1",
-        Description = "API para la gestión de maquinaria industrial. Todas las respuestas siguen el contrato Result<T> con isSuccess, status, title, detail, data y traceId."
+        Description = "API para la gestión de mantenimiento de una flota vehicular. Todas las respuestas siguen el contrato Result<T> con isSuccess, status, title, detail, data y traceId."
     };
     return Task.CompletedTask;
 }));
@@ -136,7 +136,7 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference(options => options
-        .WithTitle("Sistema de Gestión de Mantenimiento de Activos API")
+        .WithTitle("Sistema de Gestión de Flota Vehicular API")
         .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch));
 }
 
