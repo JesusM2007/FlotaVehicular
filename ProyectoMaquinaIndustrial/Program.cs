@@ -13,6 +13,9 @@ using P.Infraestructure.Implementation;
 using P.Application.Interfaces.Repositories;
 using ProyectoMaquinaIndustrial.Configuration;
 using Scalar.AspNetCore;
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -71,6 +74,8 @@ builder.Services.AddTransient<IOrdenMantenimientoRepository, OrdenMantenimientoR
 builder.Services.AddTransient<IOrdenMantenimientoService, OrdenMantenimientoService>();
 builder.Services.AddTransient<IEstadoOrdenRepository, EstadoOrdenRepository>();
 builder.Services.AddTransient<IEstadoOrdenService, EstadoOrdenService>();
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
 // La llave de firma se guarda en User Secrets; los demás valores viven en appsettings.json.
 var jwtKey = builder.Configuration["Jwt:Key"]
@@ -81,6 +86,26 @@ var jwtAudience = builder.Configuration["Jwt:Audience"]!;
 var jwtMinutes = builder.Configuration.GetValue<int>("Jwt:ExpirationMinutes");
 builder.Services.AddSingleton<IJwtTokenService>(
     new JwtTokenService(jwtKey, jwtIssuer, jwtAudience, jwtMinutes));
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+    });
 
 var adminPassword = builder.Configuration["Seed:AdminPassword"];
 var demoPassword = builder.Configuration["Seed:DemoPassword"];
@@ -176,6 +201,7 @@ app.UseCors(ApiConfiguration.FrontendCorsPolicy);
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

@@ -16,7 +16,7 @@ public static class ApiConfiguration
         services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy => policy
             .WithOrigins(allowedOrigins)
             .WithMethods("GET", "POST", "PUT", "DELETE")
-            .WithHeaders("Content-Type")
+            .WithHeaders("Content-Type", "Authorization")
             .WithExposedHeaders("Location")
             .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
 

@@ -10,6 +10,8 @@ using Mapster;
 using MapsterMapper;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -33,6 +35,9 @@ builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
 {
     ["Cors:AllowedOrigins:0"] = "http://localhost:5173"
 });
+const string testJwtKey = "clave-de-pruebas-jwt-con-mas-de-treinta-y-dos-caracteres-seguros";
+const string testJwtIssuer = "ProyectoWeb2Vehicular.API";
+const string testJwtAudience = "ProyectoWeb2Vehicular.Frontend";
 var logs = new CapturedLogs();
 builder.Logging.ClearProviders();
 builder.Logging.AddProvider(logs);
@@ -47,6 +52,7 @@ builder.Services.AddScoped<IMapper, ServiceMapper>();
 foreach (var contract in typeof(IActivoRepository).Assembly.GetTypes()
     .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Repository")))
     builder.Services.AddSingleton(contract, DispatchProxy.Create(contract, typeof(FakeRepository)));
+builder.Services.AddSingleton<IUsuarioRepository>(new FakeUsuarioRepository());
 var categories = new FakeCategoriaRepository();
 builder.Services.AddSingleton<ICategoriaActivoRepository>(categories);
 var personal = new FakePersonalData();
@@ -58,6 +64,27 @@ builder.Services.AddSingleton<IProveedorRepository>(new FakeProveedorRepository(
 builder.Services.AddSingleton<IActivoRepository>(DispatchProxy.Create<IActivoRepository, FakeActivoRepository>());
 var imageDirectory = Path.Combine(Path.GetTempPath(), "ActivoChecks-" + Guid.NewGuid());
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(imageDirectory));
+builder.Services.AddSingleton<IJwtTokenService>(
+    new JwtTokenService(testJwtKey, testJwtIssuer, testJwtAudience, 60));
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = testJwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = testJwtAudience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(testJwtKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+    });
 foreach (var contract in typeof(IActivoService).Assembly.GetTypes()
     .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Service")
         && type != typeof(IFileStorageService) && type != typeof(IJwtTokenService)))
@@ -72,6 +99,8 @@ app.UseApiErrorHandling();
 using var imageProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(imageDirectory);
 app.UseStaticFiles(new StaticFileOptions { FileProvider = imageProvider, RequestPath = ActivoService.ActivoImagesUrl.TrimEnd('/') });
 app.UseCors(ApiConfiguration.FrontendCorsPolicy);
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 app.MapOpenApi();
 await app.StartAsync();
@@ -128,17 +157,30 @@ try
             || !methods.Any(value => value.Split(',').Any(method => method.Trim() == "PATCH")),
             "CORS autorizó el verbo PATCH");
     }
+    using (var authPreflight = new HttpRequestMessage(HttpMethod.Options, "api/Auth/login"))
+    {
+        authPreflight.Headers.Add("Origin", "http://localhost:5173");
+        authPreflight.Headers.Add("Access-Control-Request-Method", "POST");
+        authPreflight.Headers.Add("Access-Control-Request-Headers", "Authorization, Content-Type");
+        using var response = await client.SendAsync(authPreflight);
+        Check(response.Headers.TryGetValues("Access-Control-Allow-Headers", out var headers)
+            && headers.SelectMany(value => value.Split(','))
+                .Select(value => value.Trim())
+                .Contains("Authorization", StringComparer.OrdinalIgnoreCase),
+            "CORS no autorizó el header Authorization");
+    }
 
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 79, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 25, "Cambió el número de operaciones de escritura");
+    Check(getActions.Length == 80, $"Cambió el número de consultas: {getActions.Length}");
+    Check(actions.Length - getActions.Length == 26, "Cambió el número de operaciones de escritura");
     foreach (var action in getActions)
     {
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
             match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", "price" => "0", var id when id.StartsWith("id") => "999", _ => "prueba" });
-        var status = action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200;
+        var status = action.ControllerName == "Auth" ? 401
+            : action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200;
         var body = await Get(path, status);
         if (status == 404)
             Check(body.GetProperty("codigo").GetString() == "NO_ENCONTRADO", "Código de recurso ausente");
@@ -349,6 +391,55 @@ try
     Check(expiresAt >= tokenStartedAt.AddMinutes(59) && expiresAt <= DateTime.UtcNow.AddMinutes(60),
         "El JWT no respeta los 60 minutos de vigencia");
 
+    async Task<JsonElement> Login(object credentials, int expectedStatus)
+    {
+        using var response = await client.PostAsJsonAsync("api/Auth/login", credentials);
+        var content = await response.Content.ReadAsStringAsync();
+        Check((int)response.StatusCode == expectedStatus,
+            $"Login: esperaba {expectedStatus}, recibió {(int)response.StatusCode}: {content}");
+        return JsonDocument.Parse(content).RootElement.Clone();
+    }
+
+    var validLogin = await Login(new { login = "  abogantes  ", password = FakeUsuarioRepository.ValidPassword }, 200);
+    var loginData = validLogin.GetProperty("data");
+    var loginToken = loginData.GetProperty("token").GetString()!;
+    Check(loginData.GetProperty("tokenType").GetString() == "Bearer", "El login no indicó Bearer");
+    Check(loginData.GetProperty("idUsuario").GetInt32() == 2, "El login devolvió otro usuario");
+    Check(loginData.GetProperty("rol").GetString() == "Supervisor", "El login devolvió otro rol");
+    Check(!validLogin.ToString().Contains("password", StringComparison.OrdinalIgnoreCase),
+        "El login expuso la contraseña o su hash");
+
+    var wrongPassword = await Login(new { login = "abogantes", password = "incorrecta" }, 401);
+    var missingUser = await Login(new { login = "nadie", password = FakeUsuarioRepository.ValidPassword }, 401);
+    var inactiveUser = await Login(new { login = "inactivo", password = FakeUsuarioRepository.ValidPassword }, 401);
+    Check(wrongPassword.GetProperty("detail").GetString() == missingUser.GetProperty("detail").GetString()
+        && missingUser.GetProperty("detail").GetString() == inactiveUser.GetProperty("detail").GetString(),
+        "El login permite distinguir contraseña incorrecta, usuario ausente o inactivo");
+    var incompleteLogin = await Login(new { login = "abogantes" }, 400);
+    Check(incompleteLogin.GetProperty("errores").TryGetProperty("Password", out _),
+        "El login incompleto no indicó que falta Password");
+    Check(!logs.Entries.Any(entry => entry.Message.Contains(FakeUsuarioRepository.ValidPassword, StringComparison.Ordinal)),
+        "La contraseña apareció en los logs");
+
+    using (var request = new HttpRequestMessage(HttpMethod.Get, "api/Auth/me"))
+    {
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", loginToken);
+        using var response = await client.SendAsync(request);
+        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        Check((int)response.StatusCode == 200, "GET api/Auth/me rechazó un token válido");
+        Check(body.GetProperty("data").GetProperty("idUsuario").GetString() == "2", "El claim sub no se leyó");
+        Check(body.GetProperty("data").GetProperty("login").GetString() == "abogantes", "El claim name no se leyó");
+        Check(body.GetProperty("data").GetProperty("rol").GetString() == "Supervisor", "El claim role no se leyó");
+    }
+    using (var request = new HttpRequestMessage(HttpMethod.Get, "api/Auth/me"))
+    {
+        var tokenParts = loginToken.Split('.');
+        tokenParts[1] = (tokenParts[1][0] == 'A' ? 'B' : 'A') + tokenParts[1][1..];
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", string.Join('.', tokenParts));
+        using var response = await client.SendAsync(request);
+        Check((int)response.StatusCode == 401, "GET api/Auth/me aceptó un token alterado");
+    }
+
     var openapi = await client.GetStringAsync("openapi/v1.json");
     Check(openapi.Contains("traceId") && openapi.Contains("totalRecords") && openapi.Contains("pageNumber"), "OpenAPI no describe el nuevo contrato");
     using (var document = JsonDocument.Parse(openapi))
@@ -368,7 +459,7 @@ try
                     $"Falta resumen en {operation.Name.ToUpperInvariant()} {path.Name}");
             }
         }
-        Check(documentedOperations >= 103, "OpenAPI no contiene las operaciones esperadas");
+        Check(documentedOperations >= 105, "OpenAPI no contiene las operaciones esperadas");
     }
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Inicio ")), "Falta log de inicio");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Fin ")), "Falta log de éxito");
@@ -430,6 +521,48 @@ public class FakeRepository : DispatchProxy
         }
         return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(resultType).Invoke(null, [value]);
     }
+}
+
+public sealed class FakeUsuarioRepository : IUsuarioRepository
+{
+    public const string ValidPassword = "PruebaJwt123*";
+
+    private readonly IReadOnlyDictionary<string, Usuario> _usuarios = new Dictionary<string, Usuario>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["abogantes"] = new Usuario
+        {
+            IdUsuario = 2,
+            IdRol = 2,
+            NombreCompleto = "Andrea Bogantes",
+            Login = "abogantes",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(ValidPassword, workFactor: 12),
+            Activo = true
+        },
+        ["inactivo"] = new Usuario
+        {
+            IdUsuario = 99,
+            IdRol = 3,
+            NombreCompleto = "Usuario Inactivo",
+            Login = "inactivo",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(ValidPassword, workFactor: 12),
+            Activo = false
+        }
+    };
+
+    public Task<Usuario?> GetByLoginAsync(string login, CancellationToken cancellationToken = default)
+    {
+        _usuarios.TryGetValue(login, out var usuario);
+        return Task.FromResult(usuario);
+    }
+
+    public Task<string?> GetRoleNameAsync(int idRol, CancellationToken cancellationToken = default)
+        => Task.FromResult<string?>(idRol switch
+        {
+            1 => "Administrador",
+            2 => "Supervisor",
+            3 => "Técnico",
+            _ => null
+        });
 }
 
 public sealed class CapturedLogs : ILoggerProvider
