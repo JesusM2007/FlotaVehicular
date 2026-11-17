@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using P.Infraestructure.Data.Seed;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
@@ -305,9 +304,15 @@ try
         var password = Guid.NewGuid().ToString("N");
         var result = method.Invoke(null, [password]);
         var users = result is Usuario singleUser ? new[] { singleUser } : (IEnumerable<Usuario>)result!;
-        foreach (var user in users)
-            Check(new PasswordHasher<Usuario>().VerifyHashedPassword(user, user.PasswordHash, password)
-                != PasswordVerificationResult.Failed, "El seeder no usó la contraseña configurada");
+        var hashes = users.Select(user => user.PasswordHash).ToArray();
+        foreach (var hash in hashes)
+        {
+            Check(BCrypt.Net.BCrypt.Verify(password, hash), "El seeder no usó la contraseña configurada");
+            Check(Regex.IsMatch(hash, @"^\$2[aby]\$12\$"), "El seeder no generó un hash BCrypt con costo 12");
+            Check(hash.Length == 60, "El hash BCrypt no tiene la longitud esperada");
+        }
+        Check(hashes.Distinct(StringComparer.Ordinal).Count() == hashes.Length,
+            "BCrypt reutilizó el mismo hash para usuarios con igual contraseña");
     }
     var openapi = await client.GetStringAsync("openapi/v1.json");
     Check(openapi.Contains("traceId") && openapi.Contains("totalRecords") && openapi.Contains("pageNumber"), "OpenAPI no describe el nuevo contrato");

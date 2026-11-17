@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
 
@@ -51,8 +50,8 @@ public static class MasterSeeder
             FechaCreacion = new DateTime(2026, 1, 15, 8, 0, 0, DateTimeKind.Unspecified)
         };
 
-        // Nunca texto plano: se guarda el hash (PBKDF2 con salt aleatorio).
-        admin.PasswordHash = new PasswordHasher<Usuario>().HashPassword(admin, adminPassword);
+        // BCrypt incorpora un salt aleatorio y un costo 12 dentro del propio hash.
+        admin.PasswordHash = BCrypt.Net.BCrypt.HashPassword(adminPassword, workFactor: 12);
         return admin;
     }
 }

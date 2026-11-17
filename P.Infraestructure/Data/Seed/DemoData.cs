@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using P.Domain.Entities;
 
 namespace P.Infraestructure.Data.Seed;
@@ -18,8 +17,8 @@ internal static class DemoData
             new() { IdUsuario = 4, IdRol = SeedIds.RolTecnico, NombreCompleto = "Valeria Jiménez Mora", Login = "vjimenez", Activo = true, FechaCreacion = new DateTime(2026, 1, 20, 8, 10, 0) }
         };
 
-        var hasher = new PasswordHasher<Usuario>();
-        usuarios.ForEach(usuario => usuario.PasswordHash = hasher.HashPassword(usuario, demoPassword));
+        usuarios.ForEach(usuario =>
+            usuario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(demoPassword, workFactor: 12));
         return usuarios;
     }
 

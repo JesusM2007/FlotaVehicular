@@ -6,6 +6,9 @@
     <InterceptorsNamespaces>$(InterceptorsNamespaces);Microsoft.AspNetCore.OpenApi.Generated</InterceptorsNamespaces>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../ProyectoMaquinaIndustrial/ProyectoMaquinaIndustrial.csproj" />
   </ItemGroup>
 </Project>
