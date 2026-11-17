@@ -5,8 +5,11 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Text;
 using Mapster;
 using MapsterMapper;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -20,6 +23,7 @@ using P.Application.Interfaces.Repositories;
 using ProyectoMaquinaIndustrial.Configuration;
 using ProyectoMaquinaIndustrial.Controllers;
 using ProyectoMaquinaIndustrial.Handlers;
+using P.Infraestructure.Implementation;
 
 // Este host no ejecuta Program.cs de la API ni registra AppDbContext.
 var builder = WebApplication.CreateBuilder(args);
@@ -55,7 +59,8 @@ builder.Services.AddSingleton<IActivoRepository>(DispatchProxy.Create<IActivoRep
 var imageDirectory = Path.Combine(Path.GetTempPath(), "ActivoChecks-" + Guid.NewGuid());
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(imageDirectory));
 foreach (var contract in typeof(IActivoService).Assembly.GetTypes()
-    .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Service") && type != typeof(IFileStorageService)))
+    .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Service")
+        && type != typeof(IFileStorageService) && type != typeof(IJwtTokenService)))
 {
     var implementation = typeof(ActivoService).Assembly.GetType("P.Application.Implementation." + contract.Name[1..])!;
     builder.Services.AddScoped(contract, implementation);
@@ -314,6 +319,36 @@ try
         Check(hashes.Distinct(StringComparer.Ordinal).Count() == hashes.Length,
             "BCrypt reutilizó el mismo hash para usuarios con igual contraseña");
     }
+
+    // Verifica la generación y firma del JWT sin iniciar sesión ni consultar la base de datos.
+    var jwtKey = Convert.ToBase64String(Guid.NewGuid().ToByteArray().Concat(Guid.NewGuid().ToByteArray()).ToArray());
+    const string jwtIssuer = "ProyectoWeb2Vehicular.API";
+    const string jwtAudience = "ProyectoWeb2Vehicular.Frontend";
+    var tokenService = new JwtTokenService(jwtKey, jwtIssuer, jwtAudience, 60);
+    var tokenStartedAt = DateTime.UtcNow;
+    var (token, expiresAt) = tokenService.CreateToken(2, "abogantes", "Andrea Bogantes", "Gestor de Flota");
+    var tokenHandler = new JsonWebTokenHandler { MapInboundClaims = false };
+    var validation = await tokenHandler.ValidateTokenAsync(token, new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = jwtIssuer,
+        ValidateAudience = true,
+        ValidAudience = jwtAudience,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.Zero,
+        ValidAlgorithms = [SecurityAlgorithms.HmacSha256]
+    });
+    Check(validation.IsValid, $"El JWT generado no superó la validación: {validation.Exception?.Message}");
+    Check(validation.ClaimsIdentity?.FindFirst("sub")?.Value == "2", "El JWT no contiene IdUsuario en sub");
+    Check(validation.ClaimsIdentity?.FindFirst("name")?.Value == "abogantes", "El JWT no contiene el login");
+    Check(validation.ClaimsIdentity?.FindFirst("fullName")?.Value == "Andrea Bogantes", "El JWT no contiene NombreCompleto");
+    Check(validation.ClaimsIdentity?.FindFirst("role")?.Value == "Gestor de Flota", "El JWT no contiene el rol");
+    Check(!string.IsNullOrWhiteSpace(validation.ClaimsIdentity?.FindFirst("jti")?.Value), "El JWT no contiene jti");
+    Check(expiresAt >= tokenStartedAt.AddMinutes(59) && expiresAt <= DateTime.UtcNow.AddMinutes(60),
+        "El JWT no respeta los 60 minutos de vigencia");
+
     var openapi = await client.GetStringAsync("openapi/v1.json");
     Check(openapi.Contains("traceId") && openapi.Contains("totalRecords") && openapi.Contains("pageNumber"), "OpenAPI no describe el nuevo contrato");
     using (var document = JsonDocument.Parse(openapi))

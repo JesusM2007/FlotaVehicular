@@ -72,6 +72,16 @@ builder.Services.AddTransient<IOrdenMantenimientoService, OrdenMantenimientoServ
 builder.Services.AddTransient<IEstadoOrdenRepository, EstadoOrdenRepository>();
 builder.Services.AddTransient<IEstadoOrdenService, EstadoOrdenService>();
 
+// La llave de firma se guarda en User Secrets; los demás valores viven en appsettings.json.
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException(
+        "Falta el secreto Jwt:Key. Configúrelo con dotnet user-secrets.");
+var jwtIssuer = builder.Configuration["Jwt:Issuer"]!;
+var jwtAudience = builder.Configuration["Jwt:Audience"]!;
+var jwtMinutes = builder.Configuration.GetValue<int>("Jwt:ExpirationMinutes");
+builder.Services.AddSingleton<IJwtTokenService>(
+    new JwtTokenService(jwtKey, jwtIssuer, jwtAudience, jwtMinutes));
+
 var adminPassword = builder.Configuration["Seed:AdminPassword"];
 var demoPassword = builder.Configuration["Seed:DemoPassword"];
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
