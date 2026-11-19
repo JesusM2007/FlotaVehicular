@@ -6,6 +6,8 @@ using P.Domain.DTO.PatternResult;
 namespace ProyectoMaquinaIndustrial.Controllers;
 
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+[ProducesResponseType(typeof(Result<object>), StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]

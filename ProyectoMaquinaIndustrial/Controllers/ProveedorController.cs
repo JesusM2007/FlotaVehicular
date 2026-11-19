@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using P.Domain.DTO.PatternResult;
 using Microsoft.AspNetCore.Mvc;
 using P.Application.Interfaces;
@@ -9,6 +10,7 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 [Route("api/Proveedores")]
 [ApiController]
 [Produces("application/json")]
+[Authorize(Policy = AuthorizationPolicies.FleetManagers)]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class ProveedorController : ApiControllerBase<ProveedorController>
 {
@@ -92,6 +94,7 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
     /// <summary>Registra un proveedor.</summary>
     /// <remarks>El nombre y los datos fiscales deben ser únicos.</remarks>
     [HttpPost]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<ProveedorDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
@@ -105,6 +108,7 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
 
     /// <summary>Actualiza un proveedor existente.</summary>
     [HttpPut("{idProveedor:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<ProveedorDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -121,6 +125,7 @@ public class ProveedorController : ApiControllerBase<ProveedorController>
 
     /// <summary>Elimina un proveedor y sus vínculos comerciales.</summary>
     [HttpDelete("{idProveedor:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]

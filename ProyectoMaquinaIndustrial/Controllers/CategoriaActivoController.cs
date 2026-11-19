@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using P.Domain.DTO;
 using P.Domain.DTO.PatternResult;
 using Microsoft.AspNetCore.Mvc;
@@ -115,6 +116,7 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
     /// <remarks>El nombre debe ser único.</remarks>
     /// <response code="201">Categoría registrada.</response>
     [HttpPost]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<CategoriaActivoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
@@ -135,6 +137,7 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <remarks>El nombre debe continuar siendo único.</remarks>
     [HttpPut("{id:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<CategoriaActivoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -152,6 +155,7 @@ public class CategoriaActivoController : ApiControllerBase<CategoriaActivoContro
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <remarks>No puede eliminarse si tiene activos asociados.</remarks>
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]

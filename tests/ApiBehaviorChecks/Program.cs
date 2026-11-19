@@ -150,6 +150,12 @@ try
     using var anonymousClient = new HttpClient { BaseAddress = new Uri(address) };
     var (adminToken, _) = testTokenService.CreateToken(1, "admin", "Administrador", "Administrador");
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+    var roleTokens = new Dictionary<string, string>
+    {
+        ["Administrador"] = adminToken,
+        ["Supervisor"] = testTokenService.CreateToken(2, "abogantes", "Andrea Bogantes", "Supervisor").Token,
+        ["Técnico"] = testTokenService.CreateToken(3, "cmendez", "Carlos Méndez", "Técnico").Token
+    };
     int checks = 0;
     void Check(bool condition, string message)
     {
@@ -175,6 +181,18 @@ try
             && csp.Single() == "default-src 'none'; frame-ancestors 'none'", "Falta Content-Security-Policy");
         Check(!response.Headers.Contains("Server"), "Kestrel expuso el header Server");
         return body;
+    }
+    async Task<(int Status, JsonElement Body)> SendAsRole(
+        string role, HttpMethod method, string path, object? payload = null)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", roleTokens[role]);
+        if (payload is not null)
+            request.Content = JsonContent.Create(payload);
+        using var response = await anonymousClient.SendAsync(request);
+        var content = await response.Content.ReadAsStringAsync();
+        var body = JsonDocument.Parse(content).RootElement.Clone();
+        return ((int)response.StatusCode, body);
     }
 
     using (var allowedCors = new HttpRequestMessage(HttpMethod.Get, "api/Activos"))
@@ -217,6 +235,49 @@ try
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 80, $"Cambió el número de consultas: {getActions.Length}");
     Check(actions.Length - getActions.Length == 26, "Cambió el número de operaciones de escritura");
+
+    // Matriz de permisos: Técnico puede consultar, pero ninguna escritura de negocio.
+    var businessWriteActions = actions
+        .Where(action => !action.MethodInfo.IsDefined(typeof(HttpGetAttribute)) && action.ControllerName != "Auth")
+        .ToArray();
+    foreach (var action in businessWriteActions)
+    {
+        var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
+            match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", var id when id.StartsWith("id") => "999", _ => "prueba" });
+        var httpMethod = action.MethodInfo
+            .GetCustomAttributes()
+            .OfType<Microsoft.AspNetCore.Mvc.Routing.HttpMethodAttribute>()
+            .SelectMany(attribute => attribute.HttpMethods)
+            .Select(method => new HttpMethod(method))
+            .Single();
+        var denied = await SendAsRole("Técnico", httpMethod, path);
+        Check(denied.Status == 403, $"Técnico pudo ejecutar {httpMethod} {path}: {denied.Status}");
+        Check(denied.Body.GetProperty("codigo").GetString() == "ACCESO_DENEGADO", "El 403 no usa el código esperado");
+        Check(!string.IsNullOrWhiteSpace(denied.Body.GetProperty("traceId").GetString()), "El 403 no incluye traceId");
+        Check(!denied.Body.GetProperty("detail").GetString()!.Contains("Administrador", StringComparison.OrdinalIgnoreCase),
+            "El 403 reveló el rol requerido");
+    }
+
+    var technicianRead = await SendAsRole("Técnico", HttpMethod.Get, "api/Activos");
+    Check(technicianRead.Status == 200, "Técnico no pudo consultar activos");
+    var technicianSuppliers = await SendAsRole("Técnico", HttpMethod.Get, "api/Proveedores");
+    Check(technicianSuppliers.Status == 403, "Técnico pudo consultar proveedores");
+    var supervisorSuppliers = await SendAsRole("Supervisor", HttpMethod.Get, "api/Proveedores");
+    Check(supervisorSuppliers.Status == 200, "Supervisor no pudo consultar proveedores");
+
+    var supervisorAssetWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/Activos", new { });
+    Check(supervisorAssetWrite.Status == 400, "Supervisor no superó la autorización para registrar activos");
+    var supervisorOrderWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/OrdenesMantenimiento", new { });
+    Check(supervisorOrderWrite.Status == 400, "Supervisor no superó la autorización para crear órdenes");
+    var supervisorCategoryWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/CategoriasActivo", new { });
+    Check(supervisorCategoryWrite.Status == 403, "Supervisor pudo registrar categorías reservadas al Administrador");
+    var supervisorSupplierWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/Proveedores", new { });
+    Check(supervisorSupplierWrite.Status == 403, "Supervisor pudo registrar proveedores reservados al Administrador");
+    var adminCategoryWrite = await SendAsRole("Administrador", HttpMethod.Post, "api/CategoriasActivo", new { });
+    Check(adminCategoryWrite.Status == 400, "Administrador no superó la autorización para registrar categorías");
+    var adminSupplierWrite = await SendAsRole("Administrador", HttpMethod.Post, "api/Proveedores", new { });
+    Check(adminSupplierWrite.Status == 400, "Administrador no superó la autorización para registrar proveedores");
+
     foreach (var action in getActions)
     {
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
@@ -520,7 +581,7 @@ try
     await TecnicosChecks.RunAsync(client, app.Services, personal, Check);
     await RepuestoChecks.RunAsync(client, app.Services, inventario, Check);
     await RepuestosChecks.RunAsync(client, app.Services, inventario, Check);
-    Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, logs y OpenAPI. Sin base de datos.");
+    Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, matriz 401/403 por rol, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, logs y OpenAPI. Sin base de datos.");
 }
 finally
 {

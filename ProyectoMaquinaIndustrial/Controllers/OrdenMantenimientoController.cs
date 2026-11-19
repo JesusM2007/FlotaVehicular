@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using P.Domain.DTO.PatternResult;
 using Microsoft.AspNetCore.Mvc;
 using P.Application.Interfaces;
@@ -136,6 +137,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     /// <summary>Crea una solicitud de mantenimiento.</summary>
     /// <remarks>El servidor fuerza el estado inicial Solicitada.</remarks>
     [HttpPost]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
