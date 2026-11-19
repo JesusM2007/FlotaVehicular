@@ -15,7 +15,10 @@ using ProyectoMaquinaIndustrial.Configuration;
 using Scalar.AspNetCore;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
+using P.Domain.DTO.PatternResult;
+using ProyectoMaquinaIndustrial;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -105,7 +108,47 @@ builder.Services
             NameClaimType = "name",
             RoleClaimType = "role"
         };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.Headers.WWWAuthenticate = "Bearer";
+                var result = Result<object>.Failure(
+                    401,
+                    "Unauthorized",
+                    "Debe iniciar sesión: el token no se envió, es inválido o está vencido.",
+                    "AUTENTICACION_REQUERIDA");
+                result.TraceId = context.HttpContext.TraceIdentifier;
+                await context.Response.WriteAsJsonAsync(result);
+            },
+            OnForbidden = async context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                var result = Result<object>.Failure(
+                    403,
+                    "Forbidden",
+                    "Su rol no tiene permiso para realizar esta operación.",
+                    "ACCESO_DENEGADO");
+                result.TraceId = context.HttpContext.TraceIdentifier;
+                await context.Response.WriteAsJsonAsync(result);
+            }
+        };
     });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthorizationPolicies.AdminOnly,
+        policy => policy.RequireRole("Administrador"));
+    options.AddPolicy(AuthorizationPolicies.FleetManagers,
+        policy => policy.RequireRole("Administrador", "Supervisor"));
+
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
 var adminPassword = builder.Configuration["Seed:AdminPassword"];
 var demoPassword = builder.Configuration["Seed:DemoPassword"];
@@ -179,10 +222,11 @@ await using (var scope = app.Services.CreateAsyncScope())
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
     app.MapScalarApiReference(options => options
         .WithTitle("Sistema de Gestión de Flota Vehicular API")
-        .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch));
+        .WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch))
+        .AllowAnonymous();
 }
 
 app.UseSerilogRequestLogging();

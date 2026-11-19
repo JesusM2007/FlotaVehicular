@@ -11,6 +11,7 @@ using MapsterMapper;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -26,6 +27,8 @@ using ProyectoMaquinaIndustrial.Configuration;
 using ProyectoMaquinaIndustrial.Controllers;
 using ProyectoMaquinaIndustrial.Handlers;
 using P.Infraestructure.Implementation;
+using P.Domain.DTO.PatternResult;
+using ProyectoMaquinaIndustrial;
 
 // Este host no ejecuta Program.cs de la API ni registra AppDbContext.
 var builder = WebApplication.CreateBuilder(args);
@@ -64,8 +67,8 @@ builder.Services.AddSingleton<IProveedorRepository>(new FakeProveedorRepository(
 builder.Services.AddSingleton<IActivoRepository>(DispatchProxy.Create<IActivoRepository, FakeActivoRepository>());
 var imageDirectory = Path.Combine(Path.GetTempPath(), "ActivoChecks-" + Guid.NewGuid());
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(imageDirectory));
-builder.Services.AddSingleton<IJwtTokenService>(
-    new JwtTokenService(testJwtKey, testJwtIssuer, testJwtAudience, 60));
+var testTokenService = new JwtTokenService(testJwtKey, testJwtIssuer, testJwtAudience, 60);
+builder.Services.AddSingleton<IJwtTokenService>(testTokenService);
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -84,7 +87,43 @@ builder.Services
             NameClaimType = "name",
             RoleClaimType = "role"
         };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.Headers.WWWAuthenticate = "Bearer";
+                var result = Result<object>.Failure(
+                    401, "Unauthorized",
+                    "Debe iniciar sesión: el token no se envió, es inválido o está vencido.",
+                    "AUTENTICACION_REQUERIDA");
+                result.TraceId = context.HttpContext.TraceIdentifier;
+                await context.Response.WriteAsJsonAsync(result);
+            },
+            OnForbidden = async context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                var result = Result<object>.Failure(
+                    403, "Forbidden",
+                    "Su rol no tiene permiso para realizar esta operación.",
+                    "ACCESO_DENEGADO");
+                result.TraceId = context.HttpContext.TraceIdentifier;
+                await context.Response.WriteAsJsonAsync(result);
+            }
+        };
     });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthorizationPolicies.AdminOnly,
+        policy => policy.RequireRole("Administrador"));
+    options.AddPolicy(AuthorizationPolicies.FleetManagers,
+        policy => policy.RequireRole("Administrador", "Supervisor"));
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 foreach (var contract in typeof(IActivoService).Assembly.GetTypes()
     .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Service")
         && type != typeof(IFileStorageService) && type != typeof(IJwtTokenService)))
@@ -102,12 +141,15 @@ app.UseCors(ApiConfiguration.FrontendCorsPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.MapOpenApi();
+app.MapOpenApi().AllowAnonymous();
 await app.StartAsync();
 try
 {
     var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
     using var client = new HttpClient { BaseAddress = new Uri(address) };
+    using var anonymousClient = new HttpClient { BaseAddress = new Uri(address) };
+    var (adminToken, _) = testTokenService.CreateToken(1, "admin", "Administrador", "Administrador");
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
     int checks = 0;
     void Check(bool condition, string message)
     {
@@ -179,8 +221,7 @@ try
     {
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
             match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", "price" => "0", var id when id.StartsWith("id") => "999", _ => "prueba" });
-        var status = action.ControllerName == "Auth" ? 401
-            : action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200;
+        var status = action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200;
         var body = await Get(path, status);
         if (status == 404)
             Check(body.GetProperty("codigo").GetString() == "NO_ENCONTRADO", "Código de recurso ausente");
@@ -393,7 +434,7 @@ try
 
     async Task<JsonElement> Login(object credentials, int expectedStatus)
     {
-        using var response = await client.PostAsJsonAsync("api/Auth/login", credentials);
+        using var response = await anonymousClient.PostAsJsonAsync("api/Auth/login", credentials);
         var content = await response.Content.ReadAsStringAsync();
         Check((int)response.StatusCode == expectedStatus,
             $"Login: esperaba {expectedStatus}, recibió {(int)response.StatusCode}: {content}");
@@ -421,6 +462,17 @@ try
     Check(!logs.Entries.Any(entry => entry.Message.Contains(FakeUsuarioRepository.ValidPassword, StringComparison.Ordinal)),
         "La contraseña apareció en los logs");
 
+    using (var response = await anonymousClient.GetAsync("api/Auth/me"))
+    {
+        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        Check((int)response.StatusCode == 401, "GET api/Auth/me sin token no respondió 401");
+        Check(body.GetProperty("codigo").GetString() == "AUTENTICACION_REQUERIDA",
+            "El 401 no usa el código de autenticación");
+        Check(!string.IsNullOrWhiteSpace(body.GetProperty("traceId").GetString()), "El 401 no incluye traceId");
+        Check(response.Headers.WwwAuthenticate.Any(value => value.Scheme == "Bearer"),
+            "El 401 no incluye WWW-Authenticate: Bearer");
+    }
+
     using (var request = new HttpRequestMessage(HttpMethod.Get, "api/Auth/me"))
     {
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", loginToken);
@@ -436,11 +488,11 @@ try
         var tokenParts = loginToken.Split('.');
         tokenParts[1] = (tokenParts[1][0] == 'A' ? 'B' : 'A') + tokenParts[1][1..];
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", string.Join('.', tokenParts));
-        using var response = await client.SendAsync(request);
+        using var response = await anonymousClient.SendAsync(request);
         Check((int)response.StatusCode == 401, "GET api/Auth/me aceptó un token alterado");
     }
 
-    var openapi = await client.GetStringAsync("openapi/v1.json");
+    var openapi = await anonymousClient.GetStringAsync("openapi/v1.json");
     Check(openapi.Contains("traceId") && openapi.Contains("totalRecords") && openapi.Contains("pageNumber"), "OpenAPI no describe el nuevo contrato");
     using (var document = JsonDocument.Parse(openapi))
     {

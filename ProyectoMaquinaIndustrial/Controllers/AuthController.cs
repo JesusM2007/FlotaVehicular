@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using P.Application.Interfaces;
 using P.Domain.DTO;
@@ -22,6 +23,7 @@ public class AuthController : ApiControllerBase<AuthController>
     /// <summary>Valida las credenciales y devuelve un token JWT.</summary>
     [EndpointSummary("Iniciar sesión")]
     [HttpPost("login")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(Result<LoginResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status401Unauthorized)]
@@ -36,20 +38,11 @@ public class AuthController : ApiControllerBase<AuthController>
     /// <summary>Devuelve los datos contenidos en el token enviado.</summary>
     [EndpointSummary("Consultar usuario autenticado")]
     [HttpGet("me")]
+    [Authorize]
     [ProducesResponseType(typeof(Result<CurrentUserDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status401Unauthorized)]
     public ActionResult<Result<CurrentUserDto>> Me()
     {
-        if (User.Identity?.IsAuthenticated != true)
-        {
-            var unauthorized = Result<CurrentUserDto>.Failure(
-                401,
-                "Unauthorized",
-                "Token ausente, inválido o vencido.",
-                "TOKEN_INVALIDO");
-            return StatusCode(unauthorized.Status, unauthorized);
-        }
-
         var data = new CurrentUserDto
         {
             IdUsuario = User.FindFirst("sub")?.Value,
