@@ -14,12 +14,6 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
     /// <summary>Nombre del estado inicial en el catalogo. Se resuelve por nombre, no por id fijo.</summary>
     private const string EstadoInicial = "Solicitada";
 
-    /// <summary>
-    /// Usuario del sistema usado cuando el cuerpo no indica solicitante.
-    /// En el Avance 1 no hay autenticacion (excluida por el enunciado 2.2).
-    /// </summary>
-    private const int UsuarioPorDefecto = 1;
-
     private readonly IOrdenMantenimientoRepository _repository;
     private readonly IMapper _mapper;
     private readonly ILogger<OrdenMantenimientoService> _logger;
@@ -101,7 +95,10 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
     // =====================================================================
     // CREAR SOLICITUD  (rubros G2, G9 y G10)
     // =====================================================================
-    public async Task<Result<OrdenMantenimientoDetailDto>> AddAsync(OrdenMantenimientoCreateDto solicitud, CancellationToken cancellationToken = default)
+    public async Task<Result<OrdenMantenimientoDetailDto>> AddAsync(
+        OrdenMantenimientoCreateDto solicitud,
+        int idUsuarioSolicitante,
+        CancellationToken cancellationToken = default)
     {
         // 1. Validaciones de formato (DataAnnotations) con detalle por campo -> 400
         var errors = DtoValidator.Validate(solicitud);
@@ -118,10 +115,9 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             return Result<OrdenMantenimientoDetailDto>.Failure(
                 404, "Not Found", $"El tipo de mantenimiento {solicitud.IdTipoMantenimiento} no existe.", "TIPO_NO_EXISTE");
 
-        var idUsuario = solicitud.IdUsuarioSolicitante ?? UsuarioPorDefecto;
-        if (!await _repository.UsuarioExistsAsync(idUsuario, cancellationToken))
+        if (!await _repository.UsuarioExistsAsync(idUsuarioSolicitante, cancellationToken))
             return Result<OrdenMantenimientoDetailDto>.Failure(
-                404, "Not Found", $"El usuario solicitante {idUsuario} no existe o está inactivo.", "USUARIO_NO_EXISTE");
+                400, "Bad Request", "El usuario autenticado no existe o está inactivo.", "USUARIO_INACTIVO");
 
         // 3. El estado lo decide el servidor: siempre "Solicitada" (G10)
         var idEstadoInicial = await _repository.GetIdEstadoPorNombreAsync(EstadoInicial, cancellationToken);
@@ -135,7 +131,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
 
         // 5. Datos que define el servidor, nunca el cliente
         entity.IdEstadoOrden = idEstadoInicial.Value;
-        entity.IdUsuarioSolicitante = idUsuario;
+        entity.IdUsuarioSolicitante = idUsuarioSolicitante;
         entity.FechaSolicitud = solicitud.FechaSolicitud ?? DateTime.UtcNow;
         entity.CostoTotal = 0m;                      // el costo total es del Avance 2
         entity.Diagnostico = null;                   // la maquina de estados es del Avance 2

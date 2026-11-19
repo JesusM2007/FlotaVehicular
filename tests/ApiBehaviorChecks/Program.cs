@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Mvc.Infrastructure;
 using P.Application.Implementation;
 using P.Application.Interfaces;
 using P.Application.Mapper;
+using P.Domain.DTO;
 using P.Domain.Entities;
 using P.Domain.Exceptions;
 using P.Application.Interfaces.Repositories;
@@ -154,7 +155,8 @@ try
     {
         ["Administrador"] = adminToken,
         ["Supervisor"] = testTokenService.CreateToken(2, "abogantes", "Andrea Bogantes", "Supervisor").Token,
-        ["Técnico"] = testTokenService.CreateToken(3, "cmendez", "Carlos Méndez", "Técnico").Token
+        ["Técnico"] = testTokenService.CreateToken(3, "cmendez", "Carlos Méndez", "Técnico").Token,
+        ["SupervisorInactivo"] = testTokenService.CreateToken(99, "inactivo", "Usuario Inactivo", "Supervisor").Token
     };
     int checks = 0;
     void Check(bool condition, string message)
@@ -267,8 +269,27 @@ try
 
     var supervisorAssetWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/Activos", new { });
     Check(supervisorAssetWrite.Status == 400, "Supervisor no superó la autorización para registrar activos");
-    var supervisorOrderWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/OrdenesMantenimiento", new { });
-    Check(supervisorOrderWrite.Status == 400, "Supervisor no superó la autorización para crear órdenes");
+    var supervisorOrderWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/OrdenesMantenimiento", new
+    {
+        IdActivo = 1,
+        IdTipoMantenimiento = 1,
+        Motivo = "Solicitud creada por el supervisor autenticado",
+        Prioridad = "Alta",
+        IdUsuarioSolicitante = 999
+    });
+    Check(supervisorOrderWrite.Status == 201, "Supervisor no pudo crear una orden válida");
+    Check(supervisorOrderWrite.Body.GetProperty("data").GetProperty("idUsuarioSolicitante").GetInt32() == 2,
+        "La orden no tomó el usuario Supervisor desde el claim sub");
+    var inactiveOrderWrite = await SendAsRole("SupervisorInactivo", HttpMethod.Post, "api/OrdenesMantenimiento", new
+    {
+        IdActivo = 1,
+        IdTipoMantenimiento = 1,
+        Motivo = "Solicitud de un usuario que fue desactivado",
+        Prioridad = "Alta"
+    });
+    Check(inactiveOrderWrite.Status == 400
+        && inactiveOrderWrite.Body.GetProperty("codigo").GetString() == "USUARIO_INACTIVO",
+        "Una orden aceptó un usuario autenticado que ya no está activo");
     var supervisorCategoryWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/CategoriasActivo", new { });
     Check(supervisorCategoryWrite.Status == 403, "Supervisor pudo registrar categorías reservadas al Administrador");
     var supervisorSupplierWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/Proveedores", new { });
@@ -431,9 +452,14 @@ try
     await Write(HttpMethod.Post, "api/OrdenesMantenimiento", new {
         IdActivo = 999, IdTipoMantenimiento = 1, Motivo = "Solicitud de prueba", Prioridad = "Alta" }, 404);
     var order = await Write(HttpMethod.Post, "api/OrdenesMantenimiento", new {
-        IdActivo = 1, IdTipoMantenimiento = 1, Motivo = "Solicitud de prueba", Prioridad = "Alta", IdEstadoOrden = 99 }, 201);
+        IdActivo = 1, IdTipoMantenimiento = 1, Motivo = "Solicitud de prueba", Prioridad = "Alta",
+        IdEstadoOrden = 99, IdUsuarioSolicitante = 999 }, 201);
     Check(order.GetProperty("data").GetProperty("idEstadoOrden").GetInt32() == 1, "El cliente pudo imponer el estado inicial");
     Check(order.GetProperty("data").GetProperty("nombreEstadoOrden").GetString() == "Solicitada", "Estado inicial incorrecto");
+    Check(order.GetProperty("data").GetProperty("idUsuarioSolicitante").GetInt32() == 1,
+        "La orden aceptó IdUsuarioSolicitante del cuerpo en vez del claim sub");
+    Check(typeof(OrdenMantenimientoCreateDto).GetProperty("IdUsuarioSolicitante") is null,
+        "El DTO de entrada todavía expone IdUsuarioSolicitante");
 
     // Verifica los seeders sin DbContext: clave requerida y almacenamiento mediante hash.
     var seedMethods = new[] {
@@ -558,6 +584,13 @@ try
     using (var document = JsonDocument.Parse(openapi))
     {
         var paths = document.RootElement.GetProperty("paths");
+        var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
+        var orderCreateProperties = schemas.GetProperty("OrdenMantenimientoCreateDto").GetProperty("properties");
+        var orderDetailProperties = schemas.GetProperty("OrdenMantenimientoDetailDto").GetProperty("properties");
+        Check(!orderCreateProperties.TryGetProperty("idUsuarioSolicitante", out _),
+            "OpenAPI todavía permite enviar IdUsuarioSolicitante en una orden");
+        Check(orderDetailProperties.TryGetProperty("idUsuarioSolicitante", out _),
+            "OpenAPI dejó de mostrar el solicitante en la respuesta de la orden");
         var documentedOperations = 0;
         foreach (var path in paths.EnumerateObject())
         {
@@ -616,8 +649,10 @@ public class FakeRepository : DispatchProxy
         }
         if (method.DeclaringType == typeof(IOrdenMantenimientoRepository))
         {
-            if (method.Name is "ActivoExistsAsync" or "TipoMantenimientoExistsAsync" or "UsuarioExistsAsync")
+            if (method.Name is "ActivoExistsAsync" or "TipoMantenimientoExistsAsync")
                 value = (int)args![0]! == 1;
+            if (method.Name == "UsuarioExistsAsync")
+                value = (int)args![0]! is 1 or 2 or 3;
             if (method.Name == "GetIdEstadoPorNombreAsync") value = (int?)1;
             if (method.Name == "AddAsync")
             {

@@ -135,17 +135,18 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     // El DTO de entrada no tiene propiedad de estado, ni siquiera por error.
     // =====================================================================
     /// <summary>Crea una solicitud de mantenimiento.</summary>
-    /// <remarks>El servidor fuerza el estado inicial Solicitada.</remarks>
+    /// <remarks>El servidor fuerza el estado inicial Solicitada y obtiene el usuario solicitante del token.</remarks>
     [HttpPost]
     [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [EndpointSummary("Crear solicitud de mantenimiento")]
-    [EndpointDescription("Registra una nueva solicitud. El estado se asigna siempre en \"Solicitada\" y el cliente no puede indicar otro. Responde 404 si el activo, el tipo de mantenimiento o el usuario solicitante no existen.")]
+    [EndpointDescription("Registra una nueva solicitud. El estado se asigna siempre en \"Solicitada\" y el usuario solicitante se obtiene del token. Responde 404 si el activo o el tipo de mantenimiento no existen.")]
     public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> AddAsync([FromBody] OrdenMantenimientoCreateDto solicitud, CancellationToken cancellationToken = default)
     {
-        var response = await _service.AddAsync(solicitud, cancellationToken);
+        var idUsuarioSolicitante = int.Parse(User.FindFirst("sub")!.Value);
+        var response = await _service.AddAsync(solicitud, idUsuarioSolicitante, cancellationToken);
 
         if (!response.IsSuccess)
             return StatusCode(response.Status, response);

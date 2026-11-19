@@ -51,11 +51,4 @@ public record class OrdenMantenimientoCreateDto
     /// <example>2025-04-15T09:00:00Z</example>
     public DateTime? FechaProgramada { get; set; }
 
-    /// <summary>
-    /// Opcional. Si no se envia se usa el usuario administrador del seed.
-    /// Cuando exista autenticacion (Avance 2) este campo dejara de venir del cuerpo.
-    /// </summary>
-    /// <example>1</example>
-    [Range(1, int.MaxValue, ErrorMessage = "El usuario solicitante debe existir.")]
-    public int? IdUsuarioSolicitante { get; set; }
 }
