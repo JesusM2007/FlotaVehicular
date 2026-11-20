@@ -3,7 +3,8 @@ import AppLayout from "@/components/layout/AppLayout"
 import NotFound from "@/components/shared/NotFound"
 import HomePage from "@/features/home/pages/HomePage"
 import LoginPage from "@/features/auth/pages/LoginPage"
-import ProductosPage from "@/features/productos/pages/ProductosPage"
+import ActivosPage from "@/features/activos/pages/ActivosPage"
+import ActivoDetallePage from "@/features/activos/pages/ActivoDetallePage"
 import UsuariosPage from "@/features/usuarios/pages/UsuariosPage"
 
 // Definición central de rutas.
@@ -16,7 +17,8 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: "productos", element: <ProductosPage /> },
+      { path: "activos", element: <ActivosPage /> },
+      { path: "activos/:id", element: <ActivoDetallePage /> },
       { path: "usuarios", element: <UsuariosPage /> },
     ],
   },

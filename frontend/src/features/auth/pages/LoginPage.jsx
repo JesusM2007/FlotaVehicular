@@ -35,7 +35,7 @@ export default function LoginPage() {
     try {
       await authService.login(values.login, values.password)
       toast.success("Sesión iniciada correctamente.")
-      navigate("/")
+      navigate("/activos")
     } catch (error) {
       const assigned = applyServerErrors(error, setError, ["login", "password"])
       if (!assigned) {
