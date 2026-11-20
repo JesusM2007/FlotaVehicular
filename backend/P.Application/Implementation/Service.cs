@@ -1,5 +1,5 @@
 using P.Application.Interfaces;
-using P.Application.Interfaces.Repositories;
+using P.Infraestructure.Interfaces;
 
 namespace P.Application.Implementation;
 

@@ -1,3 +1,4 @@
+using P.Infraestructure.Interfaces;
 using Mapster;
 using Microsoft.OpenApi;
 using MapsterMapper;
@@ -10,7 +11,6 @@ using P.Application.Mapper;
 using P.Infraestructure.Data;
 using P.Infraestructure.Data.Seed;
 using P.Infraestructure.Implementation;
-using P.Application.Interfaces.Repositories;
 using ProyectoMaquinaIndustrial.Configuration;
 using Scalar.AspNetCore;
 using System.Text;

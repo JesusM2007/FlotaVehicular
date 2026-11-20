@@ -1,6 +1,6 @@
+using P.Infraestructure.Interfaces;
 using Microsoft.Extensions.Logging;
 using P.Application.Interfaces;
-using P.Application.Interfaces.Repositories;
 using P.Domain.DTO;
 using P.Domain.DTO.PatternResult;
 

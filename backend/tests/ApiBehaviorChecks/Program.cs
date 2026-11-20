@@ -1,3 +1,4 @@
+using P.Infraestructure.Interfaces;
 using P.Infraestructure.Data.Seed;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +24,6 @@ using P.Application.Mapper;
 using P.Domain.DTO;
 using P.Domain.Entities;
 using P.Domain.Exceptions;
-using P.Application.Interfaces.Repositories;
 using ProyectoMaquinaIndustrial.Configuration;
 using ProyectoMaquinaIndustrial.Controllers;
 using ProyectoMaquinaIndustrial.Handlers;

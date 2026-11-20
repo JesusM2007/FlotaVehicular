@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using P.Application.Interfaces.Repositories;
+using P.Infraestructure.Interfaces;
 using P.Domain.Entities;
 using P.Infraestructure.Data;
 

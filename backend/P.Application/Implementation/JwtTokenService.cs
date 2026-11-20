@@ -4,7 +4,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using P.Application.Interfaces;
 
-namespace P.Infraestructure.Implementation;
+namespace P.Application.Implementation;
 
 /// <summary>
 /// Genera tokens JWT firmados con HMAC-SHA256 para los usuarios del sistema.

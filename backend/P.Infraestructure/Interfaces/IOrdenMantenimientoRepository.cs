@@ -1,6 +1,6 @@
 using P.Domain.Entities;
 
-namespace P.Application.Interfaces.Repositories;
+namespace P.Infraestructure.Interfaces;
 
 /// <summary>
 /// Contrato de acceso a datos del modulo G.
