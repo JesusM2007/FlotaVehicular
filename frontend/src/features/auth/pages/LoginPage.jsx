@@ -1,4 +1,8 @@
-import { Link } from "react-router"
+import { Link, useNavigate } from "react-router"
+import { Controller, useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -8,11 +12,38 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-
+import { loginSchema } from "@/schemas/authSchemas"
+import { authService } from "@/services/authService"
+import { applyServerErrors, getErrorMessage } from "@/utils/apiError"
 
 export default function LoginPage() {
+  const navigate = useNavigate()
+
+  const {
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { login: "", password: "" },
+  })
+
+  async function onSubmit(values) {
+    try {
+      await authService.login(values.login, values.password)
+      toast.success("Sesión iniciada correctamente.")
+      navigate("/")
+    } catch (error) {
+      const assigned = applyServerErrors(error, setError, ["login", "password"])
+      if (!assigned) {
+        setError("root", { message: getErrorMessage(error) })
+      }
+    }
+  }
+
   return (
     <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-sm">
@@ -21,18 +52,56 @@ export default function LoginPage() {
           <CardDescription>Ingrese sus credenciales para continuar.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-4" onSubmit={(e) => e.preventDefault()}>
-            <div className="grid gap-2">
-              <Label htmlFor="email">Correo</Label>
-              <Input id="email" type="email" placeholder="usuario@utn.ac.cr" />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Contraseña</Label>
-              <Input id="password" type="password" />
-            </div>
-            <Button type="submit" className="w-full">
-              Ingresar
-            </Button>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate>
+            <FieldGroup>
+              <Controller
+                name="login"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="login">Usuario</FieldLabel>
+                    <Input
+                      {...field}
+                      id="login"
+                      type="text"
+                      placeholder="admin"
+                      autoComplete="username"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+
+              <Controller
+                name="password"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="password">Contraseña</FieldLabel>
+                    <Input
+                      {...field}
+                      id="password"
+                      type="password"
+                      autoComplete="current-password"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+
+              {errors.root && (
+                <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                  {errors.root.message}
+                </p>
+              )}
+
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="animate-spin" />}
+                {isSubmitting ? "Ingresando..." : "Ingresar"}
+              </Button>
+            </FieldGroup>
           </form>
         </CardContent>
         <CardFooter>

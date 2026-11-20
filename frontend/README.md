@@ -23,8 +23,8 @@ Ya viene configurado:
 ## Puesta en marcha (al inicio de cada clase)
 
 ```bash
-git clone https://git.isw.utn.ac.cr/npaniagua/isw621-frontend
-cd isw621-frontend
+git clone https://git.isw.utn.ac.cr/Bogantes07/proyectoweb2_vehicular.git
+cd proyectoweb2_vehicular/frontend
 npm install
 ```
 
@@ -38,10 +38,10 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Editar `.env` con la URL **https** de la API (el puerto está en `Properties/launchSettings.json` del backend):
+Editar `.env` con la URL de la API (el puerto está en `Properties/launchSettings.json` del backend):
 
 ```
-VITE_API_URL=https://localhost:7001/api
+VITE_API_URL=http://localhost:5017/api
 ```
 
 Ejecutar:
@@ -137,7 +137,7 @@ npx shadcn@latest add tabs textarea
 |---|---|---|
 | Error al ejecutar `npm install` o `npm run dev` | Node.js menor a 20.19 | Instalar Node 22 LTS |
 | "Falta la variable VITE_API_URL" o "No configurada" en Inicio | No existe `.env` | Copiar `.env.example` como `.env` y reiniciar `npm run dev` |
-| "No se pudo conectar con el servidor" | API apagada, puerto incorrecto o certificado HTTPS no confiable | Ejecutar la API, revisar el puerto y ejecutar `dotnet dev-certs https --trust` |
+| "No se pudo conectar con el servidor" | API apagada, puerto incorrecto o URL incorrecta | Ejecutar la API y revisar el puerto configurado en `.env` |
 | Error de **CORS** en la consola | La API no permite el origen `http://localhost:5173` | Agregar ese origen a la política CORS del backend |
 | "Port 5173 is already in use" | Hay otro `npm run dev` abierto | Cerrar la otra terminal |
 | Pantalla sin estilos | Se modificó `src/index.css` | Restaurar el archivo original del repositorio |

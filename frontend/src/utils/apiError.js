@@ -1,7 +1,8 @@
 // Normaliza cualquier error de la API a un mismo objeto: ApiError.
-// El backend responde los errores con ProblemDetails (RFC 9457):
+// El backend puede responder errores con ProblemDetails o con Result:
 //   { type, title, status, detail, errors? }
-// En errores de validación (400) el campo "errors" es un diccionario:
+//   { isSuccess, title, status, detail, errores? }
+// En errores de validación (400), errors/errores es un diccionario:
 //   { "Nombre": ["El nombre es requerido."], "Precio": ["..."] }
 
 const DEFAULT_MESSAGES = {
@@ -45,14 +46,15 @@ export class ApiError extends Error {
 // Construye un ApiError a partir del status y el cuerpo de la respuesta.
 export function createApiError(status, data) {
   const problem = data && typeof data === "object" ? data : {}
+  const validationErrors = problem.errors ?? problem.errores
 
-  // ValidationProblemDetails: errors es un objeto { campo: [mensajes] }.
-  // Si el backend devolviera errors como arreglo, se agrupa en "general".
+  // ProblemDetails usa "errors" y el Result Pattern de esta API usa "errores".
+  // Si el backend devolviera un arreglo, se agrupa en "general".
   let errors = {}
-  if (Array.isArray(problem.errors)) {
-    errors = { general: problem.errors.map(String) }
-  } else if (problem.errors && typeof problem.errors === "object") {
-    errors = problem.errors
+  if (Array.isArray(validationErrors)) {
+    errors = { general: validationErrors.map(String) }
+  } else if (validationErrors && typeof validationErrors === "object") {
+    errors = validationErrors
   }
 
   const message =
@@ -72,7 +74,7 @@ export function createApiError(status, data) {
 }
 
 // Error cuando fetch ni siquiera obtuvo respuesta (API apagada, CORS,
-// certificado HTTPS no confiable, URL incorrecta).
+// URL incorrecta).
 export function createNetworkError(cause) {
   const error = new ApiError(0, DEFAULT_MESSAGES[0])
   error.cause = cause
