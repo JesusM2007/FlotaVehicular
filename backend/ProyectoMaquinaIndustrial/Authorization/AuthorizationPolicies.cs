@@ -5,4 +5,5 @@ public static class AuthorizationPolicies
 {
     public const string AdminOnly = "AdminOnly";
     public const string FleetManagers = "FleetManagers";
+    public const string OrderRequesters = "OrderRequesters";
 }

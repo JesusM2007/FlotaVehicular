@@ -25,6 +25,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
 
     /// <summary>Lista las órdenes de mantenimiento.</summary>
     [HttpGet]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes de mantenimiento")]
     [EndpointDescription("Devuelve el listado con el codigo y nombre del activo, su estado y categoria, el estado de la orden y los dias transcurridos desde la solicitud.")]
@@ -39,6 +40,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="404">La orden no existe.</response>
     [HttpGet("{idOrdenMantenimiento:int}", Name = "GetOrdenMantenimientoById")]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
     [EndpointSummary("Consultar detalle de una orden")]
     [EndpointDescription("Devuelve todos los campos de la orden, el activo relacionado con su id, codigo, nombre, estado y categoria, y los dias transcurridos desde la solicitud. Responde 404 si la orden no existe.")]
@@ -50,6 +52,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
 
     /// <summary>Lista órdenes ordenadas por código descendente.</summary>
     [HttpGet("SortDesc")]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes ordenadas por codigo descendente")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
@@ -60,6 +63,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
 
     /// <summary>Lista órdenes de forma paginada.</summary>
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes con paginacion")]
     [EndpointDescription("Pagina de 1 a 100 registros. Responde 400 con el detalle por campo si la paginacion no es valida.")]
@@ -71,6 +75,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
 
     /// <summary>Cuenta las órdenes de mantenimiento.</summary>
     [HttpGet("Count")]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     [EndpointSummary("Contar ordenes de mantenimiento")]
     public async Task<ActionResult<Result<int>>> CountAsync(CancellationToken cancellationToken = default)
@@ -83,6 +88,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     /// <param name="codigo" example="OT-2025-00025">Código de búsqueda.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("{codigo}/Codigo")]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Buscar ordenes por codigo")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> FindByCodigoAsync(
@@ -99,6 +105,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     /// <param name="idActivo" example="12">Identificador del activo.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     [HttpGet("by-activo/{idActivo:int}")]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes filtradas por activo")]
     [EndpointDescription("Filtro minimo exigido por el enunciado. Cada orden incluye el codigo y el nombre del activo, su estado, su categoria y los dias transcurridos.")]
@@ -110,6 +117,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
 
     /// <summary>Lista órdenes por tipo de mantenimiento.</summary>
     [HttpGet("by-tipo-mantenimiento/{idTipoMantenimiento:int}")]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes por tipo de mantenimiento")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetByTipoMantenimientoAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idTipoMantenimiento, CancellationToken cancellationToken = default)
@@ -120,6 +128,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
 
     /// <summary>Lista órdenes por estado.</summary>
     [HttpGet("by-estado-orden/{idEstadoOrden:int}")]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes por estado")]
     [EndpointDescription("En el Avance 1 todas las ordenes nacen en Solicitada; este filtro existe para consultar el catalogo de estados usado.")]
@@ -137,7 +146,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     /// <summary>Crea una solicitud de mantenimiento.</summary>
     /// <remarks>El servidor fuerza el estado inicial Solicitada y obtiene el usuario solicitante del token.</remarks>
     [HttpPost]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.OrderRequesters)]
     [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
