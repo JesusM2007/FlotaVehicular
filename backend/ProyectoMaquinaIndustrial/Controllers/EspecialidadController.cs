@@ -110,7 +110,7 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
     /// <summary>Registra una especialidad.</summary>
     /// <remarks>El nombre debe ser único.</remarks>
     [HttpPost]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<EspecialidadDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
@@ -125,7 +125,7 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
     /// <summary>Actualiza una especialidad existente.</summary>
     /// <remarks>El nombre debe seguir siendo único.</remarks>
     [HttpPut("{idEspecialidad:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<EspecialidadDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -141,7 +141,7 @@ public class EspecialidadController : ApiControllerBase<EspecialidadController>
 
     /// <summary>Elimina una especialidad sin relaciones activas.</summary>
     [HttpDelete("{idEspecialidad:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]

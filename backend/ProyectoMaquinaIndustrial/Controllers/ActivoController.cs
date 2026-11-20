@@ -171,7 +171,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <response code="201">Activo registrado correctamente.</response>
     /// <response code="400">Los datos enviados no son válidos.</response>
     [HttpPost]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -193,7 +193,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <remarks>El código debe seguir siendo único; el estado y la imagen no cambian en esta operación.</remarks>
     /// <response code="200">Activo actualizado correctamente.</response>
     [HttpPut("{idActivo:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -210,7 +210,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <remarks>La operación se rechaza si existen órdenes asociadas, incluso cerradas.</remarks>
     /// <response code="200">Activo dado de baja.</response>
     [HttpDelete("{idActivo:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
@@ -226,7 +226,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <remarks>Solo permite estados autorizados y puede forzar el estado Fuera de Servicio o Dado de Baja.</remarks>
     /// <response code="200">Estado actualizado correctamente.</response>
     [HttpPut("{idActivo:int}/estado")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<ActivoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -245,7 +245,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     /// <remarks>Solo admite JPG, JPEG, PNG o WEBP y un tamaño máximo de 2 MB.</remarks>
     /// <response code="200">Devuelve la URL pública de la imagen.</response>
     [HttpPost("{idActivo:int}/image")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(Result<string>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]

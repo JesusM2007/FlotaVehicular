@@ -113,7 +113,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     /// <summary>Registra un repuesto.</summary>
     /// <remarks>El código debe ser único y los stocks no pueden ser negativos.</remarks>
     [HttpPost]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
@@ -128,7 +128,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
 
     /// <summary>Actualiza un repuesto existente.</summary>
     [HttpPut("{idRepuesto:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -145,7 +145,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
 
     /// <summary>Elimina un repuesto.</summary>
     [HttpDelete("{idRepuesto:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
@@ -162,7 +162,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     /// <summary>Asocia un proveedor a un repuesto.</summary>
     /// <remarks>La asociación entre repuesto y proveedor debe ser única.</remarks>
     [HttpPost("{idRepuesto:int}/proveedores")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -180,7 +180,7 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
 
     /// <summary>Actualiza las condiciones de un proveedor para un repuesto.</summary>
     [HttpPut("{idRepuesto:int}/proveedores/{idProveedor:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]

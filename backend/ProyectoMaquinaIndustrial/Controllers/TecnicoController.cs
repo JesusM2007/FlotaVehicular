@@ -149,7 +149,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
 
     /// <summary>Registra un técnico.</summary>
     [HttpPost]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
@@ -163,7 +163,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
 
     /// <summary>Actualiza los datos de un técnico.</summary>
     [HttpPut("{idTecnico:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -180,7 +180,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
 
     /// <summary>Elimina un técnico.</summary>
     [HttpDelete("{idTecnico:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<int>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
@@ -197,7 +197,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
     /// <summary>Asocia una especialidad a un técnico.</summary>
     /// <remarks>La asociación debe ser única.</remarks>
     [HttpPost("{idTecnico:int}/especialidades")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<TecnicoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
@@ -215,7 +215,7 @@ public class TecnicoController : ApiControllerBase<TecnicoController>
 
     /// <summary>Desasocia una especialidad de un técnico.</summary>
     [HttpDelete("{idTecnico:int}/especialidades/{idEspecialidad:int}")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [EndpointSummary("Desasociar especialidad de un técnico")]
