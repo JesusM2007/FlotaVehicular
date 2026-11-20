@@ -58,13 +58,26 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
     /// <response code="404">La orden no existe.</response>
     [HttpGet("{idOrdenMantenimiento:int}", Name = "GetOrdenMantenimientoById")]
-    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [Authorize(Roles = "Administrador,Coordinador/Técnico,Solicitante/Consulta")]
     [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [EndpointSummary("Consultar detalle de una orden")]
     [EndpointDescription("Devuelve todos los campos de la orden, el activo relacionado con su id, codigo, nombre, estado y categoria, y los dias transcurridos desde la solicitud. Responde 404 si la orden no existe.")]
     public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento, CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetByIdAsync(idOrdenMantenimiento, cancellationToken);
+        int? idUsuarioSolicitante = null;
+
+        if (User.IsInRole("Solicitante/Consulta"))
+        {
+            idUsuarioSolicitante = int.Parse(User.FindFirst("sub")!.Value);
+        }
+
+        var response = await _service.GetByIdAsync(
+            idOrdenMantenimiento,
+            idUsuarioSolicitante,
+            cancellationToken);
+
         return StatusCode(response.Status, response);
     }
 

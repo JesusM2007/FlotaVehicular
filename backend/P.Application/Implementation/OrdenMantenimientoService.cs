@@ -57,13 +57,34 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             dto, pageNumber, pageSize, total);
     }
 
-    public async Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);
+
         if (response is null)
-            return Result<OrdenMantenimientoDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404,
+                "Not Found",
+                "No se encontró el registro solicitado.",
+                "NO_ENCONTRADO");
+
+        if (idUsuarioSolicitante.HasValue &&
+            response.IdUsuarioSolicitante != idUsuarioSolicitante.Value)
+        {
+            _logger.LogWarning(
+                "El usuario {IdUsuario} intentó consultar la orden {IdOrden} sin permiso",
+                idUsuarioSolicitante.Value,
+                id);
+
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                403,
+                "Forbidden",
+                "No tiene permiso para consultar esta orden.",
+                "ACCESO_DENEGADO");
+        }
 
         var dto = _mapper.Map<OrdenMantenimientoDetailDto>(response);
+
         return Result<OrdenMantenimientoDetailDto>.Success(dto);
     }
 
