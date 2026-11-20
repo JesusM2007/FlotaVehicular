@@ -32,6 +32,31 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Success(dto);
     }
 
+    public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetMisSolicitudesAsync(
+    int idUsuario, int pageNumber, int pageSize,
+    CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(new PaginationDto
+        {
+            PageNumber = pageNumber,
+            PageSize = pageSize
+        });
+
+        if (errors.Count > 0)
+            return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Failure(
+                400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+
+        var ordenes = await _repository.GetByUsuarioAsync(
+            idUsuario, pageNumber, pageSize, cancellationToken);
+
+        var total = await _repository.CountByUsuarioAsync(idUsuario, cancellationToken);
+
+        var dto = _mapper.Map<List<OrdenMantenimientoListDto>>(ordenes);
+
+        return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Paged(
+            dto, pageNumber, pageSize, total);
+    }
+
     public async Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);

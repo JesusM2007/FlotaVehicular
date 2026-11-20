@@ -14,6 +14,10 @@ public interface IOrdenMantenimientoRepository
     // ----- Lectura -----
     Task<IReadOnlyList<OrdenMantenimiento>> GetAllAsync(CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<OrdenMantenimiento>> GetByUsuarioAsync(int idUsuario, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+
+    Task<int> CountByUsuarioAsync(int idUsuario, CancellationToken cancellationToken = default);
+
     Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);

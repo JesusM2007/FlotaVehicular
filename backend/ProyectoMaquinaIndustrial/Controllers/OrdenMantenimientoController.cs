@@ -35,6 +35,24 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta las órdenes del usuario autenticado.</summary>
+    [HttpGet("mis-solicitudes")]
+    [Authorize(Roles = "Solicitante/Consulta")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Consultar mis solicitudes")]
+    public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetMisSolicitudesAsync(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var idUsuario = int.Parse(User.FindFirst("sub")!.Value);
+
+        var response = await _service.GetMisSolicitudesAsync(
+            idUsuario, pageNumber, pageSize, cancellationToken);
+
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Consulta el detalle de una orden.</summary>
     /// <param name="idOrdenMantenimiento" example="25">Identificador de la orden.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
