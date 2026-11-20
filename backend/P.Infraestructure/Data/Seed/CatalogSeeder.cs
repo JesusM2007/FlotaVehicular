@@ -30,8 +30,8 @@ internal static class CatalogSeeder
 
         modelBuilder.Entity<Rol>().HasData(
             new Rol { IdRol = SeedIds.RolAdministrador, Nombre = "Administrador", Descripcion = "Gestiona la flota vehicular, los catálogos, los usuarios y las órdenes de mantenimiento." },
-            new Rol { IdRol = SeedIds.RolSupervisor, Nombre = "Supervisor", Descripcion = "Prioriza solicitudes, coordina el taller y asigna trabajos de mantenimiento." },
-            new Rol { IdRol = SeedIds.RolTecnico, Nombre = "Técnico", Descripcion = "Ejecuta intervenciones de mantenimiento sobre los vehículos asignados." });
+            new Rol { IdRol = SeedIds.RolCoordinadorTecnico, Nombre = "Coordinador/Técnico", Descripcion = "Diagnostica órdenes, asigna técnicos y gestiona mantenimientos." },
+            new Rol { IdRol = SeedIds.RolSolicitanteConsulta, Nombre = "Solicitante/Consulta", Descripcion = "Registra solicitudes y consulta sus órdenes." });
     }
 
     private static void FillCategorias(ModelBuilder modelBuilder)

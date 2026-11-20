@@ -143,7 +143,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(AuthorizationPolicies.AdminOnly,
         policy => policy.RequireRole("Administrador"));
     options.AddPolicy(AuthorizationPolicies.FleetManagers,
-        policy => policy.RequireRole("Administrador", "Supervisor"));
+        policy => policy.RequireRole("Administrador", "Coordinador/Técnico"));
 
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()

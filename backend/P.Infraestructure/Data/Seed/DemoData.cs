@@ -12,9 +12,9 @@ internal static class DemoData
 
         var usuarios = new List<Usuario>
         {
-            new() { IdUsuario = 2, IdRol = SeedIds.RolSupervisor, NombreCompleto = "Andrea Bogantes Solano", Login = "abogantes", Activo = true, FechaCreacion = new DateTime(2026, 1, 16, 7, 30, 0) },
-            new() { IdUsuario = 3, IdRol = SeedIds.RolTecnico, NombreCompleto = "Carlos Méndez Rojas", Login = "cmendez", Activo = true, FechaCreacion = new DateTime(2026, 1, 16, 7, 35, 0) },
-            new() { IdUsuario = 4, IdRol = SeedIds.RolTecnico, NombreCompleto = "Valeria Jiménez Mora", Login = "vjimenez", Activo = true, FechaCreacion = new DateTime(2026, 1, 20, 8, 10, 0) }
+            new() { IdUsuario = 2, IdRol = SeedIds.RolCoordinadorTecnico, NombreCompleto = "Andrea Bogantes Solano", Login = "abogantes", Activo = true, FechaCreacion = new DateTime(2026, 1, 16, 7, 30, 0) },
+            new() { IdUsuario = 3, IdRol = SeedIds.RolSolicitanteConsulta, NombreCompleto = "Carlos Méndez Rojas", Login = "cmendez", Activo = true, FechaCreacion = new DateTime(2026, 1, 16, 7, 35, 0) },
+            new() { IdUsuario = 4, IdRol = SeedIds.RolSolicitanteConsulta, NombreCompleto = "Valeria Jiménez Mora", Login = "vjimenez", Activo = true, FechaCreacion = new DateTime(2026, 1, 20, 8, 10, 0) }
         };
 
         usuarios.ForEach(usuario =>

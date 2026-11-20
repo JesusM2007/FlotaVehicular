@@ -18,8 +18,8 @@ public static class SeedIds
 
     // ---- Rol ----
     public const int RolAdministrador = 1;
-    public const int RolSupervisor = 2;
-    public const int RolTecnico = 3;
+    public const int RolCoordinadorTecnico = 2;
+    public const int RolSolicitanteConsulta = 3;
 
     // ---- Catalogos de clasificacion (1..N) ----
     public const int CategoriaDesde = 1;
