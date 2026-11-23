@@ -247,18 +247,19 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 85, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 35, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 37, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
     foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
         .Select(attribute => attribute.Policy).Where(policy => !string.IsNullOrEmpty(policy)).Distinct())
         Check(await policyProvider.GetPolicyAsync(policy!) is not null, $"Falta registrar la política {policy}");
 
-    // Coordinador/Técnico puede asignar técnicos y registrar sus horas.
+    // Coordinador/Técnico puede gestionar la ejecución de las órdenes y sus técnicos.
     var businessWriteActions = actions
         .Where(action => !action.MethodInfo.IsDefined(typeof(HttpGetAttribute)) && action.ControllerName != "Auth"
             && !(action.ControllerName == "OrdenMantenimiento"
-                && action.MethodInfo.Name is "AsignarTecnicoAsync" or "RegistrarHorasAsync" or "DiagnosticarAsync"))
+                && action.MethodInfo.Name is "AsignarTecnicoAsync" or "RegistrarHorasAsync" or "DiagnosticarAsync"
+                    or "IniciarEjecucionAsync" or "CancelarAsync"))
         .ToArray();
     foreach (var action in businessWriteActions)
     {
@@ -660,6 +661,7 @@ try
     await HorasTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await CostosTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await TransicionesOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    await EjecucionCancelacionChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     MaquinaEstadosOrdenChecks.Run(Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
         && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");
@@ -681,8 +683,10 @@ public class FakeRepository : DispatchProxy
     public IReadOnlyList<TecnicoEspecialidad> TecnicosElegibles { get; set; } = [];
     public List<OrdenTecnico> Asignaciones { get; } = [];
     public List<HistorialEstadoOrden> HistorialOrdenes { get; } = [];
+    public List<HistorialEstadoActivo> HistorialActivos { get; } = [];
     public bool ConflictoAsignacion { get; set; }
     public bool ConflictoHoras { get; set; }
+    public bool ExisteOtraOrdenActiva { get; set; }
     protected override object? Invoke(MethodInfo? method, object?[]? args)
     {
         Interlocked.Increment(ref Calls);
@@ -722,11 +726,24 @@ public class FakeRepository : DispatchProxy
                     EstadosOrden.Cancelada => 8,
                     _ => null
                 });
+            if (method.Name == "GetIdEstadoActivoPorNombreAsync")
+                value = (int?)((string)args![0]! switch
+                {
+                    "Operativo" => 1,
+                    "En Mantenimiento" => 2,
+                    "Fuera de Servicio" => 3,
+                    "Dado de Baja" => 4,
+                    _ => null
+                });
+            if (method.Name == "TieneOtraOrdenActivaAsync")
+                value = ExisteOtraOrdenActiva;
             if (method.Name == "AddAsync")
             {
                 _createdOrder = (OrdenMantenimiento)args![0]!;
                 _createdOrder.IdOrdenMantenimiento = 13;
-                _createdOrder.Activo = new Activo { Codigo = "ACT-TEST", Nombre = "Equipo", CategoriaActivo = new CategoriaActivo { Nombre = "Pickups" }, EstadoActivo = new EstadoActivo { Nombre = "Operativo" } };
+                _createdOrder.Activo = new Activo { IdActivo = _createdOrder.IdActivo, IdEstadoActivo = 1,
+                    Codigo = "ACT-TEST", Nombre = "Equipo", CategoriaActivo = new CategoriaActivo { Nombre = "Pickups" },
+                    EstadoActivo = new EstadoActivo { IdEstadoActivo = 1, Nombre = "Operativo" } };
                 _createdOrder.TipoMantenimiento = new TipoMantenimiento { Nombre = "Preventivo", IdEspecialidadRequerida = 1 };
                 _createdOrder.IdEstadoOrden = 1;
                 _createdOrder.EstadoOrden = new EstadoOrden { IdEstadoOrden = 1, Nombre = EstadosOrden.Solicitada };
@@ -743,6 +760,12 @@ public class FakeRepository : DispatchProxy
                 var historial = (HistorialEstadoOrden)args[1]!;
                 historial.IdHistorialEstadoOrden = HistorialOrdenes.Select(item => item.IdHistorialEstadoOrden).DefaultIfEmpty().Max() + 1;
                 HistorialOrdenes.Add(historial);
+                if (args.Length > 2 && args[2] is HistorialEstadoActivo historialActivo)
+                {
+                    historialActivo.IdHistorialEstadoActivo = HistorialActivos
+                        .Select(item => item.IdHistorialEstadoActivo).DefaultIfEmpty().Max() + 1;
+                    HistorialActivos.Add(historialActivo);
+                }
                 orden.EstadoOrden = new EstadoOrden
                 {
                     IdEstadoOrden = orden.IdEstadoOrden,
@@ -757,6 +780,18 @@ public class FakeRepository : DispatchProxy
                         7 => EstadosOrden.Rechazada,
                         8 => EstadosOrden.Cancelada,
                         _ => throw new InvalidOperationException("Estado de prueba desconocido.")
+                    }
+                };
+                orden.Activo.EstadoActivo = new EstadoActivo
+                {
+                    IdEstadoActivo = orden.Activo.IdEstadoActivo,
+                    Nombre = orden.Activo.IdEstadoActivo switch
+                    {
+                        1 => "Operativo",
+                        2 => "En Mantenimiento",
+                        3 => "Fuera de Servicio",
+                        4 => "Dado de Baja",
+                        _ => throw new InvalidOperationException("Estado de activo de prueba desconocido.")
                     }
                 };
                 value = orden;

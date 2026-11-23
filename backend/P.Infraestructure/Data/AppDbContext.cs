@@ -398,6 +398,11 @@ public class AppDbContext : DbContext
                 .WithMany(p => p.HistorialesEstadoActivo)
                 .HasForeignKey(d => d.IdUsuario)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(d => d.OrdenMantenimiento)
+                .WithMany(p => p.HistorialesEstadoActivoCausados)
+                .HasForeignKey(d => d.IdOrdenMantenimiento)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // HistorialEstadoOrden

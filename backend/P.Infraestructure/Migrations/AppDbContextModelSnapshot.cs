@@ -434,6 +434,9 @@ namespace P.Infraestructure.Migrations
                     b.Property<int>("IdEstadoNuevo")
                         .HasColumnType("int");
 
+                    b.Property<int?>("IdOrdenMantenimiento")
+                        .HasColumnType("int");
+
                     b.Property<int>("IdUsuario")
                         .HasColumnType("int");
 
@@ -448,6 +451,8 @@ namespace P.Infraestructure.Migrations
                     b.HasIndex("IdEstadoAnterior");
 
                     b.HasIndex("IdEstadoNuevo");
+
+                    b.HasIndex("IdOrdenMantenimiento");
 
                     b.HasIndex("IdUsuario");
 
@@ -1117,6 +1122,11 @@ namespace P.Infraestructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("P.Domain.Entities.OrdenMantenimiento", "OrdenMantenimiento")
+                        .WithMany("HistorialesEstadoActivoCausados")
+                        .HasForeignKey("IdOrdenMantenimiento")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("P.Domain.Entities.Usuario", "Usuario")
                         .WithMany("HistorialesEstadoActivo")
                         .HasForeignKey("IdUsuario")
@@ -1128,6 +1138,8 @@ namespace P.Infraestructure.Migrations
                     b.Navigation("EstadoAnterior");
 
                     b.Navigation("EstadoNuevo");
+
+                    b.Navigation("OrdenMantenimiento");
 
                     b.Navigation("Usuario");
                 });
@@ -1371,6 +1383,8 @@ namespace P.Infraestructure.Migrations
 
             modelBuilder.Entity("P.Domain.Entities.OrdenMantenimiento", b =>
                 {
+                    b.Navigation("HistorialesEstadoActivoCausados");
+
                     b.Navigation("HistorialesEstadoOrden");
 
                     b.Navigation("OrdenTecnicos");

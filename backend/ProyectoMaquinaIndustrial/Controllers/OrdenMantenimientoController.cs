@@ -154,6 +154,52 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Inicia la ejecución de una orden aprobada.</summary>
+    [HttpPost("{idOrdenMantenimiento:int}/iniciar")]
+    [Authorize(Roles = "Coordinador/Técnico")]
+    [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Iniciar ejecución de una orden aprobada")]
+    [EndpointDescription("Exclusivo de Coordinador/Técnico. Cambia Aprobada a En Ejecución y el activo Operativo a En Mantenimiento; ambos cambios y sus historiales se guardan en una sola transacción.")]
+    public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> IniciarEjecucionAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.IniciarEjecucionAsync(
+            idOrdenMantenimiento,
+            int.Parse(User.FindFirst("sub")!.Value),
+            User.FindFirst("role")!.Value,
+            cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    /// <summary>Cancela una orden desde cualquiera de los estados permitidos.</summary>
+    [HttpPost("{idOrdenMantenimiento:int}/cancelar")]
+    [Authorize(Roles = "Administrador,Coordinador/Técnico")]
+    [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Cancelar una orden")]
+    [EndpointDescription("Administrador o Coordinador/Técnico. Asigna la fecha de cierre y registra el historial. Si estaba en ejecución o espera, devuelve el activo a Operativo solo cuando no existe otra orden activa y nunca sobrescribe un estado administrativo.")]
+    public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> CancelarAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        [FromBody] OrdenCancelacionDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.CancelarAsync(
+            idOrdenMantenimiento,
+            dto,
+            int.Parse(User.FindFirst("sub")!.Value),
+            User.FindFirst("role")!.Value,
+            cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Consulta los técnicos elegibles para una orden.</summary>
     [HttpGet("{idOrdenMantenimiento:int}/tecnicos-elegibles")]
     [Authorize(Policy = AuthorizationPolicies.FleetManagers)]

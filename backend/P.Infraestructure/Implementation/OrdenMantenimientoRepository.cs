@@ -63,6 +63,8 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
     public Task<OrdenMantenimiento?> GetForTransitionAsync(int id, CancellationToken cancellationToken = default)
         => _context.OrdenMantenimiento
             .Include(orden => orden.EstadoOrden)
+            .Include(orden => orden.Activo)
+                .ThenInclude(activo => activo.EstadoActivo)
             .SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
 
     public async Task<IReadOnlyList<TecnicoEspecialidad>> GetTecnicosElegiblesAsync(
@@ -177,6 +179,23 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             .Select(estado => (int?)estado.IdEstadoOrden)
             .SingleOrDefaultAsync(cancellationToken);
 
+    public Task<int?> GetIdEstadoActivoPorNombreAsync(string nombre, CancellationToken cancellationToken = default)
+        => _context.EstadoActivo
+            .Where(estado => estado.Nombre == nombre)
+            .Select(estado => (int?)estado.IdEstadoActivo)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<bool> TieneOtraOrdenActivaAsync(
+        int idActivo,
+        int idOrdenExcluir,
+        CancellationToken cancellationToken = default)
+        => _context.OrdenMantenimiento.AnyAsync(
+            orden => orden.IdActivo == idActivo
+                && orden.IdOrdenMantenimiento != idOrdenExcluir
+                && (orden.EstadoOrden.Nombre == "En Ejecución"
+                    || orden.EstadoOrden.Nombre == "En Espera de Repuesto"),
+            cancellationToken);
+
     /// <summary>
     /// Ultimo correlativo usado, para que el servicio arme el codigo ORD-AAAA-NNNN.
     /// SQL: SELECT TOP 1 Codigo FROM OrdenMantenimiento ORDER BY IdOrdenMantenimiento DESC
@@ -219,6 +238,7 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
     public async Task<OrdenMantenimiento> GuardarTransicionAsync(
         OrdenMantenimiento orden,
         HistorialEstadoOrden historial,
+        HistorialEstadoActivo? historialActivo = null,
         CancellationToken cancellationToken = default)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(
@@ -231,6 +251,13 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
                     item => (int?)item.IdHistorialEstadoOrden, cancellationToken) + 1 ?? 1;
 
             await _context.HistorialEstadoOrden.AddAsync(historial, cancellationToken);
+            if (historialActivo is not null)
+            {
+                historialActivo.IdHistorialEstadoActivo =
+                    await _context.HistorialEstadoActivo.MaxAsync(
+                        item => (int?)item.IdHistorialEstadoActivo, cancellationToken) + 1 ?? 1;
+                await _context.HistorialEstadoActivo.AddAsync(historialActivo, cancellationToken);
+            }
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return orden;

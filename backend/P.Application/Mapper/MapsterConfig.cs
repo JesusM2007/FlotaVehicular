@@ -226,6 +226,7 @@ namespace P.Application.Mapper
                 .Map(dest => dest.Diagnostico, src => src.Diagnostico)
                 .Map(dest => dest.FechaSolicitud, src => src.FechaSolicitud)
                 .Map(dest => dest.FechaProgramada, src => src.FechaProgramada)
+                .Map(dest => dest.FechaCierre, src => src.FechaCierre)
                 // Rubro G6: el activo con id, codigo, nombre, estado actual y categoria.
                 .Map(dest => dest.CodigoActivo, src => src.Activo.Codigo)
                 .Map(dest => dest.NombreActivo, src => src.Activo.Nombre)
@@ -258,7 +259,8 @@ namespace P.Application.Mapper
                 .Ignore(dest => dest.OrdenTecnicos)              // asignacion de tecnicos: Avance 2
                 .Ignore(dest => dest.RepuestosUtilizados)        // repuestos utilizados: Avance 2
                 .Ignore(dest => dest.RepuestosPendientesOrden)  // espera de repuesto: Avance 2
-                .Ignore(dest => dest.HistorialesEstadoOrden);    // historial automatico: Avance 2
+                .Ignore(dest => dest.HistorialesEstadoOrden)     // historial automatico: Avance 2
+                .Ignore(dest => dest.HistorialesEstadoActivoCausados);
 
 
             TypeAdapterConfig<Proveedor, ProveedorListDto>.NewConfig()

@@ -307,6 +307,166 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return result;
     }
 
+    public async Task<Result<OrdenMantenimientoDetailDto>> IniciarEjecucionAsync(
+        int id,
+        int idUsuario,
+        string rol,
+        CancellationToken cancellationToken = default)
+    {
+        if (id <= 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                400, "Bad Request", "El identificador debe ser mayor que cero.", "VALIDACION",
+                new Dictionary<string, string[]> { ["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."] });
+
+        var orden = await _repository.GetForTransitionAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+
+        _ = MaquinaEstadosOrden.ObtenerTransicion(
+            orden.EstadoOrden.Nombre, EstadosOrden.EnEjecucion, rol);
+
+        if (orden.Activo.EstadoActivo.Nombre is "Fuera de Servicio" or "Dado de Baja")
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                409, "Conflict", "No se puede iniciar la orden porque el activo tiene un estado administrativo bloqueado.", "ACTIVO_BLOQUEADO");
+
+        var idEstadoOrden = await _repository.GetIdEstadoPorNombreAsync(EstadosOrden.EnEjecucion, cancellationToken);
+        var idEstadoActivo = await _repository.GetIdEstadoActivoPorNombreAsync("En Mantenimiento", cancellationToken);
+        if (idEstadoOrden is null || idEstadoActivo is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                500, "Internal Server Error", "El catálogo de estados está incompleto.", "CATALOGO_ESTADO_INVALIDO");
+
+        var fecha = DateTime.UtcNow;
+        var idEstadoOrdenAnterior = orden.IdEstadoOrden;
+        HistorialEstadoActivo? historialActivo = null;
+        if (orden.Activo.EstadoActivo.Nombre == "Operativo")
+        {
+            var idEstadoActivoAnterior = orden.Activo.IdEstadoActivo;
+            orden.Activo.IdEstadoActivo = idEstadoActivo.Value;
+            historialActivo = new HistorialEstadoActivo
+            {
+                IdActivo = orden.IdActivo,
+                IdEstadoAnterior = idEstadoActivoAnterior,
+                IdEstadoNuevo = idEstadoActivo.Value,
+                IdUsuario = idUsuario,
+                IdOrdenMantenimiento = orden.IdOrdenMantenimiento,
+                FechaCambio = fecha,
+                Observacion = $"Inicio de la orden {orden.Codigo}."
+            };
+        }
+
+        orden.IdEstadoOrden = idEstadoOrden.Value;
+        await _repository.GuardarTransicionAsync(
+            orden,
+            CrearHistorialOrden(orden, idEstadoOrdenAnterior, idEstadoOrden.Value, idUsuario, fecha, null),
+            historialActivo,
+            cancellationToken);
+
+        _logger.LogInformation("Orden {IdOrden} iniciada por {IdUsuario}; activo {IdActivo} en mantenimiento",
+            id, idUsuario, orden.IdActivo);
+        return await ObtenerDetalleActualizadoAsync(id, rol, cancellationToken, "Ejecución iniciada.");
+    }
+
+    public async Task<Result<OrdenMantenimientoDetailDto>> CancelarAsync(
+        int id,
+        OrdenCancelacionDto dto,
+        int idUsuario,
+        string rol,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(dto).ToDictionary(error => error.Key, error => error.Value);
+        if (id <= 0)
+            errors["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."];
+        if (errors.Count > 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                400, "Bad Request", "Revise los datos de la cancelación.", "VALIDACION", errors);
+
+        var orden = await _repository.GetForTransitionAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+
+        var estadoAnterior = orden.EstadoOrden.Nombre;
+        _ = MaquinaEstadosOrden.ObtenerTransicion(estadoAnterior, EstadosOrden.Cancelada, rol);
+
+        var idEstadoCancelada = await _repository.GetIdEstadoPorNombreAsync(EstadosOrden.Cancelada, cancellationToken);
+        if (idEstadoCancelada is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                500, "Internal Server Error", "El catálogo de estados de la orden está incompleto.", "CATALOGO_ESTADO_INVALIDO");
+
+        var fecha = DateTime.UtcNow;
+        var idEstadoOrdenAnterior = orden.IdEstadoOrden;
+        HistorialEstadoActivo? historialActivo = null;
+        var estabaEnProceso = estadoAnterior is EstadosOrden.EnEjecucion or EstadosOrden.EnEsperaDeRepuesto;
+        if (estabaEnProceso
+            && orden.Activo.EstadoActivo.Nombre == "En Mantenimiento"
+            && !await _repository.TieneOtraOrdenActivaAsync(orden.IdActivo, orden.IdOrdenMantenimiento, cancellationToken))
+        {
+            var idEstadoOperativo = await _repository.GetIdEstadoActivoPorNombreAsync("Operativo", cancellationToken);
+            if (idEstadoOperativo is null)
+                return Result<OrdenMantenimientoDetailDto>.Failure(
+                    500, "Internal Server Error", "El catálogo de estados del activo está incompleto.", "CATALOGO_ESTADO_INVALIDO");
+
+            var idEstadoActivoAnterior = orden.Activo.IdEstadoActivo;
+            orden.Activo.IdEstadoActivo = idEstadoOperativo.Value;
+            historialActivo = new HistorialEstadoActivo
+            {
+                IdActivo = orden.IdActivo,
+                IdEstadoAnterior = idEstadoActivoAnterior,
+                IdEstadoNuevo = idEstadoOperativo.Value,
+                IdUsuario = idUsuario,
+                IdOrdenMantenimiento = orden.IdOrdenMantenimiento,
+                FechaCambio = fecha,
+                Observacion = $"Cancelación de la orden {orden.Codigo}."
+            };
+        }
+
+        orden.IdEstadoOrden = idEstadoCancelada.Value;
+        orden.FechaCierre = fecha;
+        await _repository.GuardarTransicionAsync(
+            orden,
+            CrearHistorialOrden(
+                orden, idEstadoOrdenAnterior, idEstadoCancelada.Value, idUsuario, fecha, dto.Observacion),
+            historialActivo,
+            cancellationToken);
+
+        _logger.LogInformation("Orden {IdOrden} cancelada por {IdUsuario}", id, idUsuario);
+        return await ObtenerDetalleActualizadoAsync(id, rol, cancellationToken, "Orden cancelada.");
+    }
+
+    private static HistorialEstadoOrden CrearHistorialOrden(
+        OrdenMantenimiento orden,
+        int idEstadoAnterior,
+        int idEstadoNuevo,
+        int idUsuario,
+        DateTime fecha,
+        string? observacion)
+        => new()
+        {
+            IdOrdenMantenimiento = orden.IdOrdenMantenimiento,
+            IdEstadoAnterior = idEstadoAnterior,
+            IdEstadoNuevo = idEstadoNuevo,
+            IdUsuario = idUsuario,
+            FechaCambio = fecha,
+            Observacion = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim()
+        };
+
+    private async Task<Result<OrdenMantenimientoDetailDto>> ObtenerDetalleActualizadoAsync(
+        int id,
+        string rol,
+        CancellationToken cancellationToken,
+        string mensaje)
+    {
+        var updated = await _repository.GetByIdAsync(id, cancellationToken);
+        if (updated is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", "La orden cambió durante la operación.", "NO_ENCONTRADO");
+
+        var data = _mapper.Map<OrdenMantenimientoDetailDto>(updated);
+        data.AccionesDisponibles = MaquinaEstadosOrden.ObtenerAccionesDisponibles(updated.EstadoOrden.Nombre, rol);
+        return Result<OrdenMantenimientoDetailDto>.Success(data, 200, "OK", mensaje);
+    }
+
     private async Task<Result<OrdenMantenimientoDetailDto>> EjecutarTransicionAsync(
         int id,
         string estadoDestino,
@@ -343,7 +503,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
                 FechaCambio = DateTime.UtcNow,
                 Observacion = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim()
             },
-            cancellationToken);
+            cancellationToken: cancellationToken);
 
         var updated = await _repository.GetByIdAsync(id, cancellationToken);
         if (updated is null)

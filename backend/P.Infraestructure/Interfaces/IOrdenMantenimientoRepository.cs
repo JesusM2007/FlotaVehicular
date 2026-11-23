@@ -52,6 +52,11 @@ public interface IOrdenMantenimientoRepository
     /// <summary>Resuelve el id de un estado por su nombre; null si el catalogo no lo tiene.</summary>
     Task<int?> GetIdEstadoPorNombreAsync(string nombre, CancellationToken cancellationToken = default);
 
+    Task<int?> GetIdEstadoActivoPorNombreAsync(string nombre, CancellationToken cancellationToken = default);
+
+    Task<bool> TieneOtraOrdenActivaAsync(
+        int idActivo, int idOrdenExcluir, CancellationToken cancellationToken = default);
+
     /// <summary>Ultimo correlativo usado, para armar el codigo ORD-AAAA-NNNN.</summary>
     Task<int> GetUltimoSecuencialAsync(CancellationToken cancellationToken = default);
 
@@ -65,6 +70,7 @@ public interface IOrdenMantenimientoRepository
     Task<OrdenMantenimiento> GuardarTransicionAsync(
         OrdenMantenimiento orden,
         HistorialEstadoOrden historial,
+        HistorialEstadoActivo? historialActivo = null,
         CancellationToken cancellationToken = default);
 
     Task<OrdenTecnico> AsignarTecnicoAsync(OrdenTecnico entity, CancellationToken cancellationToken = default);
