@@ -110,6 +110,22 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Acumula horas de un técnico asignado a una orden En Ejecución.</summary>
+    [HttpPost("{idOrdenMantenimiento:int}/tecnicos/{idTecnico:int}/horas")]
+    [Authorize(Roles = "Coordinador/Técnico")]
+    [ProducesResponseType(typeof(Result<OrdenTecnicoDto>), StatusCodes.Status200OK)]
+    [EndpointSummary("Registrar horas trabajadas de un técnico")]
+    [EndpointDescription("Exclusivo de Coordinador/Técnico. Suma más de cero y hasta 24 horas por registro, con hasta dos decimales. Requiere asignación previa y una orden En Ejecución. Conserva la tarifa aplicada y devuelve las horas acumuladas. Responde 404 si la orden o la asignación no existen y 409 si el estado no permite registrar horas.")]
+    public async Task<ActionResult<Result<OrdenTecnicoDto>>> RegistrarHorasAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        [Range(1, int.MaxValue, ErrorMessage = "El técnico debe ser un identificador positivo.")] int idTecnico,
+        [FromBody] OrdenTecnicoHorasDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.RegistrarHorasAsync(idOrdenMantenimiento, idTecnico, dto, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Lista órdenes ordenadas por código descendente.</summary>
     [HttpGet("SortDesc")]
     [Authorize(Policy = AuthorizationPolicies.FleetManagers)]

@@ -169,6 +169,35 @@ public static class SeguridadChecks
         }
         await CheckTecnicosElegiblesSqlAsync(context, capture, check);
         await CheckAsignacionTecnicoSqlAsync(context, capture, check);
+        await CheckHorasTecnicoSqlAsync(context, capture, check);
+    }
+
+    private static async Task CheckHorasTecnicoSqlAsync(AppDbContext context, CaptureCommand capture, Action<bool, string> check)
+    {
+        var repository = new OrdenMantenimientoRepository(context);
+        capture.Sql = null;
+        try { await repository.RegistrarHorasAsync(41, 7, 2.25m); }
+        catch (CapturedCommandException) { }
+        var sql = capture.Sql ?? "";
+        check(sql.Contains("UPDATE ") && sql.Contains("[OrdenTecnico]")
+            && Regex.IsMatch(sql, @"SET\s+\[\w+\]\.\[HorasTrabajadas\]\s*=\s*\[\w+\]\.\[HorasTrabajadas\]\s*\+\s*@"),
+            "Horas: SQL debe incrementar el acumulado de forma atómica.");
+        check(Regex.IsMatch(sql, @"\[IdOrdenMantenimiento\]\s*=\s*@")
+            && Regex.IsMatch(sql, @"\[IdTecnico\]\s*=\s*@")
+            && capture.Values.Contains(41) && capture.Values.Contains(7) && capture.Values.Contains(2.25m),
+            "Horas: SQL no filtra la asignación o no usa el incremento solicitado.");
+        check(sql.Contains("[EstadoOrden]") && sql.Contains("En Ejecución"), "Horas: SQL no protege el estado al escribir.");
+        check(!sql.Contains("[TarifaHoraAplicada]") && !sql.Contains("[FechaAsignacion]") && !sql.Contains("[CostoTotal]")
+            && !sql.Contains("INSERT ") && !sql.Contains("DELETE "),
+            "Horas: SQL modifica campos ajenos a las horas.");
+        check(context.ChangeTracker.Entries().Count() == 0, "Horas: la actualización rastrea otras entidades.");
+        capture.NonQueryResult = 0;
+        try
+        {
+            check(await repository.RegistrarHorasAsync(41, 7, 2.25m) is null,
+                "Horas: una actualización sin filas debe informar el conflicto.");
+        }
+        finally { capture.NonQueryResult = null; }
     }
 
     private static async Task CheckAsignacionTecnicoSqlAsync(AppDbContext context, CaptureCommand capture, Action<bool, string> check)
@@ -243,6 +272,16 @@ public static class SeguridadChecks
     {
         public string? Sql;
         public object?[] Values = [];
+        public int? NonQueryResult;
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            Sql = command.CommandText;
+            Values = command.Parameters.Cast<DbParameter>().Select(p => p.Value).ToArray();
+            if (NonQueryResult.HasValue)
+                return ValueTask.FromResult(InterceptionResult<int>.SuppressWithResult(NonQueryResult.Value));
+            throw new CapturedCommandException();
+        }
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
             InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {

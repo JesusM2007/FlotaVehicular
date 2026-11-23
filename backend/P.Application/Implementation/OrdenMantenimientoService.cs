@@ -160,6 +160,36 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             _mapper.Map<OrdenTecnicoDto>(asignacion), 201, "Created", "Técnico asignado.");
     }
 
+    public async Task<Result<OrdenTecnicoDto>> RegistrarHorasAsync(int id, int idTecnico, OrdenTecnicoHorasDto dto, CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(dto).ToDictionary(e => e.Key, e => e.Value);
+        if (id <= 0)
+            errors["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."];
+        if (idTecnico <= 0)
+            errors["IdTecnico"] = ["El técnico debe ser un identificador positivo."];
+        if (errors.Count > 0)
+            return Result<OrdenTecnicoDto>.Failure(
+                400, "Bad Request", "Revise las horas registradas.", "VALIDACION", errors);
+
+        var orden = await _repository.GetByIdAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<OrdenTecnicoDto>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+        if (orden.EstadoOrden?.Nombre != "En Ejecución")
+            return Result<OrdenTecnicoDto>.Failure(
+                409, "Conflict", "La orden debe estar En Ejecución para registrar horas.", "ESTADO_ORDEN_INVALIDO");
+        if (!await _repository.TieneTecnicoAsignadoAsync(id, idTecnico, cancellationToken))
+            return Result<OrdenTecnicoDto>.Failure(
+                404, "Not Found", "El técnico no está asignado a esta orden.", "TECNICO_NO_ASIGNADO");
+
+        var asignacion = await _repository.RegistrarHorasAsync(id, idTecnico, dto.Horas, cancellationToken);
+        if (asignacion is null)
+            return Result<OrdenTecnicoDto>.Failure(
+                409, "Conflict", "La orden o la asignación cambió durante el registro. Consulte nuevamente.", "CONFLICTO");
+        _logger.LogInformation("Registradas {Horas} horas del técnico {IdTecnico} en la orden {IdOrden}", dto.Horas, idTecnico, id);
+        return Result<OrdenTecnicoDto>.Success(_mapper.Map<OrdenTecnicoDto>(asignacion), 200, "OK", "Horas registradas.");
+    }
+
     public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);

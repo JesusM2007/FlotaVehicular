@@ -246,17 +246,18 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 84, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 31, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 32, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
     foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
         .Select(attribute => attribute.Policy).Where(policy => !string.IsNullOrEmpty(policy)).Distinct())
         Check(await policyProvider.GetPolicyAsync(policy!) is not null, $"Falta registrar la política {policy}");
 
-    // La asignación de técnicos es la única escritura habilitada para Coordinador/Técnico.
+    // Coordinador/Técnico puede asignar técnicos y registrar sus horas.
     var businessWriteActions = actions
         .Where(action => !action.MethodInfo.IsDefined(typeof(HttpGetAttribute)) && action.ControllerName != "Auth"
-            && !(action.ControllerName == "OrdenMantenimiento" && action.MethodInfo.Name == "AsignarTecnicoAsync"))
+            && !(action.ControllerName == "OrdenMantenimiento"
+                && action.MethodInfo.Name is "AsignarTecnicoAsync" or "RegistrarHorasAsync"))
         .ToArray();
     foreach (var action in businessWriteActions)
     {
@@ -639,6 +640,9 @@ try
     await SeguridadChecks.RunAsync(anonymousClient, actions, testTokenService, testJwtKey, testJwtIssuer, testJwtAudience, Check);
     await TecnicosElegiblesChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await AsignacionTecnicosChecks.RunAsync(anonymousClient, app.Services, personal, testTokenService, Check);
+    await HorasTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
+        && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Técnico ")
         && log.Message.Contains("asignado a la orden")), "Asignación sin log de éxito.");
     Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, matriz 401/403 por rol, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, usuarios, logs y OpenAPI. Sin base de datos.");
@@ -657,6 +661,7 @@ public class FakeRepository : DispatchProxy
     public IReadOnlyList<TecnicoEspecialidad> TecnicosElegibles { get; set; } = [];
     public List<OrdenTecnico> Asignaciones { get; } = [];
     public bool ConflictoAsignacion { get; set; }
+    public bool ConflictoHoras { get; set; }
     protected override object? Invoke(MethodInfo? method, object?[]? args)
     {
         Interlocked.Increment(ref Calls);
@@ -706,6 +711,13 @@ public class FakeRepository : DispatchProxy
             }
             if (method.Name == "TieneTecnicoAsignadoAsync")
                 value = Asignaciones.Any(ot => ot.IdOrdenMantenimiento == (int)args![0]! && ot.IdTecnico == (int)args[1]!);
+            if (method.Name == "RegistrarHorasAsync" && !ConflictoHoras && _createdOrder?.EstadoOrden.Nombre == "En Ejecución")
+            {
+                var asignacion = Asignaciones.SingleOrDefault(ot =>
+                    ot.IdOrdenMantenimiento == (int)args![0]! && ot.IdTecnico == (int)args[1]!);
+                if (asignacion is not null) asignacion.HorasTrabajadas += (decimal)args![2]!;
+                value = asignacion;
+            }
             if (method.Name == "AsignarTecnicoAsync")
             {
                 if (ConflictoAsignacion)

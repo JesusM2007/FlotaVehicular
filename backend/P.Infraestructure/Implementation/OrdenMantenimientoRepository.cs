@@ -84,6 +84,18 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
         return entity;
     }
 
+    public async Task<OrdenTecnico?> RegistrarHorasAsync(int idOrden, int idTecnico, decimal horas, CancellationToken cancellationToken = default)
+    {
+        var asignacion = _context.OrdenTecnico
+            .Where(ot => ot.IdOrdenMantenimiento == idOrden && ot.IdTecnico == idTecnico);
+        // Suma atómica: conserva registros concurrentes y verifica el estado al escribir.
+        var updated = await asignacion
+            .Where(ot => ot.OrdenMantenimiento.EstadoOrden.Nombre == "En Ejecución")
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(ot => ot.HorasTrabajadas, ot => ot.HorasTrabajadas + horas), cancellationToken);
+        return updated == 0 ? null : await asignacion.AsNoTracking().SingleOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
         => await ReadQuery
             .OrderByDescending(orden => orden.Codigo)

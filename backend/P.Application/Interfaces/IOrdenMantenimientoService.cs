@@ -4,8 +4,8 @@ using P.Domain.DTO.PatternResult;
 namespace P.Application.Interfaces;
 
 /// <summary>
-/// Contrato de consultas, creación de solicitudes y asignación de técnicos del modulo G.
-/// No incluye cambios de estado, registro de horas ni cálculo de costos.
+/// Contrato de consultas, solicitudes, asignación de técnicos y registro de horas del modulo G.
+/// No incluye cambios de estado ni cálculo de costos.
 /// </summary>
 public interface IOrdenMantenimientoService
 {
@@ -18,6 +18,8 @@ public interface IOrdenMantenimientoService
     Task<Result<IReadOnlyList<TecnicoElegibleDto>>> GetTecnicosElegiblesAsync(int id, CancellationToken cancellationToken = default);
 
     Task<Result<OrdenTecnicoDto>> AsignarTecnicoAsync(int id, OrdenTecnicoCreateDto dto, CancellationToken cancellationToken = default);
+
+    Task<Result<OrdenTecnicoDto>> RegistrarHorasAsync(int id, int idTecnico, OrdenTecnicoHorasDto dto, CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 
