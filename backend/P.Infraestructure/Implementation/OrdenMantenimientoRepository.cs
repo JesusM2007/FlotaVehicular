@@ -73,6 +73,17 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             .ThenBy(te => te.IdTecnico)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> TieneTecnicoAsignadoAsync(int idOrden, int idTecnico, CancellationToken cancellationToken = default)
+        => _context.OrdenTecnico.AnyAsync(
+            ot => ot.IdOrdenMantenimiento == idOrden && ot.IdTecnico == idTecnico, cancellationToken);
+
+    public async Task<OrdenTecnico> AsignarTecnicoAsync(OrdenTecnico entity, CancellationToken cancellationToken = default)
+    {
+        await _context.OrdenTecnico.AddAsync(entity, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+        return entity;
+    }
+
     public async Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
         => await ReadQuery
             .OrderByDescending(orden => orden.Codigo)

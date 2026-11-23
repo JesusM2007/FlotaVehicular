@@ -4,9 +4,8 @@ using P.Domain.DTO.PatternResult;
 namespace P.Application.Interfaces;
 
 /// <summary>
-/// Contrato de acciones del modulo G, alcance REDUCIDO del Avance 1 (enunciado 5.5).
-/// Solo crear solicitud y consultar. No hay actualizar, eliminar ni cambiar estado:
-/// la maquina de estados es del Avance 2.
+/// Contrato de consultas, creación de solicitudes y asignación de técnicos del modulo G.
+/// No incluye cambios de estado, registro de horas ni cálculo de costos.
 /// </summary>
 public interface IOrdenMantenimientoService
 {
@@ -17,6 +16,8 @@ public interface IOrdenMantenimientoService
     Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<TecnicoElegibleDto>>> GetTecnicosElegiblesAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<Result<OrdenTecnicoDto>> AsignarTecnicoAsync(int id, OrdenTecnicoCreateDto dto, CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 

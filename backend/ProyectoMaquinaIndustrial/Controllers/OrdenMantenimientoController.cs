@@ -95,6 +95,21 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Asigna un técnico a una orden En Ejecución.</summary>
+    [HttpPost("{idOrdenMantenimiento:int}/tecnicos")]
+    [Authorize(Roles = "Coordinador/Técnico")]
+    [ProducesResponseType(typeof(Result<OrdenTecnicoDto>), StatusCodes.Status201Created)]
+    [EndpointSummary("Asignar técnico a una orden")]
+    [EndpointDescription("Exclusivo de Coordinador/Técnico. Requiere una orden En Ejecución y un técnico activo, disponible, con la especialidad requerida y sin asignación previa a la orden. El servidor registra la fecha UTC, conserva la tarifa actual e inicializa las horas en cero. Responde 404 si la orden o el técnico no existen y 409 ante conflictos de negocio.")]
+    public async Task<ActionResult<Result<OrdenTecnicoDto>>> AsignarTecnicoAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        [FromBody] OrdenTecnicoCreateDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.AsignarTecnicoAsync(idOrdenMantenimiento, dto, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Lista órdenes ordenadas por código descendente.</summary>
     [HttpGet("SortDesc")]
     [Authorize(Policy = AuthorizationPolicies.FleetManagers)]

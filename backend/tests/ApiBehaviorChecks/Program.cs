@@ -246,16 +246,17 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 84, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 30, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 31, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
     foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
         .Select(attribute => attribute.Policy).Where(policy => !string.IsNullOrEmpty(policy)).Distinct())
         Check(await policyProvider.GetPolicyAsync(policy!) is not null, $"Falta registrar la política {policy}");
 
-    // Coordinador/Técnico puede consultar, pero ninguna escritura de negocio.
+    // La asignación de técnicos es la única escritura habilitada para Coordinador/Técnico.
     var businessWriteActions = actions
-        .Where(action => !action.MethodInfo.IsDefined(typeof(HttpGetAttribute)) && action.ControllerName != "Auth")
+        .Where(action => !action.MethodInfo.IsDefined(typeof(HttpGetAttribute)) && action.ControllerName != "Auth"
+            && !(action.ControllerName == "OrdenMantenimiento" && action.MethodInfo.Name == "AsignarTecnicoAsync"))
         .ToArray();
     foreach (var action in businessWriteActions)
     {
@@ -637,6 +638,9 @@ try
     await UsuariosChecks.RunAsync(anonymousClient, app.Services, usuarios, testTokenService, Check);
     await SeguridadChecks.RunAsync(anonymousClient, actions, testTokenService, testJwtKey, testJwtIssuer, testJwtAudience, Check);
     await TecnicosElegiblesChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    await AsignacionTecnicosChecks.RunAsync(anonymousClient, app.Services, personal, testTokenService, Check);
+    Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Técnico ")
+        && log.Message.Contains("asignado a la orden")), "Asignación sin log de éxito.");
     Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, matriz 401/403 por rol, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, usuarios, logs y OpenAPI. Sin base de datos.");
 }
 finally
@@ -651,6 +655,8 @@ public class FakeRepository : DispatchProxy
     public static int Calls;
     private OrdenMantenimiento? _createdOrder;
     public IReadOnlyList<TecnicoEspecialidad> TecnicosElegibles { get; set; } = [];
+    public List<OrdenTecnico> Asignaciones { get; } = [];
+    public bool ConflictoAsignacion { get; set; }
     protected override object? Invoke(MethodInfo? method, object?[]? args)
     {
         Interlocked.Increment(ref Calls);
@@ -695,7 +701,18 @@ public class FakeRepository : DispatchProxy
                 if ((int)args![0]! != _createdOrder?.IdOrdenMantenimiento
                     || (int)args[1]! != _createdOrder.TipoMantenimiento.IdEspecialidadRequerida)
                     throw new InvalidOperationException("Elegibles: no se consultó la orden y su especialidad requerida.");
-                value = TecnicosElegibles;
+                value = TecnicosElegibles.Where(te => !Asignaciones.Any(ot =>
+                    ot.IdOrdenMantenimiento == (int)args![0]! && ot.IdTecnico == te.IdTecnico)).ToArray();
+            }
+            if (method.Name == "TieneTecnicoAsignadoAsync")
+                value = Asignaciones.Any(ot => ot.IdOrdenMantenimiento == (int)args![0]! && ot.IdTecnico == (int)args[1]!);
+            if (method.Name == "AsignarTecnicoAsync")
+            {
+                if (ConflictoAsignacion)
+                    throw new Microsoft.EntityFrameworkCore.DbUpdateException("Conflicto de clave compuesta simulado.");
+                var asignacion = (OrdenTecnico)args![0]!;
+                Asignaciones.Add(asignacion);
+                value = asignacion;
             }
         }
         return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(resultType).Invoke(null, [value]);

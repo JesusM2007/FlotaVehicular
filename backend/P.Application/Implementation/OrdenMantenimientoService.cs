@@ -15,12 +15,14 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
     private const string EstadoInicial = "Solicitada";
 
     private readonly IOrdenMantenimientoRepository _repository;
+    private readonly ITecnicoRepository _tecnicos;
     private readonly IMapper _mapper;
     private readonly ILogger<OrdenMantenimientoService> _logger;
 
-    public OrdenMantenimientoService(IOrdenMantenimientoRepository repository, IMapper mapper, ILogger<OrdenMantenimientoService> logger)
+    public OrdenMantenimientoService(IOrdenMantenimientoRepository repository, ITecnicoRepository tecnicos, IMapper mapper, ILogger<OrdenMantenimientoService> logger)
     {
         _repository = repository;
+        _tecnicos = tecnicos;
         _mapper = mapper;
         _logger = logger;
     }
@@ -106,6 +108,56 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             id, orden.TipoMantenimiento.IdEspecialidadRequerida, cancellationToken);
         var dto = _mapper.Map<List<TecnicoElegibleDto>>(tecnicos);
         return Result<IReadOnlyList<TecnicoElegibleDto>>.Success(dto);
+    }
+
+    public async Task<Result<OrdenTecnicoDto>> AsignarTecnicoAsync(int id, OrdenTecnicoCreateDto dto, CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(dto).ToDictionary(e => e.Key, e => e.Value);
+        if (id <= 0)
+            errors["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."];
+        if (errors.Count > 0)
+            return Result<OrdenTecnicoDto>.Failure(
+                400, "Bad Request", "Revise los datos de la asignación.", "VALIDACION", errors);
+
+        var orden = await _repository.GetByIdAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<OrdenTecnicoDto>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+        var tecnico = await _tecnicos.GetByIdAsync(dto.IdTecnico, cancellationToken);
+        if (tecnico is null)
+            return Result<OrdenTecnicoDto>.Failure(
+                404, "Not Found", "No se encontró el técnico.", "NO_ENCONTRADO");
+
+        if (orden.EstadoOrden?.Nombre != "En Ejecución")
+            return Result<OrdenTecnicoDto>.Failure(
+                409, "Conflict", "La orden debe estar En Ejecución para asignar técnicos.", "ESTADO_ORDEN_INVALIDO");
+        if (await _repository.TieneTecnicoAsignadoAsync(id, dto.IdTecnico, cancellationToken))
+            return Result<OrdenTecnicoDto>.Failure(
+                409, "Conflict", "El técnico ya está asignado a esta orden.", "TECNICO_DUPLICADO");
+        if (!tecnico.Activo || !tecnico.Disponible)
+            return Result<OrdenTecnicoDto>.Failure(
+                409, "Conflict", "El técnico debe estar activo y disponible.", "TECNICO_NO_DISPONIBLE");
+        if (orden.TipoMantenimiento is null || orden.TipoMantenimiento.IdEspecialidadRequerida <= 0)
+        {
+            _logger.LogError("La orden {IdOrden} no tiene configurada la especialidad requerida", id);
+            return Result<OrdenTecnicoDto>.Failure(
+                500, "Internal Server Error", "El tipo de mantenimiento no tiene configurada la especialidad requerida.", "ESPECIALIDAD_REQUERIDA_INVALIDA");
+        }
+        if (!await _tecnicos.TieneEspecialidadAsync(dto.IdTecnico, orden.TipoMantenimiento.IdEspecialidadRequerida, cancellationToken))
+            return Result<OrdenTecnicoDto>.Failure(
+                409, "Conflict", "El técnico no tiene la especialidad requerida por la orden.", "ESPECIALIDAD_INCOMPATIBLE");
+
+        var asignacion = await _repository.AsignarTecnicoAsync(new OrdenTecnico
+        {
+            IdOrdenMantenimiento = id,
+            IdTecnico = tecnico.IdTecnico,
+            FechaAsignacion = DateTime.UtcNow,
+            TarifaHoraAplicada = tecnico.TarifaHora,
+            HorasTrabajadas = 0m
+        }, cancellationToken);
+        _logger.LogInformation("Técnico {IdTecnico} asignado a la orden {IdOrden}", tecnico.IdTecnico, id);
+        return Result<OrdenTecnicoDto>.Success(
+            _mapper.Map<OrdenTecnicoDto>(asignacion), 201, "Created", "Técnico asignado.");
     }
 
     public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)

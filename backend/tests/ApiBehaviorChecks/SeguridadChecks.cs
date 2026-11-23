@@ -168,6 +168,43 @@ public static class SeguridadChecks
             }
         }
         await CheckTecnicosElegiblesSqlAsync(context, capture, check);
+        await CheckAsignacionTecnicoSqlAsync(context, capture, check);
+    }
+
+    private static async Task CheckAsignacionTecnicoSqlAsync(AppDbContext context, CaptureCommand capture, Action<bool, string> check)
+    {
+        var repository = new OrdenMantenimientoRepository(context);
+        capture.Sql = null;
+        try { await repository.TieneTecnicoAsignadoAsync(41, 7); }
+        catch (CapturedCommandException) { }
+        check(capture.Sql is not null && capture.Sql.Contains("EXISTS")
+            && Regex.IsMatch(capture.Sql, @"\[IdOrdenMantenimiento\]\s*=\s*@")
+            && Regex.IsMatch(capture.Sql, @"\[IdTecnico\]\s*=\s*@")
+            && capture.Values.Contains(41) && capture.Values.Contains(7),
+            "Asignación: SQL no verifica el par orden/técnico.");
+        var key = context.Model.FindEntityType(typeof(OrdenTecnico))!.FindPrimaryKey()!;
+        check(key.Properties.Select(p => p.Name).SequenceEqual(new[] { "IdOrdenMantenimiento", "IdTecnico" }),
+            "Asignación: falta la clave compuesta que impide duplicados concurrentes.");
+
+        capture.Sql = null;
+        var fecha = DateTime.UtcNow;
+        context.Database.AutoTransactionBehavior = AutoTransactionBehavior.Never;
+        try
+        {
+            await repository.AsignarTecnicoAsync(new OrdenTecnico { IdOrdenMantenimiento = 41, IdTecnico = 7,
+                FechaAsignacion = fecha, HorasTrabajadas = 0m, TarifaHoraAplicada = 4500.50m });
+        }
+        catch (CapturedCommandException) { }
+        catch (DbUpdateException ex) when (ex.InnerException is CapturedCommandException) { }
+        check(capture.Sql is not null && capture.Sql.Contains("INSERT INTO [OrdenTecnico]")
+            && !capture.Sql.Contains("UPDATE ") && !capture.Sql.Contains("DELETE "),
+            "Asignación: el repositorio debe insertar únicamente OrdenTecnico.");
+        check(capture.Values.Contains(41) && capture.Values.Contains(7) && capture.Values.Contains(fecha)
+            && capture.Values.Contains(0m) && capture.Values.Contains(4500.50m),
+            "Asignación: SQL no conserva fecha, horas y tarifa recibidas del servicio.");
+        check(context.ChangeTracker.Entries().All(e => e.Entity is OrdenTecnico && e.State == EntityState.Added),
+            "Asignación: se intentó guardar otra entidad.");
+        context.ChangeTracker.Clear();
     }
 
     private static async Task CheckTecnicosElegiblesSqlAsync(AppDbContext context, CaptureCommand capture, Action<bool, string> check)
