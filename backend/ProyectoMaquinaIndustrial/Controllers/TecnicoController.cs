@@ -10,6 +10,7 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 [Route("api/Tecnicos")]
 [ApiController]
 [Produces("application/json")]
+[Authorize(Policy = AuthorizationPolicies.FleetManagers)]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class TecnicoController : ApiControllerBase<TecnicoController>
 {
