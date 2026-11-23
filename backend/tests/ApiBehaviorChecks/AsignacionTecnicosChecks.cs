@@ -4,6 +4,7 @@ using System.Text.Json;
 using P.Application.Interfaces;
 using P.Domain.DTO;
 using P.Domain.Entities;
+using P.Domain.MaintenanceOrders;
 using P.Infraestructure.Interfaces;
 
 public static class AsignacionTecnicosChecks
@@ -53,7 +54,7 @@ public static class AsignacionTecnicosChecks
             await Post("api/OrdenesMantenimiento/0/tecnicos", payload, 400, coordinador);
             await Post("api/OrdenesMantenimiento/999999/tecnicos", payload, 404, coordinador, "NO_ENCONTRADO");
             await Post(path, new { IdTecnico = idTecnico + 100 }, 404, coordinador, "NO_ENCONTRADO");
-            foreach (var nombre in new[] { "Solicitada", "En Diagnóstico", "Cerrada" })
+            foreach (var nombre in new[] { EstadosOrden.Solicitada, EstadosOrden.Diagnosticada, EstadosOrden.Completada })
             {
                 orden.EstadoOrden = new EstadoOrden { Nombre = nombre };
                 await Post(path, payload, 409, coordinador, "ESTADO_ORDEN_INVALIDO");

@@ -13,7 +13,11 @@ public interface IOrdenMantenimientoService
 
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetMisSolicitudesAsync(int idUsuario, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
 
-    Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default);
+    Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(
+        int id,
+        int? idUsuarioSolicitante,
+        CancellationToken cancellationToken = default,
+        string? rol = null);
 
     Task<Result<IReadOnlyList<TecnicoElegibleDto>>> GetTecnicosElegiblesAsync(int id, CancellationToken cancellationToken = default);
 
@@ -45,5 +49,6 @@ public interface IOrdenMantenimientoService
     Task<Result<OrdenMantenimientoDetailDto>> AddAsync(
         OrdenMantenimientoCreateDto solicitud,
         int idUsuarioSolicitante,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        string? rol = null);
 }

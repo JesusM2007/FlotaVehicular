@@ -5,9 +5,8 @@ namespace P.Domain.DTO;
 ///
 /// Alcance Avance 1 (enunciado 5.5): solo los campos minimos del rubro G1,
 /// las relaciones resueltas del rubro G6 y el campo calculado del rubro G7.
-/// No expone Diagnostico, FechaCierre, CostoTotal ni las colecciones de
-/// tecnicos, repuestos e historial: todo eso pertenece al Avance 2 (enunciado 2.2)
-/// y su presencia aqui confundiria el alcance durante la revision.
+/// El detalle incorpora progresivamente los campos del Avance 2. Las acciones
+/// disponibles se calculan con la máquina de estados y el rol autenticado.
 /// </summary>
 public record class OrdenMantenimientoDetailDto
 {
@@ -37,4 +36,5 @@ public record class OrdenMantenimientoDetailDto
 
     // Campo calculado, no persistido (G7).
     public int DiasTranscurridos { get; set; }
+    public IReadOnlyList<string> AccionesDisponibles { get; set; } = [];
 }

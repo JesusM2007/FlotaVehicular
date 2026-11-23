@@ -63,7 +63,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [EndpointSummary("Consultar detalle de una orden")]
-    [EndpointDescription("Devuelve todos los campos de la orden, el activo relacionado con su id, codigo, nombre, estado y categoria, y los dias transcurridos desde la solicitud. Responde 404 si la orden no existe.")]
+    [EndpointDescription("Devuelve los datos de la orden, el activo relacionado y las acciones disponibles calculadas para el rol autenticado. Responde 404 si la orden no existe.")]
     public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento, CancellationToken cancellationToken = default)
     {
         int? idUsuarioSolicitante = null;
@@ -76,7 +76,8 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         var response = await _service.GetByIdAsync(
             idOrdenMantenimiento,
             idUsuarioSolicitante,
-            cancellationToken);
+            cancellationToken,
+            User.FindFirst("role")?.Value);
 
         return StatusCode(response.Status, response);
     }
@@ -246,7 +247,11 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> AddAsync([FromBody] OrdenMantenimientoCreateDto solicitud, CancellationToken cancellationToken = default)
     {
         var idUsuarioSolicitante = int.Parse(User.FindFirst("sub")!.Value);
-        var response = await _service.AddAsync(solicitud, idUsuarioSolicitante, cancellationToken);
+        var response = await _service.AddAsync(
+            solicitud,
+            idUsuarioSolicitante,
+            cancellationToken,
+            User.FindFirst("role")?.Value);
 
         if (!response.IsSuccess)
             return StatusCode(response.Status, response);

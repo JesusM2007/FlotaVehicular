@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using P.Application.Interfaces;
 using P.Domain.Entities;
+using P.Domain.MaintenanceOrders;
 using P.Infraestructure.Interfaces;
 
 public static class CostosTecnicosChecks
@@ -77,7 +78,7 @@ public static class CostosTecnicosChecks
                     .SequenceEqual(new[] { 5625.625m, 8000m, 0m }), "Costos: fórmula por técnico incorrecta.");
             }
             tecnico.TarifaHora = 99999m;
-            orden.EstadoOrden = new EstadoOrden { Nombre = "Cerrada" };
+            orden.EstadoOrden = new EstadoOrden { Nombre = EstadosOrden.Completada };
             var historico = (await Get(path, 200, solicitante)).GetProperty("data");
             check(historico.GetProperty("totalManoObra").GetDecimal() == 13625.625m,
                 "Costos: cambiar la tarifa actual alteró el costo histórico.");

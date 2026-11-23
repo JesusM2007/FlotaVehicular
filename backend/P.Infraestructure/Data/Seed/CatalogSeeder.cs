@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
+using P.Domain.MaintenanceOrders;
 
 namespace P.Infraestructure.Data.Seed;
 
@@ -23,10 +24,14 @@ internal static class CatalogSeeder
             new EstadoActivo { IdEstadoActivo = SeedIds.EstadoActivoDadoDeBaja, Nombre = "Dado de Baja" });
 
         modelBuilder.Entity<EstadoOrden>().HasData(
-            new EstadoOrden { IdEstadoOrden = SeedIds.EstadoOrdenSolicitada, Nombre = "Solicitada" },
-            new EstadoOrden { IdEstadoOrden = 2, Nombre = "En Diagnóstico" },
-            new EstadoOrden { IdEstadoOrden = 3, Nombre = "En Ejecución" },
-            new EstadoOrden { IdEstadoOrden = 4, Nombre = "Cerrada" });
+            new EstadoOrden { IdEstadoOrden = SeedIds.EstadoOrdenSolicitada, Nombre = EstadosOrden.Solicitada },
+            new EstadoOrden { IdEstadoOrden = SeedIds.EstadoOrdenDiagnosticada, Nombre = EstadosOrden.Diagnosticada },
+            new EstadoOrden { IdEstadoOrden = SeedIds.EstadoOrdenEnEjecucion, Nombre = EstadosOrden.EnEjecucion },
+            new EstadoOrden { IdEstadoOrden = SeedIds.EstadoOrdenCompletada, Nombre = EstadosOrden.Completada },
+            new EstadoOrden { IdEstadoOrden = SeedIds.EstadoOrdenAprobada, Nombre = EstadosOrden.Aprobada },
+            new EstadoOrden { IdEstadoOrden = SeedIds.EstadoOrdenEnEsperaDeRepuesto, Nombre = EstadosOrden.EnEsperaDeRepuesto },
+            new EstadoOrden { IdEstadoOrden = SeedIds.EstadoOrdenRechazada, Nombre = EstadosOrden.Rechazada },
+            new EstadoOrden { IdEstadoOrden = SeedIds.EstadoOrdenCancelada, Nombre = EstadosOrden.Cancelada });
 
         modelBuilder.Entity<Rol>().HasData(
             new Rol { IdRol = SeedIds.RolAdministrador, Nombre = "Administrador", Descripcion = "Gestiona la flota vehicular, los catálogos, los usuarios y las órdenes de mantenimiento." },

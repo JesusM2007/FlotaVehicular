@@ -13,8 +13,15 @@ public static class SeedIds
     public const int EstadoActivoFueraDeServicio = 3;
     public const int EstadoActivoDadoDeBaja = 4;
 
-    // ---- EstadoOrden (G10: "Solicitada" es el estado forzado al crear) ----
+    // ---- EstadoOrden (IDs existentes 1..4 se conservan para no romper FKs) ----
     public const int EstadoOrdenSolicitada = 1;
+    public const int EstadoOrdenDiagnosticada = 2;
+    public const int EstadoOrdenEnEjecucion = 3;
+    public const int EstadoOrdenCompletada = 4;
+    public const int EstadoOrdenAprobada = 5;
+    public const int EstadoOrdenEnEsperaDeRepuesto = 6;
+    public const int EstadoOrdenRechazada = 7;
+    public const int EstadoOrdenCancelada = 8;
 
     // ---- Rol ----
     public const int RolAdministrador = 1;

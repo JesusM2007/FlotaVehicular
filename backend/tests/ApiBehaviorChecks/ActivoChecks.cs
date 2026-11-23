@@ -5,6 +5,7 @@ using P.Application.Interfaces;
 using P.Application.Mapper;
 using P.Domain.DTO;
 using P.Domain.Entities;
+using P.Domain.MaintenanceOrders;
 
 public static class ActivoChecks
 {
@@ -69,7 +70,7 @@ public static class ActivoChecks
             check(list[0].GetProperty("antiguedadAnios").GetInt32() == 2, "Listado sin antigüedad");
         }
 
-        activo.OrdenesMantenimiento.First().EstadoOrden.Nombre = "Cerrada";
+        activo.OrdenesMantenimiento.First().EstadoOrden.Nombre = EstadosOrden.Completada;
         await Send(HttpMethod.Put, path + "/estado", new { Estado = "Dado de Baja" }, 200);
         check(!activo.Eliminado && activo.FechaBaja is null && activo.IdEstadoActivo == 4, "El cambio administrativo ejecutó una baja lógica");
         await Send(HttpMethod.Delete, path, null, 409);

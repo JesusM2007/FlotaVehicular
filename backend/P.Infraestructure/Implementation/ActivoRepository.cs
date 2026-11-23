@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
 using P.Infraestructure.Data;
 using P.Infraestructure.Interfaces;
+using P.Domain.MaintenanceOrders;
 
 namespace P.Infraestructure.Implementation;
 
@@ -52,9 +53,9 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
 
     public async Task<bool> HasOrdenesAbiertasAsync(int id, CancellationToken cancellationToken = default)
     {
-        // Cerrada es el único estado final del catálogo actual.
+        string[] estadosFinales = [EstadosOrden.Completada, EstadosOrden.Rechazada, EstadosOrden.Cancelada];
         var result = await _context.OrdenMantenimiento
-            .AnyAsync(orden => orden.IdActivo == id && orden.EstadoOrden.Nombre != "Cerrada", cancellationToken);
+            .AnyAsync(orden => orden.IdActivo == id && !estadosFinales.Contains(orden.EstadoOrden.Nombre), cancellationToken);
         return result;
     }
 

@@ -297,6 +297,20 @@ try
     Check(supervisorOrderWrite.Status == 201, "Solicitante/Consulta no pudo crear una orden válida");
     Check(supervisorOrderWrite.Body.GetProperty("data").GetProperty("idUsuarioSolicitante").GetInt32() == 3,
         "La orden no tomó el usuario Solicitante/Consulta desde el claim sub");
+    var createdOrderData = supervisorOrderWrite.Body.GetProperty("data");
+    Check(createdOrderData.GetProperty("accionesDisponibles").GetArrayLength() == 0,
+        "La solicitud devolvió acciones de proceso al rol Solicitante/Consulta");
+    var createdOrderId = createdOrderData.GetProperty("idOrdenMantenimiento").GetInt32();
+    var adminOrderDetail = await SendAsRole("Administrador", HttpMethod.Get, $"api/OrdenesMantenimiento/{createdOrderId}");
+    Check(adminOrderDetail.Status == 200
+        && adminOrderDetail.Body.GetProperty("data").GetProperty("accionesDisponibles")
+            .EnumerateArray().Select(item => item.GetString()).SequenceEqual(["Cancelar"]),
+        "El detalle no calculó las acciones de la orden para el Administrador");
+    var coordinatorOrderDetail = await SendAsRole("Coordinador/Técnico", HttpMethod.Get, $"api/OrdenesMantenimiento/{createdOrderId}");
+    Check(coordinatorOrderDetail.Status == 200
+        && coordinatorOrderDetail.Body.GetProperty("data").GetProperty("accionesDisponibles")
+            .EnumerateArray().Select(item => item.GetString()).SequenceEqual(["Diagnosticar", "Cancelar"]),
+        "El detalle no calculó las acciones de la orden para el Coordinador/Técnico");
     var inactiveOrderWrite = await SendAsRole("SolicitanteInactivo", HttpMethod.Post, "api/OrdenesMantenimiento", new
     {
         IdActivo = 1,
@@ -613,6 +627,8 @@ try
             "OpenAPI todavía permite enviar IdUsuarioSolicitante en una orden");
         Check(orderDetailProperties.TryGetProperty("idUsuarioSolicitante", out _),
             "OpenAPI dejó de mostrar el solicitante en la respuesta de la orden");
+        Check(orderDetailProperties.TryGetProperty("accionesDisponibles", out _),
+            "OpenAPI no documenta las acciones disponibles de la orden");
         var documentedOperations = 0;
         foreach (var path in paths.EnumerateObject())
         {
@@ -642,6 +658,7 @@ try
     await AsignacionTecnicosChecks.RunAsync(anonymousClient, app.Services, personal, testTokenService, Check);
     await HorasTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await CostosTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    MaquinaEstadosOrdenChecks.Run(Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
         && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Técnico ")

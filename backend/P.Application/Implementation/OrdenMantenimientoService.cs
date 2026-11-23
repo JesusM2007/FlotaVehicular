@@ -5,6 +5,7 @@ using P.Domain.DTO;
 using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Domain.Entities;
+using P.Domain.MaintenanceOrders;
 using P.Infraestructure.Interfaces;
 
 namespace P.Application.Implementation;
@@ -12,7 +13,7 @@ namespace P.Application.Implementation;
 public class OrdenMantenimientoService : IOrdenMantenimientoService
 {
     /// <summary>Nombre del estado inicial en el catalogo. Se resuelve por nombre, no por id fijo.</summary>
-    private const string EstadoInicial = "Solicitada";
+    private const string EstadoInicial = EstadosOrden.Solicitada;
 
     private readonly IOrdenMantenimientoRepository _repository;
     private readonly ITecnicoRepository _tecnicos;
@@ -59,7 +60,11 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             dto, pageNumber, pageSize, total);
     }
 
-    public async Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default)
+    public async Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(
+        int id,
+        int? idUsuarioSolicitante,
+        CancellationToken cancellationToken = default,
+        string? rol = null)
     {
         var response = await _repository.GetByIdAsync(id, cancellationToken);
 
@@ -86,6 +91,9 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         }
 
         var dto = _mapper.Map<OrdenMantenimientoDetailDto>(response);
+        dto.AccionesDisponibles = string.IsNullOrWhiteSpace(rol)
+            ? []
+            : MaquinaEstadosOrden.ObtenerAccionesDisponibles(response.EstadoOrden.Nombre, rol);
 
         return Result<OrdenMantenimientoDetailDto>.Success(dto);
     }
@@ -265,7 +273,8 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
     public async Task<Result<OrdenMantenimientoDetailDto>> AddAsync(
         OrdenMantenimientoCreateDto solicitud,
         int idUsuarioSolicitante,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? rol = null)
     {
         // 1. Validaciones de formato (DataAnnotations) con detalle por campo -> 400
         var errors = DtoValidator.Validate(solicitud);
@@ -315,6 +324,9 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         // 8. Se vuelve a leer con relaciones para responder el detalle completo
         var created = await _repository.GetByIdAsync(entity.IdOrdenMantenimiento, cancellationToken);
         var data = _mapper.Map<OrdenMantenimientoDetailDto>(created!);
+        data.AccionesDisponibles = string.IsNullOrWhiteSpace(rol)
+            ? []
+            : MaquinaEstadosOrden.ObtenerAccionesDisponibles(created!.EstadoOrden.Nombre, rol);
 
         _logger.LogInformation("Orden de mantenimiento {IdOrdenMantenimiento} creada: {Codigo}", entity.IdOrdenMantenimiento, entity.Codigo);
         return Result<OrdenMantenimientoDetailDto>.Success(data, 201, "Created", "Solicitud registrada.");

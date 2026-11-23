@@ -4,6 +4,7 @@ using System.Text.Json;
 using P.Application.Interfaces;
 using P.Domain.DTO;
 using P.Domain.Entities;
+using P.Domain.MaintenanceOrders;
 using P.Infraestructure.Interfaces;
 
 public static class HorasTecnicosChecks
@@ -57,7 +58,7 @@ public static class HorasTecnicosChecks
             await Post("api/OrdenesMantenimiento/999999/tecnicos/7/horas", new { Horas = 1 }, 404, coordinador, "NO_ENCONTRADO");
             foreach (var id in new[] { 9, 999 })
                 await Post($"api/OrdenesMantenimiento/13/tecnicos/{id}/horas", new { Horas = 1 }, 404, coordinador, "TECNICO_NO_ASIGNADO");
-            foreach (var nombre in new[] { "Solicitada", "En Diagnóstico", "Cerrada" })
+            foreach (var nombre in new[] { EstadosOrden.Solicitada, EstadosOrden.Diagnosticada, EstadosOrden.Completada })
             {
                 orden.EstadoOrden.Nombre = nombre;
                 await Post(path, new { Horas = 1 }, 409, coordinador, "ESTADO_ORDEN_INVALIDO");

@@ -381,7 +381,7 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdEstadoOrden = 2,
-                            Nombre = "En Diagnóstico"
+                            Nombre = "Diagnosticada"
                         },
                         new
                         {
@@ -391,7 +391,27 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdEstadoOrden = 4,
-                            Nombre = "Cerrada"
+                            Nombre = "Completada"
+                        },
+                        new
+                        {
+                            IdEstadoOrden = 5,
+                            Nombre = "Aprobada"
+                        },
+                        new
+                        {
+                            IdEstadoOrden = 6,
+                            Nombre = "En Espera de Repuesto"
+                        },
+                        new
+                        {
+                            IdEstadoOrden = 7,
+                            Nombre = "Rechazada"
+                        },
+                        new
+                        {
+                            IdEstadoOrden = 8,
+                            Nombre = "Cancelada"
                         });
                 });
 

@@ -234,7 +234,9 @@ namespace P.Application.Mapper
                 .Map(dest => dest.NombreEstadoOrden, src => src.EstadoOrden.Nombre)
                 .Map(dest => dest.NombreUsuarioSolicitante, src => src.UsuarioSolicitante.NombreCompleto)
                 // Campo calculado (G7): no es columna, se deriva al mapear.
-                .Map(dest => dest.DiasTranscurridos, src => DiasTranscurridos(src.FechaSolicitud));
+                .Map(dest => dest.DiasTranscurridos, src => DiasTranscurridos(src.FechaSolicitud))
+                // Depende del rol autenticado y se completa en Application.
+                .Ignore(dest => dest.AccionesDisponibles);
 
             // DTO de entrada -> entidad. Se ignoran explicitamente los campos que el
             // cliente NO controla (rubro G10): el estado lo pone el servicio siempre en

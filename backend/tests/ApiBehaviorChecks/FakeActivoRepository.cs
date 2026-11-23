@@ -1,5 +1,6 @@
 using System.Reflection;
 using P.Domain.Entities;
+using P.Domain.MaintenanceOrders;
 
 // Mantiene las pruebas generales existentes y habilita datos para el flujo completo de Activos.
 public class FakeActivoRepository : FakeRepository
@@ -30,7 +31,8 @@ public class FakeActivoRepository : FakeRepository
             "GetForUpdateAsync" => entity,
             "GetIdEstadoPorNombreAsync" => (int?)((string)args![0]! switch { "Operativo" => 1, "Fuera de Servicio" => 3, "Dado de Baja" => 4, _ => 0 }),
             "HasOrdenesAsync" => entity!.OrdenesMantenimiento.Any(),
-            "HasOrdenesAbiertasAsync" => entity!.OrdenesMantenimiento.Any(o => o.EstadoOrden.Nombre != "Cerrada"),
+            "HasOrdenesAbiertasAsync" => entity!.OrdenesMantenimiento.Any(o => o.EstadoOrden.Nombre is not
+                (EstadosOrden.Completada or EstadosOrden.Rechazada or EstadosOrden.Cancelada)),
             "CategoriaActivoExistsAsync" => id == 1,
             "CodigoExistsAsync" => Data.Any(a => a.Codigo == (string)args![0]! && a.IdActivo != (int?)args[1]),
             "CountOrdenesByActivoAsync" => Data.Where(a => ((int[])args![0]!).Contains(a.IdActivo))

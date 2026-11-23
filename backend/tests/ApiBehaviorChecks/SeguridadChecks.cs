@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using P.Domain.MaintenanceOrders;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using P.Application.Interfaces;
@@ -108,7 +109,7 @@ public static class SeguridadChecks
                 new OrdenMantenimiento { IdOrdenMantenimiento = 101, Codigo = "PROPIA", IdActivo = 1, IdUsuarioSolicitante = 3,
                     TipoMantenimiento = new TipoMantenimiento { Nombre = "Preventivo" }, EstadoOrden = new EstadoOrden { Nombre = "Solicitada" } },
                 new OrdenMantenimiento { IdOrdenMantenimiento = 102, Codigo = "AJENA", IdActivo = 1, IdUsuarioSolicitante = 4,
-                    TipoMantenimiento = new TipoMantenimiento { Nombre = "Correctivo" }, EstadoOrden = new EstadoOrden { Nombre = "Cerrada" } }]
+                    TipoMantenimiento = new TipoMantenimiento { Nombre = "Correctivo" }, EstadoOrden = new EstadoOrden { Nombre = EstadosOrden.Completada } }]
         }];
         try
         {
