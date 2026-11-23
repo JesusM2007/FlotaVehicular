@@ -20,6 +20,8 @@ public interface IOrdenMantenimientoRepository
 
     Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<TecnicoEspecialidad>> GetTecnicosElegiblesAsync(int idOrden, int idEspecialidad, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<OrdenMantenimiento>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);

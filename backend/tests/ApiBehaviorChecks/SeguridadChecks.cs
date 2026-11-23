@@ -167,6 +167,30 @@ public static class SeguridadChecks
                 check(context.ChangeTracker.Entries().Count() == 0, "Seguridad: la consulta rastrea entidades");
             }
         }
+        await CheckTecnicosElegiblesSqlAsync(context, capture, check);
+    }
+
+    private static async Task CheckTecnicosElegiblesSqlAsync(AppDbContext context, CaptureCommand capture, Action<bool, string> check)
+    {
+        capture.Sql = null;
+        try
+        {
+            await new OrdenMantenimientoRepository(context).GetTecnicosElegiblesAsync(41, 6);
+        }
+        catch (CapturedCommandException) { }
+        check(capture.Sql is not null, "Elegibles: no se generó SQL.");
+        var sql = capture.Sql!;
+        check(Regex.IsMatch(sql, @"\[Activo\]\s*=\s*CAST\(1 AS bit\)")
+            && Regex.IsMatch(sql, @"\[Disponible\]\s*=\s*CAST\(1 AS bit\)"), "Elegibles: SQL no filtra activos y disponibles.");
+        check(Regex.IsMatch(sql, @"\[IdEspecialidad\]\s*=\s*@") && capture.Values.Contains(6),
+            "Elegibles: SQL no filtra la especialidad requerida.");
+        check(sql.Contains("NOT EXISTS") && sql.Contains("[OrdenTecnico]")
+            && Regex.IsMatch(sql, @"\[IdOrdenMantenimiento\]\s*=\s*@") && capture.Values.Contains(41)
+            && Regex.IsMatch(sql, @"\[\w+\]\.\[IdTecnico\]\s*=\s*\[\w+\]\.\[IdTecnico\]"),
+            "Elegibles: SQL no excluye las asignaciones del técnico a esta orden.");
+        check(sql.Contains("[NivelCertificacion]") && sql.Contains("[TarifaHora]") && sql.Contains("[Especialidad]"),
+            "Elegibles: SQL no carga los datos requeridos por Mapster.");
+        check(context.ChangeTracker.Entries().Count() == 0, "Elegibles: la consulta rastrea entidades.");
     }
 
     private sealed class CapturedCommandException : Exception { }

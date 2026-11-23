@@ -88,6 +88,26 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return Result<OrdenMantenimientoDetailDto>.Success(dto);
     }
 
+    public async Task<Result<IReadOnlyList<TecnicoElegibleDto>>> GetTecnicosElegiblesAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var orden = await _repository.GetByIdAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<IReadOnlyList<TecnicoElegibleDto>>.Failure(
+                404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
+
+        if (orden.TipoMantenimiento is null || orden.TipoMantenimiento.IdEspecialidadRequerida <= 0)
+        {
+            _logger.LogError("La orden {IdOrden} no tiene configurada la especialidad requerida", id);
+            return Result<IReadOnlyList<TecnicoElegibleDto>>.Failure(
+                500, "Internal Server Error", "El tipo de mantenimiento no tiene configurada la especialidad requerida.", "ESPECIALIDAD_REQUERIDA_INVALIDA");
+        }
+
+        var tecnicos = await _repository.GetTecnicosElegiblesAsync(
+            id, orden.TipoMantenimiento.IdEspecialidadRequerida, cancellationToken);
+        var dto = _mapper.Map<List<TecnicoElegibleDto>>(tecnicos);
+        return Result<IReadOnlyList<TecnicoElegibleDto>>.Success(dto);
+    }
+
     public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);

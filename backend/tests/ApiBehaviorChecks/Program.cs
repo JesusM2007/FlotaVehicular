@@ -245,7 +245,7 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 83, $"Cambió el número de consultas: {getActions.Length}");
+    Check(getActions.Length == 84, $"Cambió el número de consultas: {getActions.Length}");
     Check(actions.Length - getActions.Length == 30, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
@@ -323,7 +323,7 @@ try
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
             match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", "price" => "0", var id when id.StartsWith("id") => "999", _ => "prueba" });
         var status = action.MethodInfo.Name == "GetMisSolicitudesAsync" ? 403
-            : action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200;
+            : action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" or "GetTecnicosElegiblesAsync" ? 404 : 200;
         var body = await Get(path, status);
         if (status == 404)
             Check(body.GetProperty("codigo").GetString() == "NO_ENCONTRADO", "Código de recurso ausente");
@@ -636,6 +636,7 @@ try
     await RepuestosChecks.RunAsync(client, app.Services, inventario, Check);
     await UsuariosChecks.RunAsync(anonymousClient, app.Services, usuarios, testTokenService, Check);
     await SeguridadChecks.RunAsync(anonymousClient, actions, testTokenService, testJwtKey, testJwtIssuer, testJwtAudience, Check);
+    await TecnicosElegiblesChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, matriz 401/403 por rol, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, usuarios, logs y OpenAPI. Sin base de datos.");
 }
 finally
@@ -649,6 +650,7 @@ public class FakeRepository : DispatchProxy
 {
     public static int Calls;
     private OrdenMantenimiento? _createdOrder;
+    public IReadOnlyList<TecnicoEspecialidad> TecnicosElegibles { get; set; } = [];
     protected override object? Invoke(MethodInfo? method, object?[]? args)
     {
         Interlocked.Increment(ref Calls);
@@ -681,13 +683,20 @@ public class FakeRepository : DispatchProxy
                 _createdOrder = (OrdenMantenimiento)args![0]!;
                 _createdOrder.IdOrdenMantenimiento = 13;
                 _createdOrder.Activo = new Activo { Codigo = "ACT-TEST", Nombre = "Equipo", CategoriaActivo = new CategoriaActivo { Nombre = "Pickups" }, EstadoActivo = new EstadoActivo { Nombre = "Operativo" } };
-                _createdOrder.TipoMantenimiento = new TipoMantenimiento { Nombre = "Preventivo" };
+                _createdOrder.TipoMantenimiento = new TipoMantenimiento { Nombre = "Preventivo", IdEspecialidadRequerida = 1 };
                 _createdOrder.EstadoOrden = new EstadoOrden { Nombre = "Solicitada" };
                 _createdOrder.UsuarioSolicitante = new Usuario { NombreCompleto = "Usuario de prueba" };
                 value = _createdOrder;
             }
             if (method.Name == "GetByIdAsync" && (int)args![0]! == _createdOrder?.IdOrdenMantenimiento)
                 value = _createdOrder;
+            if (method.Name == "GetTecnicosElegiblesAsync")
+            {
+                if ((int)args![0]! != _createdOrder?.IdOrdenMantenimiento
+                    || (int)args[1]! != _createdOrder.TipoMantenimiento.IdEspecialidadRequerida)
+                    throw new InvalidOperationException("Elegibles: no se consultó la orden y su especialidad requerida.");
+                value = TecnicosElegibles;
+            }
         }
         return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(resultType).Invoke(null, [value]);
     }

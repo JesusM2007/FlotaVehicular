@@ -326,6 +326,11 @@ namespace P.Application.Mapper
             TypeAdapterConfig<Tecnico, TecnicoListDto>.NewConfig()
                 .Ignore(dest => dest.CantidadEspecialidades);
 
+            TypeAdapterConfig<TecnicoEspecialidad, TecnicoElegibleDto>.NewConfig()
+                .Map(dest => dest.NombreCompleto, src => src.Tecnico.NombreCompleto)
+                .Map(dest => dest.NombreEspecialidad, src => src.Especialidad.Nombre)
+                .Map(dest => dest.TarifaHora, src => src.Tecnico.TarifaHora);
+
             // Tecnico -> TecnicoDetailDto (detalle): escalares + especialidades anidadas.
             // La tabla intermedia TecnicoEspecialidad no se expone: se conserva su Nivel y Fecha.
             TypeAdapterConfig<Tecnico, TecnicoDetailDto>.NewConfig()

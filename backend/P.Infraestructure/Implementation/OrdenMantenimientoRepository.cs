@@ -60,6 +60,19 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
     public async Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         => await ReadQuery.SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
 
+    public async Task<IReadOnlyList<TecnicoEspecialidad>> GetTecnicosElegiblesAsync(
+        int idOrden, int idEspecialidad, CancellationToken cancellationToken = default)
+        => await _context.TecnicoEspecialidad
+            .AsNoTracking()
+            .Include(te => te.Tecnico)
+            .Include(te => te.Especialidad)
+            .Where(te => te.IdEspecialidad == idEspecialidad
+                && te.Tecnico.Activo && te.Tecnico.Disponible
+                && !te.Tecnico.OrdenTecnicos.Any(ot => ot.IdOrdenMantenimiento == idOrden))
+            .OrderBy(te => te.Tecnico.NombreCompleto)
+            .ThenBy(te => te.IdTecnico)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
         => await ReadQuery
             .OrderByDescending(orden => orden.Codigo)

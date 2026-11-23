@@ -81,6 +81,20 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta los técnicos elegibles para una orden.</summary>
+    [HttpGet("{idOrdenMantenimiento:int}/tecnicos-elegibles")]
+    [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<TecnicoElegibleDto>>), StatusCodes.Status200OK)]
+    [EndpointSummary("Consultar técnicos elegibles para una orden")]
+    [EndpointDescription("Devuelve técnicos activos y disponibles con la especialidad requerida, sin asignación a esta orden. Incluye certificación y tarifa por hora. Responde 404 si la orden no existe y 200 con una lista vacía si no hay candidatos.")]
+    public async Task<ActionResult<Result<IReadOnlyList<TecnicoElegibleDto>>>> GetTecnicosElegiblesAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.GetTecnicosElegiblesAsync(idOrdenMantenimiento, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Lista órdenes ordenadas por código descendente.</summary>
     [HttpGet("SortDesc")]
     [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
