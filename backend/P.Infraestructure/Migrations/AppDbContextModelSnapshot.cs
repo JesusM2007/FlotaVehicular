@@ -802,14 +802,14 @@ namespace P.Infraestructure.Migrations
                         new
                         {
                             IdRol = 2,
-                            Descripcion = "Prioriza solicitudes, coordina el taller y asigna trabajos de mantenimiento.",
-                            Nombre = "Supervisor"
+                            Descripcion = "Diagnostica órdenes, asigna técnicos y gestiona mantenimientos.",
+                            Nombre = "Coordinador/Técnico"
                         },
                         new
                         {
                             IdRol = 3,
-                            Descripcion = "Ejecuta intervenciones de mantenimiento sobre los vehículos asignados.",
-                            Nombre = "Técnico"
+                            Descripcion = "Registra solicitudes y consulta sus órdenes.",
+                            Nombre = "Solicitante/Consulta"
                         });
                 });
 
