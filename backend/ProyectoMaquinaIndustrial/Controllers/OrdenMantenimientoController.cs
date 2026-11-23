@@ -95,6 +95,21 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta técnicos asignados, horas y costos de mano de obra.</summary>
+    [HttpGet("{idOrdenMantenimiento:int}/tecnicos")]
+    [Authorize(Roles = "Administrador,Coordinador/Técnico,Solicitante/Consulta")]
+    [ProducesResponseType(typeof(Result<OrdenTecnicosResumenDto>), StatusCodes.Status200OK)]
+    [EndpointSummary("Consultar técnicos, horas y costos de una orden")]
+    [EndpointDescription("Devuelve las asignaciones con la especialidad requerida por el tipo de mantenimiento, horas, tarifa histórica y costo por técnico; incluye cantidad de técnicos, total de horas y total de mano de obra. Sin asignaciones devuelve lista vacía y totales cero. Solicitante/Consulta solo puede consultar sus propias órdenes; el propietario se obtiene del JWT. Responde 403 para órdenes ajenas y 404 si la orden no existe.")]
+    public async Task<ActionResult<Result<OrdenTecnicosResumenDto>>> GetTecnicosAsignadosAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        CancellationToken cancellationToken = default)
+    {
+        int? idUsuarioSolicitante = User.IsInRole("Solicitante/Consulta") ? int.Parse(User.FindFirst("sub")!.Value) : null;
+        var response = await _service.GetTecnicosAsignadosAsync(idOrdenMantenimiento, idUsuarioSolicitante, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Asigna un técnico a una orden En Ejecución.</summary>
     [HttpPost("{idOrdenMantenimiento:int}/tecnicos")]
     [Authorize(Roles = "Coordinador/Técnico")]

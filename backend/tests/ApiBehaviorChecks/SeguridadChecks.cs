@@ -58,7 +58,7 @@ public static class SeguridadChecks
             if (catalogoPrivado || action.ControllerName == "Usuario"
                 || (method != HttpMethod.Get && action.ControllerName == "Activo")
                 || (action.ControllerName == "OrdenMantenimiento" && method == HttpMethod.Get
-                    && action.MethodInfo.Name is not ("GetByIdAsync" or "GetMisSolicitudesAsync")))
+                    && action.MethodInfo.Name is not ("GetByIdAsync" or "GetMisSolicitudesAsync" or "GetTecnicosAsignadosAsync")))
                 await Send(method, path, 403, solicitante);
             if (method == HttpMethod.Get && catalogoPrivado)
                 await Send(method, path, action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200, coordinador);
@@ -170,6 +170,24 @@ public static class SeguridadChecks
         await CheckTecnicosElegiblesSqlAsync(context, capture, check);
         await CheckAsignacionTecnicoSqlAsync(context, capture, check);
         await CheckHorasTecnicoSqlAsync(context, capture, check);
+        await CheckCostosTecnicosSqlAsync(context, capture, check);
+    }
+
+    private static async Task CheckCostosTecnicosSqlAsync(AppDbContext context, CaptureCommand capture, Action<bool, string> check)
+    {
+        capture.Sql = null;
+        try { await new OrdenMantenimientoRepository(context).GetTecnicosAsignadosAsync(41); }
+        catch (CapturedCommandException) { }
+        var sql = capture.Sql ?? "";
+        check(sql.Contains("[OrdenTecnico]") && Regex.IsMatch(sql, @"\[IdOrdenMantenimiento\]\s*=\s*@")
+            && capture.Values.Contains(41), "Costos: SQL no filtra por la orden solicitada.");
+        check(sql.Contains("[HorasTrabajadas]") && sql.Contains("[TarifaHoraAplicada]") && sql.Contains("[FechaAsignacion]")
+            && sql.Contains("[NombreCompleto]") && sql.Contains("[Especialidad]") && sql.Contains("[IdEspecialidadRequerida]"),
+            "Costos: SQL no carga los datos de la asignación y su especialidad requerida.");
+        check(!sql.Contains("[TecnicoEspecialidad]") && !Regex.IsMatch(sql, @"\[(Activo|Disponible)\]\s*="),
+            "Costos: SQL duplica técnicos por especialidad o excluye asignados inactivos/no disponibles.");
+        check(!sql.Contains("UPDATE ") && !sql.Contains("INSERT ") && !sql.Contains("DELETE ")
+            && context.ChangeTracker.Entries().Count() == 0, "Costos: la consulta intenta persistir datos.");
     }
 
     private static async Task CheckHorasTecnicoSqlAsync(AppDbContext context, CaptureCommand capture, Action<bool, string> check)

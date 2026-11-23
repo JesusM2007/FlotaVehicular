@@ -333,6 +333,13 @@ namespace P.Application.Mapper
 
             TypeAdapterConfig<OrdenTecnico, OrdenTecnicoDto>.NewConfig();
 
+            TypeAdapterConfig<OrdenTecnico, OrdenTecnicoDetalleDto>.NewConfig()
+                .Inherits<OrdenTecnico, OrdenTecnicoDto>()
+                .Map(dest => dest.NombreCompleto, src => src.Tecnico.NombreCompleto)
+                .Map(dest => dest.IdEspecialidad, src => src.OrdenMantenimiento.TipoMantenimiento.IdEspecialidadRequerida)
+                .Map(dest => dest.NombreEspecialidad, src => src.OrdenMantenimiento.TipoMantenimiento.EspecialidadRequerida.Nombre)
+                .Map(dest => dest.CostoManoObra, src => src.HorasTrabajadas * src.TarifaHoraAplicada);
+
             // Tecnico -> TecnicoDetailDto (detalle): escalares + especialidades anidadas.
             // La tabla intermedia TecnicoEspecialidad no se expone: se conserva su Nivel y Fecha.
             TypeAdapterConfig<Tecnico, TecnicoDetailDto>.NewConfig()

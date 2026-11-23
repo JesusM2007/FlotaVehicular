@@ -22,6 +22,8 @@ public interface IOrdenMantenimientoRepository
 
     Task<IReadOnlyList<TecnicoEspecialidad>> GetTecnicosElegiblesAsync(int idOrden, int idEspecialidad, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<OrdenTecnico>> GetTecnicosAsignadosAsync(int idOrden, CancellationToken cancellationToken = default);
+
     Task<bool> TieneTecnicoAsignadoAsync(int idOrden, int idTecnico, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<OrdenMantenimiento>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);

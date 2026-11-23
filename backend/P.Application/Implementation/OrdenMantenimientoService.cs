@@ -110,6 +110,25 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return Result<IReadOnlyList<TecnicoElegibleDto>>.Success(dto);
     }
 
+    public async Task<Result<OrdenTecnicosResumenDto>> GetTecnicosAsignadosAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default)
+    {
+        // Reutiliza la validación de existencia y propietario del detalle de la orden.
+        var orden = await GetByIdAsync(id, idUsuarioSolicitante, cancellationToken);
+        if (!orden.IsSuccess)
+            return Result<OrdenTecnicosResumenDto>.Failure(orden.Status, orden.Title, orden.Detail, orden.Codigo);
+
+        var asignaciones = await _repository.GetTecnicosAsignadosAsync(id, cancellationToken);
+        var tecnicos = _mapper.Map<List<OrdenTecnicoDetalleDto>>(asignaciones);
+        return Result<OrdenTecnicosResumenDto>.Success(new OrdenTecnicosResumenDto
+        {
+            IdOrdenMantenimiento = id,
+            Tecnicos = tecnicos,
+            CantidadTecnicos = tecnicos.Count,
+            TotalHoras = tecnicos.Sum(tecnico => tecnico.HorasTrabajadas),
+            TotalManoObra = tecnicos.Sum(tecnico => tecnico.CostoManoObra)
+        });
+    }
+
     public async Task<Result<OrdenTecnicoDto>> AsignarTecnicoAsync(int id, OrdenTecnicoCreateDto dto, CancellationToken cancellationToken = default)
     {
         var errors = DtoValidator.Validate(dto).ToDictionary(e => e.Key, e => e.Value);

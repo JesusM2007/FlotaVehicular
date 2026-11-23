@@ -245,7 +245,7 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 84, $"Cambió el número de consultas: {getActions.Length}");
+    Check(getActions.Length == 85, $"Cambió el número de consultas: {getActions.Length}");
     Check(actions.Length - getActions.Length == 32, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
@@ -325,7 +325,7 @@ try
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
             match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", "price" => "0", var id when id.StartsWith("id") => "999", _ => "prueba" });
         var status = action.MethodInfo.Name == "GetMisSolicitudesAsync" ? 403
-            : action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" or "GetTecnicosElegiblesAsync" ? 404 : 200;
+            : action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" or "GetTecnicosElegiblesAsync" or "GetTecnicosAsignadosAsync" ? 404 : 200;
         var body = await Get(path, status);
         if (status == 404)
             Check(body.GetProperty("codigo").GetString() == "NO_ENCONTRADO", "Código de recurso ausente");
@@ -641,6 +641,7 @@ try
     await TecnicosElegiblesChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await AsignacionTecnicosChecks.RunAsync(anonymousClient, app.Services, personal, testTokenService, Check);
     await HorasTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    await CostosTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
         && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Técnico ")
@@ -711,6 +712,9 @@ public class FakeRepository : DispatchProxy
             }
             if (method.Name == "TieneTecnicoAsignadoAsync")
                 value = Asignaciones.Any(ot => ot.IdOrdenMantenimiento == (int)args![0]! && ot.IdTecnico == (int)args[1]!);
+            if (method.Name == "GetTecnicosAsignadosAsync")
+                value = Asignaciones.Where(ot => ot.IdOrdenMantenimiento == (int)args![0]!)
+                    .OrderBy(ot => ot.Tecnico.NombreCompleto).ThenBy(ot => ot.IdTecnico).ToArray();
             if (method.Name == "RegistrarHorasAsync" && !ConflictoHoras && _createdOrder?.EstadoOrden.Nombre == "En Ejecución")
             {
                 var asignacion = Asignaciones.SingleOrDefault(ot =>

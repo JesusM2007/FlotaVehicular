@@ -77,6 +77,16 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
         => _context.OrdenTecnico.AnyAsync(
             ot => ot.IdOrdenMantenimiento == idOrden && ot.IdTecnico == idTecnico, cancellationToken);
 
+    public async Task<IReadOnlyList<OrdenTecnico>> GetTecnicosAsignadosAsync(int idOrden, CancellationToken cancellationToken = default)
+        => await _context.OrdenTecnico
+            .AsNoTracking()
+            .Where(ot => ot.IdOrdenMantenimiento == idOrden)
+            .Include(ot => ot.Tecnico)
+            .Include(ot => ot.OrdenMantenimiento).ThenInclude(orden => orden.TipoMantenimiento)
+                .ThenInclude(tipo => tipo.EspecialidadRequerida)
+            .OrderBy(ot => ot.Tecnico.NombreCompleto).ThenBy(ot => ot.IdTecnico)
+            .ToListAsync(cancellationToken);
+
     public async Task<OrdenTecnico> AsignarTecnicoAsync(OrdenTecnico entity, CancellationToken cancellationToken = default)
     {
         await _context.OrdenTecnico.AddAsync(entity, cancellationToken);

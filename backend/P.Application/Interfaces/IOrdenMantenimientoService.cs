@@ -5,7 +5,7 @@ namespace P.Application.Interfaces;
 
 /// <summary>
 /// Contrato de consultas, solicitudes, asignación de técnicos y registro de horas del modulo G.
-/// No incluye cambios de estado ni cálculo de costos.
+/// Incluye consulta de costos de mano de obra, sin cambios de estado.
 /// </summary>
 public interface IOrdenMantenimientoService
 {
@@ -16,6 +16,8 @@ public interface IOrdenMantenimientoService
     Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<TecnicoElegibleDto>>> GetTecnicosElegiblesAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<Result<OrdenTecnicosResumenDto>> GetTecnicosAsignadosAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default);
 
     Task<Result<OrdenTecnicoDto>> AsignarTecnicoAsync(int id, OrdenTecnicoCreateDto dto, CancellationToken cancellationToken = default);
 
