@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
+using P.Domain.Exceptions;
 using P.Infraestructure.Data;
 using P.Infraestructure.Interfaces;
 
@@ -198,6 +199,13 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
                     || orden.EstadoOrden.Nombre == "En Espera de Repuesto"),
             cancellationToken);
 
+    public Task<Repuesto?> GetRepuestoParaUsoAsync(
+        int idRepuesto,
+        CancellationToken cancellationToken = default)
+        => _context.Repuesto
+            .Include(repuesto => repuesto.RepuestoProveedores)
+            .SingleOrDefaultAsync(repuesto => repuesto.IdRepuesto == idRepuesto, cancellationToken);
+
     /// <summary>
     /// Ultimo correlativo usado, para que el servicio arme el codigo ORD-AAAA-NNNN.
     /// SQL: SELECT TOP 1 Codigo FROM OrdenMantenimiento ORDER BY IdOrdenMantenimiento DESC
@@ -263,6 +271,113 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return orden;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    public async Task<DetalleRepuestoOrden> RegistrarRepuestoConsumidoAsync(
+        int idOrden,
+        int idRepuesto,
+        decimal cantidad,
+        decimal costoUnitario,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var ordenEnEjecucion = await _context.OrdenMantenimiento.AnyAsync(
+                orden => orden.IdOrdenMantenimiento == idOrden
+                    && orden.EstadoOrden.Nombre == "En Ejecución",
+                cancellationToken);
+            if (!ordenEnEjecucion)
+                throw new ConflictException("La orden debe estar En Ejecución para registrar repuestos.");
+
+            var actualizado = await _context.Repuesto
+                .Where(repuesto => repuesto.IdRepuesto == idRepuesto
+                    && repuesto.StockActual >= cantidad)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(
+                    repuesto => repuesto.StockActual,
+                    repuesto => repuesto.StockActual - cantidad), cancellationToken);
+
+            if (actualizado == 0)
+            {
+                var disponible = await _context.Repuesto
+                    .Where(repuesto => repuesto.IdRepuesto == idRepuesto)
+                    .Select(repuesto => repuesto.StockActual)
+                    .SingleAsync(cancellationToken);
+                throw new StockInsuficienteException(disponible, cantidad);
+            }
+
+            var cabecera = await _context.RepuestosUtilizados.SingleOrDefaultAsync(
+                usados => usados.IdOrdenMantenimiento == idOrden, cancellationToken);
+            if (cabecera is null)
+            {
+                cabecera = new RepuestosUtilizados
+                {
+                    IdRepuestosUtilizados = await _context.RepuestosUtilizados.MaxAsync(
+                        usados => (int?)usados.IdRepuestosUtilizados, cancellationToken) + 1 ?? 1,
+                    IdOrdenMantenimiento = idOrden,
+                    FechaRegistro = DateTime.UtcNow,
+                    CostoTotal = 0m
+                };
+                await _context.RepuestosUtilizados.AddAsync(cabecera, cancellationToken);
+            }
+
+            var detalle = new DetalleRepuestoOrden
+            {
+                IdDetalleRepuestoOrden = await _context.DetalleRepuestoOrden.MaxAsync(
+                    item => (int?)item.IdDetalleRepuestoOrden, cancellationToken) + 1 ?? 1,
+                IdRepuestosUtilizados = cabecera.IdRepuestosUtilizados,
+                IdRepuesto = idRepuesto,
+                Cantidad = cantidad,
+                CostoUnitarioAplicado = costoUnitario,
+                FechaUso = DateTime.UtcNow
+            };
+            cabecera.CostoTotal += detalle.Subtotal;
+            await _context.DetalleRepuestoOrden.AddAsync(detalle, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return detalle;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    public async Task<RepuestoPendienteOrden> RegistrarRepuestoPendienteAsync(
+        OrdenMantenimiento orden,
+        RepuestoPendienteOrden pendiente,
+        HistorialEstadoOrden historial,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var ordenEnEjecucion = await _context.OrdenMantenimiento.AnyAsync(
+                item => item.IdOrdenMantenimiento == orden.IdOrdenMantenimiento
+                    && item.EstadoOrden.Nombre == "En Ejecución",
+                cancellationToken);
+            if (!ordenEnEjecucion)
+                throw new ConflictException("La orden debe estar En Ejecución para registrar repuestos.");
+
+            pendiente.IdRepuestoPendienteOrden = await _context.RepuestoPendienteOrden.MaxAsync(
+                item => (int?)item.IdRepuestoPendienteOrden, cancellationToken) + 1 ?? 1;
+            historial.IdHistorialEstadoOrden = await _context.HistorialEstadoOrden.MaxAsync(
+                item => (int?)item.IdHistorialEstadoOrden, cancellationToken) + 1 ?? 1;
+
+            await _context.RepuestoPendienteOrden.AddAsync(pendiente, cancellationToken);
+            await _context.HistorialEstadoOrden.AddAsync(historial, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return pendiente;
         }
         catch
         {

@@ -217,6 +217,97 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return Result<OrdenTecnicoDto>.Success(_mapper.Map<OrdenTecnicoDto>(asignacion), 200, "OK", "Horas registradas.");
     }
 
+    public async Task<Result<OrdenRepuestoResultadoDto>> AgregarRepuestoAsync(
+        int id,
+        OrdenRepuestoCreateDto dto,
+        int idUsuario,
+        string rol,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(dto).ToDictionary(error => error.Key, error => error.Value);
+        if (id <= 0)
+            errors["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."];
+        if (errors.Count > 0)
+            return Result<OrdenRepuestoResultadoDto>.Failure(
+                400, "Bad Request", "Revise los datos del repuesto solicitado.", "VALIDACION", errors);
+
+        var orden = await _repository.GetForTransitionAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<OrdenRepuestoResultadoDto>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+        if (orden.EstadoOrden.Nombre != EstadosOrden.EnEjecucion)
+            return Result<OrdenRepuestoResultadoDto>.Failure(
+                409, "Conflict", "La orden debe estar En Ejecución para registrar repuestos.", "ESTADO_ORDEN_INVALIDO");
+
+        var repuesto = await _repository.GetRepuestoParaUsoAsync(dto.IdRepuesto, cancellationToken);
+        if (repuesto is null)
+            return Result<OrdenRepuestoResultadoDto>.Failure(
+                404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+
+        var stockAntes = repuesto.StockActual;
+        if (stockAntes >= dto.Cantidad)
+        {
+            var costoUnitario = ObtenerPrecioProveedorRecomendado(repuesto);
+            if (costoUnitario is null)
+                return Result<OrdenRepuestoResultadoDto>.Failure(
+                    409, "Conflict", "El repuesto debe tener al menos un proveedor para determinar su costo de uso.", "PROVEEDOR_REQUERIDO");
+
+            var detalle = await _repository.RegistrarRepuestoConsumidoAsync(
+                id, repuesto.IdRepuesto, dto.Cantidad, costoUnitario.Value, cancellationToken);
+            var consumido = CrearResultadoRepuesto(
+                orden, repuesto, dto.Cantidad, stockAntes - dto.Cantidad,
+                "Consumido", costoUnitario, detalle.Subtotal, rol);
+
+            _logger.LogInformation(
+                "Repuesto {IdRepuesto} consumido en orden {IdOrden}; cantidad {Cantidad}",
+                repuesto.IdRepuesto, id, dto.Cantidad);
+            return Result<OrdenRepuestoResultadoDto>.Success(
+                consumido, 201, "Created", "Repuesto consumido y stock actualizado.");
+        }
+
+        _ = MaquinaEstadosOrden.ObtenerTransicionAutomatica(
+            orden.EstadoOrden.Nombre, EstadosOrden.EnEsperaDeRepuesto);
+        var idEstadoEspera = await _repository.GetIdEstadoPorNombreAsync(
+            EstadosOrden.EnEsperaDeRepuesto, cancellationToken);
+        if (idEstadoEspera is null)
+            return Result<OrdenRepuestoResultadoDto>.Failure(
+                500, "Internal Server Error", "El catálogo de estados de la orden está incompleto.", "CATALOGO_ESTADO_INVALIDO");
+
+        var fecha = DateTime.UtcNow;
+        var idEstadoAnterior = orden.IdEstadoOrden;
+        orden.IdEstadoOrden = idEstadoEspera.Value;
+        await _repository.RegistrarRepuestoPendienteAsync(
+            orden,
+            new RepuestoPendienteOrden
+            {
+                IdOrdenMantenimiento = id,
+                IdRepuesto = repuesto.IdRepuesto,
+                CantidadPendiente = dto.Cantidad,
+                FechaSolicitud = fecha,
+                Estado = "Pendiente"
+            },
+            CrearHistorialOrden(
+                orden, idEstadoAnterior, idEstadoEspera.Value, idUsuario, fecha,
+                $"Stock insuficiente para {repuesto.Codigo}: disponible {stockAntes}, requerido {dto.Cantidad}."),
+            cancellationToken);
+
+        orden.EstadoOrden = new EstadoOrden
+        {
+            IdEstadoOrden = idEstadoEspera.Value,
+            Nombre = EstadosOrden.EnEsperaDeRepuesto
+        };
+        var pendiente = CrearResultadoRepuesto(
+            orden, repuesto, dto.Cantidad, stockAntes,
+            "Pendiente", null, 0m, rol);
+
+        _logger.LogInformation(
+            "Repuesto {IdRepuesto} pendiente en orden {IdOrden}; disponible {Disponible}, requerido {Requerido}",
+            repuesto.IdRepuesto, id, stockAntes, dto.Cantidad);
+        return Result<OrdenRepuestoResultadoDto>.Success(
+            pendiente, 201, "Created",
+            $"Stock insuficiente. Disponible: {stockAntes}; requerido: {dto.Cantidad}. La orden quedó en espera.");
+    }
+
     public async Task<Result<OrdenMantenimientoDetailDto>> DiagnosticarAsync(
         int id,
         OrdenDiagnosticoDto dto,
@@ -523,6 +614,63 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             FechaCambio = fecha,
             Observacion = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim()
         };
+
+    private static OrdenRepuestoResultadoDto CrearResultadoRepuesto(
+        OrdenMantenimiento orden,
+        Repuesto repuesto,
+        decimal cantidad,
+        decimal stockDisponible,
+        string estado,
+        decimal? costoUnitario,
+        decimal subtotal,
+        string rol)
+        => new()
+        {
+            IdOrdenMantenimiento = orden.IdOrdenMantenimiento,
+            IdRepuesto = repuesto.IdRepuesto,
+            CodigoRepuesto = repuesto.Codigo,
+            NombreRepuesto = repuesto.Nombre,
+            Cantidad = cantidad,
+            StockDisponible = stockDisponible,
+            CostoUnitarioAplicado = costoUnitario,
+            Subtotal = subtotal,
+            Estado = estado,
+            NombreEstadoOrden = orden.EstadoOrden.Nombre,
+            AccionesDisponibles = MaquinaEstadosOrden.ObtenerAccionesDisponibles(
+                orden.EstadoOrden.Nombre, rol)
+        };
+
+    private static decimal? ObtenerPrecioProveedorRecomendado(Repuesto repuesto)
+    {
+        if (repuesto.RepuestoProveedores.Count == 0)
+            return null;
+
+        var precioMinimo = repuesto.RepuestoProveedores.Min(item => item.PrecioOfrecido);
+        var precioMaximo = repuesto.RepuestoProveedores.Max(item => item.PrecioOfrecido);
+        var diasMinimos = repuesto.RepuestoProveedores.Min(item => item.TiempoEntregaDias);
+        var diasMaximos = repuesto.RepuestoProveedores.Max(item => item.TiempoEntregaDias);
+
+        return repuesto.RepuestoProveedores
+            .Select(item => new
+            {
+                Proveedor = item,
+                Puntaje = decimal.Round(
+                    60m * (precioMaximo == precioMinimo
+                        ? 0m
+                        : (item.PrecioOfrecido - precioMinimo) / (precioMaximo - precioMinimo))
+                    + 40m * (diasMaximos == diasMinimos
+                        ? 0m
+                        : (decimal)(item.TiempoEntregaDias - diasMinimos) / (diasMaximos - diasMinimos)),
+                    2,
+                    MidpointRounding.AwayFromZero)
+            })
+            .OrderBy(item => item.Puntaje)
+            .ThenBy(item => item.Proveedor.PrecioOfrecido)
+            .ThenBy(item => item.Proveedor.TiempoEntregaDias)
+            .ThenBy(item => item.Proveedor.IdProveedor)
+            .Select(item => (decimal?)item.Proveedor.PrecioOfrecido)
+            .First();
+    }
 
     private async Task<Result<OrdenMantenimientoDetailDto>> ObtenerDetalleActualizadoAsync(
         int id,

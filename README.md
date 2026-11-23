@@ -30,3 +30,24 @@ dotnet run --project backend/ProyectoMaquinaIndustrial/ProyectoMaquinaIndustrial
 ```
 
 El host de pruebas HTTP usa repositorios simulados. Para la demostración con SQL Server y Scalar, usa las solicitudes y cuerpos JSON de [ProyectoMaquinaIndustrial.http](backend/ProyectoMaquinaIndustrial/ProyectoMaquinaIndustrial.http). La carga de imagen utiliza `multipart/form-data`.
+
+## Flujo de las órdenes de mantenimiento
+
+| Estado actual | Acción | Rol | Estado siguiente |
+| --- | --- | --- | --- |
+| Solicitada | Diagnosticar | Coordinador/Técnico | Diagnosticada |
+| Solicitada | Cancelar | Administrador o Coordinador/Técnico | Cancelada |
+| Diagnosticada | Aprobar | Administrador | Aprobada |
+| Diagnosticada | Rechazar | Administrador | Rechazada |
+| Diagnosticada | Cancelar | Administrador o Coordinador/Técnico | Cancelada |
+| Aprobada | Iniciar ejecución | Coordinador/Técnico | En Ejecución |
+| Aprobada | Cancelar | Administrador o Coordinador/Técnico | Cancelada |
+| En Ejecución | Stock insuficiente | Sistema | En Espera de Repuesto |
+| En Ejecución | Completar | Coordinador/Técnico | Completada |
+| En Ejecución | Cancelar | Administrador o Coordinador/Técnico | Cancelada |
+| En Espera de Repuesto | Reanudar | Coordinador/Técnico | En Ejecución |
+| En Espera de Repuesto | Cancelar | Administrador o Coordinador/Técnico | Cancelada |
+
+Las transiciones se validan en Domain/Application. Los controladores únicamente reciben la solicitud y devuelven el resultado. Cada cambio de estado se registra en el historial dentro de la misma transacción que sus efectos sobre la orden, el vehículo o el inventario.
+
+Al consumir un repuesto, el costo unitario aplicado es el precio ofrecido por el proveedor recomendado según el puntaje existente: 60 % precio y 40 % tiempo de entrega; gana el menor puntaje. Los empates se resuelven por menor precio, menor tiempo de entrega e identificador de proveedor. El precio queda almacenado en el detalle para que cambios posteriores no alteren el costo histórico. Si el stock es insuficiente no se descuenta ninguna unidad: se registra la cantidad completa como pendiente y la orden pasa automáticamente a `En Espera de Repuesto`.

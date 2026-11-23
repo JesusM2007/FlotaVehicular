@@ -222,6 +222,30 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Agrega un repuesto a una orden en ejecución.</summary>
+    [HttpPost("{idOrdenMantenimiento:int}/repuestos")]
+    [Authorize(Roles = "Coordinador/Técnico")]
+    [ProducesResponseType(typeof(Result<OrdenRepuestoResultadoDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Agregar un repuesto a una orden")]
+    [EndpointDescription("Exclusivo de Coordinador/Técnico. Con stock suficiente registra el costo del proveedor recomendado y descuenta existencias en una transacción. Sin stock suficiente no descuenta nada, crea el pendiente y cambia automáticamente la orden a En Espera de Repuesto con su historial.")]
+    public async Task<ActionResult<Result<OrdenRepuestoResultadoDto>>> AgregarRepuestoAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        [FromBody] OrdenRepuestoCreateDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.AgregarRepuestoAsync(
+            idOrdenMantenimiento,
+            dto,
+            int.Parse(User.FindFirst("sub")!.Value),
+            User.FindFirst("role")!.Value,
+            cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Consulta los técnicos elegibles para una orden.</summary>
     [HttpGet("{idOrdenMantenimiento:int}/tecnicos-elegibles")]
     [Authorize(Policy = AuthorizationPolicies.FleetManagers)]

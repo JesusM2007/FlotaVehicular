@@ -20,6 +20,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
             ResourceNotFoundException notFound => (404, "Not Found", notFound.Message, notFound.Codigo, null),
             RolTransicionNoAutorizadoException forbidden => (403, "Forbidden", forbidden.Message, forbidden.Codigo, null),
             TransicionOrdenInvalidaException invalidTransition => (409, "Conflict", invalidTransition.Message, invalidTransition.Codigo, null),
+            StockInsuficienteException stock => (409, "Conflict", stock.Message, stock.Codigo, null),
             ConflictException conflict => (409, "Conflict", conflict.Message, conflict.Codigo, null),
             BusinessValidationException validation => (400, "Bad Request", validation.Message, validation.Codigo, validation.Errores),
             BusinessException business => (400, "Bad Request", business.Message, business.Codigo, null),
