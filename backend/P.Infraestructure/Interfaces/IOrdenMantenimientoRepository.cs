@@ -20,6 +20,8 @@ public interface IOrdenMantenimientoRepository
 
     Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<OrdenMantenimiento?> GetForTransitionAsync(int id, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<TecnicoEspecialidad>> GetTecnicosElegiblesAsync(int idOrden, int idEspecialidad, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<OrdenTecnico>> GetTecnicosAsignadosAsync(int idOrden, CancellationToken cancellationToken = default);
@@ -59,6 +61,11 @@ public interface IOrdenMantenimientoRepository
     /// asi que el repositorio lo calcula con Max + 1.
     /// </summary>
     Task<OrdenMantenimiento> AddAsync(OrdenMantenimiento entity, CancellationToken cancellationToken = default);
+
+    Task<OrdenMantenimiento> GuardarTransicionAsync(
+        OrdenMantenimiento orden,
+        HistorialEstadoOrden historial,
+        CancellationToken cancellationToken = default);
 
     Task<OrdenTecnico> AsignarTecnicoAsync(OrdenTecnico entity, CancellationToken cancellationToken = default);
 

@@ -60,6 +60,11 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
     public async Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         => await ReadQuery.SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
 
+    public Task<OrdenMantenimiento?> GetForTransitionAsync(int id, CancellationToken cancellationToken = default)
+        => _context.OrdenMantenimiento
+            .Include(orden => orden.EstadoOrden)
+            .SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
+
     public async Task<IReadOnlyList<TecnicoEspecialidad>> GetTecnicosElegiblesAsync(
         int idOrden, int idEspecialidad, CancellationToken cancellationToken = default)
         => await _context.TecnicoEspecialidad
@@ -209,5 +214,31 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
         await _context.SaveChangesAsync(cancellationToken);
 
         return entity;
+    }
+
+    public async Task<OrdenMantenimiento> GuardarTransicionAsync(
+        OrdenMantenimiento orden,
+        HistorialEstadoOrden historial,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable,
+            cancellationToken);
+        try
+        {
+            historial.IdHistorialEstadoOrden =
+                await _context.HistorialEstadoOrden.MaxAsync(
+                    item => (int?)item.IdHistorialEstadoOrden, cancellationToken) + 1 ?? 1;
+
+            await _context.HistorialEstadoOrden.AddAsync(historial, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return orden;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 }

@@ -200,7 +200,8 @@ namespace P.Application.Mapper
             // MODULO G - ORDEN DE MANTENIMIENTO (alcance reducido del Avance 1)
             // Escalares con el mismo nombre se copian solos; se mapean los nombres
             // aplanados de las relaciones y el campo calculado de dias transcurridos.
-            // No se mapean Diagnostico, FechaCierre ni CostoTotal: son del Avance 2.
+            // Diagnóstico ya forma parte del detalle; cierre y costo final se incorporan
+            // en los siguientes casos de uso del Avance 2.
             // =====================================================================
             TypeAdapterConfig<OrdenMantenimiento, OrdenMantenimientoListDto>.NewConfig()
                 .Map(dest => dest.CodigoActivo, src => src.Activo.Codigo)
@@ -222,6 +223,7 @@ namespace P.Application.Mapper
                 .Map(dest => dest.Codigo, src => src.Codigo)
                 .Map(dest => dest.Motivo, src => src.Motivo)
                 .Map(dest => dest.Prioridad, src => src.Prioridad)
+                .Map(dest => dest.Diagnostico, src => src.Diagnostico)
                 .Map(dest => dest.FechaSolicitud, src => src.FechaSolicitud)
                 .Map(dest => dest.FechaProgramada, src => src.FechaProgramada)
                 // Rubro G6: el activo con id, codigo, nombre, estado actual y categoria.

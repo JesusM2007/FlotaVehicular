@@ -82,6 +82,78 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Registra el diagnóstico y la prioridad de una orden solicitada.</summary>
+    [HttpPost("{idOrdenMantenimiento:int}/diagnosticar")]
+    [Authorize(Roles = "Coordinador/Técnico")]
+    [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Diagnosticar una orden solicitada")]
+    [EndpointDescription("Exclusivo de Coordinador/Técnico. Cambia Solicitada a Diagnosticada, guarda diagnóstico y prioridad y registra el historial en la misma transacción.")]
+    public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> DiagnosticarAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        [FromBody] OrdenDiagnosticoDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.DiagnosticarAsync(
+            idOrdenMantenimiento,
+            dto,
+            int.Parse(User.FindFirst("sub")!.Value),
+            User.FindFirst("role")!.Value,
+            cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    /// <summary>Aprueba una orden diagnosticada y programa su ejecución.</summary>
+    [HttpPost("{idOrdenMantenimiento:int}/aprobar")]
+    [Authorize(Roles = "Administrador")]
+    [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Aprobar una orden diagnosticada")]
+    [EndpointDescription("Exclusivo de Administrador. Cambia Diagnosticada a Aprobada, exige una fecha no anterior a hoy y registra el historial en la misma transacción.")]
+    public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> AprobarAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        [FromBody] OrdenAprobacionDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.AprobarAsync(
+            idOrdenMantenimiento,
+            dto,
+            int.Parse(User.FindFirst("sub")!.Value),
+            User.FindFirst("role")!.Value,
+            cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    /// <summary>Rechaza definitivamente una orden diagnosticada.</summary>
+    [HttpPost("{idOrdenMantenimiento:int}/rechazar")]
+    [Authorize(Roles = "Administrador")]
+    [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Rechazar una orden diagnosticada")]
+    [EndpointDescription("Exclusivo de Administrador. Cambia Diagnosticada a Rechazada, admite una observación opcional y registra el historial en la misma transacción.")]
+    public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> RechazarAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        [FromBody] OrdenRechazoDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.RechazarAsync(
+            idOrdenMantenimiento,
+            dto,
+            int.Parse(User.FindFirst("sub")!.Value),
+            User.FindFirst("role")!.Value,
+            cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Consulta los técnicos elegibles para una orden.</summary>
     [HttpGet("{idOrdenMantenimiento:int}/tecnicos-elegibles")]
     [Authorize(Policy = AuthorizationPolicies.FleetManagers)]

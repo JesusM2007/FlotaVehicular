@@ -5,8 +5,7 @@ namespace P.Domain.DTO;
 /// <summary>
 /// DTO de ENTRADA para crear una solicitud de mantenimiento.
 ///
-/// Refleja el alcance cerrado del modulo G (enunciado 5.5): solo crear y consultar.
-/// Por eso NO tiene campo de estado ni de codigo:
+/// Contrato para crear una solicitud. No tiene campo de estado ni de código:
 ///  - El estado lo asigna el servidor siempre en "Solicitada" (rubro G10).
 ///    Como la propiedad no existe en este DTO, el cliente no puede enviarla:
 ///    System.Text.Json descarta las propiedades desconocidas del cuerpo.
@@ -41,8 +40,7 @@ public record class OrdenMantenimientoCreateDto
 
     /// <summary>
     /// Opcional. Si no se envia, el servidor usa la fecha actual en UTC.
-    /// En el Avance 1 no hay autenticacion (excluida por el enunciado 2.2), asi que
-    /// no existe el concepto de "usuario en sesion".
+    /// El usuario solicitante se obtiene del JWT y no se recibe en este contrato.
     /// </summary>
     /// <example>2025-04-10T08:30:00Z</example>
     public DateTime? FechaSolicitud { get; set; }

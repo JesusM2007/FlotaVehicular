@@ -15,6 +15,7 @@ public record class OrdenMantenimientoDetailDto
     public string? Codigo { get; set; }
     public string? Motivo { get; set; }
     public string? Prioridad { get; set; }
+    public string? Diagnostico { get; set; }
     public DateTime FechaSolicitud { get; set; }
     public DateTime? FechaProgramada { get; set; }
 

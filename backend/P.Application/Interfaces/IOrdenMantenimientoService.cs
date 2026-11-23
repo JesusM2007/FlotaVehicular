@@ -27,6 +27,15 @@ public interface IOrdenMantenimientoService
 
     Task<Result<OrdenTecnicoDto>> RegistrarHorasAsync(int id, int idTecnico, OrdenTecnicoHorasDto dto, CancellationToken cancellationToken = default);
 
+    Task<Result<OrdenMantenimientoDetailDto>> DiagnosticarAsync(
+        int id, OrdenDiagnosticoDto dto, int idUsuario, string rol, CancellationToken cancellationToken = default);
+
+    Task<Result<OrdenMantenimientoDetailDto>> AprobarAsync(
+        int id, OrdenAprobacionDto dto, int idUsuario, string rol, CancellationToken cancellationToken = default);
+
+    Task<Result<OrdenMantenimientoDetailDto>> RechazarAsync(
+        int id, OrdenRechazoDto dto, int idUsuario, string rol, CancellationToken cancellationToken = default);
+
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);

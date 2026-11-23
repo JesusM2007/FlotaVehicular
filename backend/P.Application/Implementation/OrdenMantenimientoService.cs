@@ -217,6 +217,144 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return Result<OrdenTecnicoDto>.Success(_mapper.Map<OrdenTecnicoDto>(asignacion), 200, "OK", "Horas registradas.");
     }
 
+    public async Task<Result<OrdenMantenimientoDetailDto>> DiagnosticarAsync(
+        int id,
+        OrdenDiagnosticoDto dto,
+        int idUsuario,
+        string rol,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(dto).ToDictionary(error => error.Key, error => error.Value);
+        if (id <= 0)
+            errors["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."];
+        if (errors.Count > 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                400, "Bad Request", "Revise los datos del diagnóstico.", "VALIDACION", errors);
+
+        var result = await EjecutarTransicionAsync(
+            id,
+            EstadosOrden.Diagnosticada,
+            idUsuario,
+            rol,
+            null,
+            orden =>
+            {
+                orden.Diagnostico = dto.Diagnostico.Trim();
+                orden.Prioridad = dto.Prioridad.Trim();
+            },
+            cancellationToken);
+
+        if (result.IsSuccess)
+            _logger.LogInformation("Orden {IdOrden} diagnosticada por {IdUsuario}", id, idUsuario);
+        return result;
+    }
+
+    public async Task<Result<OrdenMantenimientoDetailDto>> AprobarAsync(
+        int id,
+        OrdenAprobacionDto dto,
+        int idUsuario,
+        string rol,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(dto).ToDictionary(error => error.Key, error => error.Value);
+        if (id <= 0)
+            errors["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."];
+        if (dto.FechaProgramada.HasValue && dto.FechaProgramada.Value.Date < DateTime.UtcNow.Date)
+            errors["FechaProgramada"] = ["La fecha programada no puede ser anterior a hoy."];
+        if (errors.Count > 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                400, "Bad Request", "Revise los datos de la aprobación.", "VALIDACION", errors);
+
+        var result = await EjecutarTransicionAsync(
+            id,
+            EstadosOrden.Aprobada,
+            idUsuario,
+            rol,
+            null,
+            orden => orden.FechaProgramada = dto.FechaProgramada!.Value,
+            cancellationToken);
+
+        if (result.IsSuccess)
+            _logger.LogInformation("Orden {IdOrden} aprobada por {IdUsuario}", id, idUsuario);
+        return result;
+    }
+
+    public async Task<Result<OrdenMantenimientoDetailDto>> RechazarAsync(
+        int id,
+        OrdenRechazoDto dto,
+        int idUsuario,
+        string rol,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(dto).ToDictionary(error => error.Key, error => error.Value);
+        if (id <= 0)
+            errors["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."];
+        if (errors.Count > 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                400, "Bad Request", "Revise los datos del rechazo.", "VALIDACION", errors);
+
+        var result = await EjecutarTransicionAsync(
+            id,
+            EstadosOrden.Rechazada,
+            idUsuario,
+            rol,
+            dto.Observacion,
+            _ => { },
+            cancellationToken);
+
+        if (result.IsSuccess)
+            _logger.LogInformation("Orden {IdOrden} rechazada por {IdUsuario}", id, idUsuario);
+        return result;
+    }
+
+    private async Task<Result<OrdenMantenimientoDetailDto>> EjecutarTransicionAsync(
+        int id,
+        string estadoDestino,
+        int idUsuario,
+        string rol,
+        string? observacion,
+        Action<OrdenMantenimiento> aplicarCambios,
+        CancellationToken cancellationToken)
+    {
+        var orden = await _repository.GetForTransitionAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+
+        _ = MaquinaEstadosOrden.ObtenerTransicion(orden.EstadoOrden.Nombre, estadoDestino, rol);
+
+        var idEstadoDestino = await _repository.GetIdEstadoPorNombreAsync(estadoDestino, cancellationToken);
+        if (idEstadoDestino is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                500, "Internal Server Error", "El catálogo de estados de la orden está incompleto.", "CATALOGO_ESTADO_INVALIDO");
+
+        var idEstadoAnterior = orden.IdEstadoOrden;
+        aplicarCambios(orden);
+        orden.IdEstadoOrden = idEstadoDestino.Value;
+
+        await _repository.GuardarTransicionAsync(
+            orden,
+            new HistorialEstadoOrden
+            {
+                IdOrdenMantenimiento = orden.IdOrdenMantenimiento,
+                IdEstadoAnterior = idEstadoAnterior,
+                IdEstadoNuevo = idEstadoDestino.Value,
+                IdUsuario = idUsuario,
+                FechaCambio = DateTime.UtcNow,
+                Observacion = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim()
+            },
+            cancellationToken);
+
+        var updated = await _repository.GetByIdAsync(id, cancellationToken);
+        if (updated is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", "La orden cambió durante la operación.", "NO_ENCONTRADO");
+
+        var data = _mapper.Map<OrdenMantenimientoDetailDto>(updated);
+        data.AccionesDisponibles = MaquinaEstadosOrden.ObtenerAccionesDisponibles(updated.EstadoOrden.Nombre, rol);
+        return Result<OrdenMantenimientoDetailDto>.Success(data, 200, "OK", "Estado de la orden actualizado.");
+    }
+
     public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);

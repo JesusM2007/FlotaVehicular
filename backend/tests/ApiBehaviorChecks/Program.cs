@@ -24,6 +24,7 @@ using P.Application.Mapper;
 using P.Domain.DTO;
 using P.Domain.Entities;
 using P.Domain.Exceptions;
+using P.Domain.MaintenanceOrders;
 using ProyectoMaquinaIndustrial.Configuration;
 using ProyectoMaquinaIndustrial.Controllers;
 using ProyectoMaquinaIndustrial.Handlers;
@@ -246,7 +247,7 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 85, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 32, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 35, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
     foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
@@ -257,7 +258,7 @@ try
     var businessWriteActions = actions
         .Where(action => !action.MethodInfo.IsDefined(typeof(HttpGetAttribute)) && action.ControllerName != "Auth"
             && !(action.ControllerName == "OrdenMantenimiento"
-                && action.MethodInfo.Name is "AsignarTecnicoAsync" or "RegistrarHorasAsync"))
+                && action.MethodInfo.Name is "AsignarTecnicoAsync" or "RegistrarHorasAsync" or "DiagnosticarAsync"))
         .ToArray();
     foreach (var action in businessWriteActions)
     {
@@ -658,6 +659,7 @@ try
     await AsignacionTecnicosChecks.RunAsync(anonymousClient, app.Services, personal, testTokenService, Check);
     await HorasTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await CostosTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    await TransicionesOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     MaquinaEstadosOrdenChecks.Run(Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
         && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");
@@ -678,6 +680,7 @@ public class FakeRepository : DispatchProxy
     private OrdenMantenimiento? _createdOrder;
     public IReadOnlyList<TecnicoEspecialidad> TecnicosElegibles { get; set; } = [];
     public List<OrdenTecnico> Asignaciones { get; } = [];
+    public List<HistorialEstadoOrden> HistorialOrdenes { get; } = [];
     public bool ConflictoAsignacion { get; set; }
     public bool ConflictoHoras { get; set; }
     protected override object? Invoke(MethodInfo? method, object?[]? args)
@@ -706,19 +709,58 @@ public class FakeRepository : DispatchProxy
                 value = (int)args![0]! == 1;
             if (method.Name == "UsuarioExistsAsync")
                 value = (int)args![0]! is 1 or 2 or 3;
-            if (method.Name == "GetIdEstadoPorNombreAsync") value = (int?)1;
+            if (method.Name == "GetIdEstadoPorNombreAsync")
+                value = (int?)((string)args![0]! switch
+                {
+                    EstadosOrden.Solicitada => 1,
+                    EstadosOrden.Diagnosticada => 2,
+                    EstadosOrden.EnEjecucion => 3,
+                    EstadosOrden.Completada => 4,
+                    EstadosOrden.Aprobada => 5,
+                    EstadosOrden.EnEsperaDeRepuesto => 6,
+                    EstadosOrden.Rechazada => 7,
+                    EstadosOrden.Cancelada => 8,
+                    _ => null
+                });
             if (method.Name == "AddAsync")
             {
                 _createdOrder = (OrdenMantenimiento)args![0]!;
                 _createdOrder.IdOrdenMantenimiento = 13;
                 _createdOrder.Activo = new Activo { Codigo = "ACT-TEST", Nombre = "Equipo", CategoriaActivo = new CategoriaActivo { Nombre = "Pickups" }, EstadoActivo = new EstadoActivo { Nombre = "Operativo" } };
                 _createdOrder.TipoMantenimiento = new TipoMantenimiento { Nombre = "Preventivo", IdEspecialidadRequerida = 1 };
-                _createdOrder.EstadoOrden = new EstadoOrden { Nombre = "Solicitada" };
+                _createdOrder.IdEstadoOrden = 1;
+                _createdOrder.EstadoOrden = new EstadoOrden { IdEstadoOrden = 1, Nombre = EstadosOrden.Solicitada };
                 _createdOrder.UsuarioSolicitante = new Usuario { NombreCompleto = "Usuario de prueba" };
                 value = _createdOrder;
             }
             if (method.Name == "GetByIdAsync" && (int)args![0]! == _createdOrder?.IdOrdenMantenimiento)
                 value = _createdOrder;
+            if (method.Name == "GetForTransitionAsync" && (int)args![0]! == _createdOrder?.IdOrdenMantenimiento)
+                value = _createdOrder;
+            if (method.Name == "GuardarTransicionAsync")
+            {
+                var orden = (OrdenMantenimiento)args![0]!;
+                var historial = (HistorialEstadoOrden)args[1]!;
+                historial.IdHistorialEstadoOrden = HistorialOrdenes.Select(item => item.IdHistorialEstadoOrden).DefaultIfEmpty().Max() + 1;
+                HistorialOrdenes.Add(historial);
+                orden.EstadoOrden = new EstadoOrden
+                {
+                    IdEstadoOrden = orden.IdEstadoOrden,
+                    Nombre = orden.IdEstadoOrden switch
+                    {
+                        1 => EstadosOrden.Solicitada,
+                        2 => EstadosOrden.Diagnosticada,
+                        3 => EstadosOrden.EnEjecucion,
+                        4 => EstadosOrden.Completada,
+                        5 => EstadosOrden.Aprobada,
+                        6 => EstadosOrden.EnEsperaDeRepuesto,
+                        7 => EstadosOrden.Rechazada,
+                        8 => EstadosOrden.Cancelada,
+                        _ => throw new InvalidOperationException("Estado de prueba desconocido.")
+                    }
+                };
+                value = orden;
+            }
             if (method.Name == "GetTecnicosElegiblesAsync")
             {
                 if ((int)args![0]! != _createdOrder?.IdOrdenMantenimiento
