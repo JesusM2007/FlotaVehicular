@@ -45,6 +45,7 @@ public class AuthService : IAuthService
         }
 
         var rol = await _repository.GetRoleNameAsync(usuario.IdRol, cancellationToken) ?? string.Empty;
+        await _repository.ActualizarUltimoAccesoAsync(usuario.IdUsuario, DateTime.UtcNow, cancellationToken);
         var (token, expiresAt) = _tokenService.CreateToken(
             usuario.IdUsuario,
             usuario.Login,

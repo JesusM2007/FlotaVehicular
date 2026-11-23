@@ -78,6 +78,7 @@ builder.Services.AddTransient<IOrdenMantenimientoService, OrdenMantenimientoServ
 builder.Services.AddTransient<IEstadoOrdenRepository, EstadoOrdenRepository>();
 builder.Services.AddTransient<IEstadoOrdenService, EstadoOrdenService>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 // La llave de firma se guarda en User Secrets; los demás valores viven en appsettings.json.

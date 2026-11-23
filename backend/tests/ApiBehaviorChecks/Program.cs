@@ -56,7 +56,8 @@ builder.Services.AddScoped<IMapper, ServiceMapper>();
 foreach (var contract in typeof(IActivoRepository).Assembly.GetTypes()
     .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Repository")))
     builder.Services.AddSingleton(contract, DispatchProxy.Create(contract, typeof(FakeRepository)));
-builder.Services.AddSingleton<IUsuarioRepository>(new FakeUsuarioRepository());
+var usuarios = new FakeUsuarioRepository();
+builder.Services.AddSingleton<IUsuarioRepository>(usuarios);
 var categories = new FakeCategoriaRepository();
 builder.Services.AddSingleton<ICategoriaActivoRepository>(categories);
 var personal = new FakePersonalData();
@@ -120,7 +121,9 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(AuthorizationPolicies.AdminOnly,
         policy => policy.RequireRole("Administrador"));
     options.AddPolicy(AuthorizationPolicies.FleetManagers,
-        policy => policy.RequireRole("Administrador", "Supervisor"));
+        policy => policy.RequireRole("Administrador", "Coordinador/Técnico"));
+    options.AddPolicy(AuthorizationPolicies.OrderRequesters,
+        policy => policy.RequireRole("Administrador", "Solicitante/Consulta"));
     options.FallbackPolicy = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()
         .Build();
@@ -154,15 +157,21 @@ try
     var roleTokens = new Dictionary<string, string>
     {
         ["Administrador"] = adminToken,
-        ["Supervisor"] = testTokenService.CreateToken(2, "abogantes", "Andrea Bogantes", "Supervisor").Token,
-        ["Técnico"] = testTokenService.CreateToken(3, "cmendez", "Carlos Méndez", "Técnico").Token,
-        ["SupervisorInactivo"] = testTokenService.CreateToken(99, "inactivo", "Usuario Inactivo", "Supervisor").Token
+        ["Coordinador/Técnico"] = testTokenService.CreateToken(2, "abogantes", "Andrea Bogantes", "Coordinador/Técnico").Token,
+        ["Solicitante/Consulta"] = testTokenService.CreateToken(3, "cmendez", "Carlos Méndez", "Solicitante/Consulta").Token,
+        ["SolicitanteInactivo"] = testTokenService.CreateToken(99, "inactivo", "Usuario Inactivo", "Solicitante/Consulta").Token
     };
     int checks = 0;
     void Check(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
         checks++;
+    }
+    if (args.Contains("--usuarios"))
+    {
+        await UsuariosChecks.RunAsync(anonymousClient, app.Services, usuarios, testTokenService, Check);
+        Console.WriteLine($"OK: {checks} comprobaciones de usuarios, autorización y login. Sin base de datos.");
+        return;
     }
     async Task<JsonElement> Get(string path, int status)
     {
@@ -235,10 +244,15 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 80, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 26, "Cambió el número de operaciones de escritura");
+    Check(getActions.Length == 83, $"Cambió el número de consultas: {getActions.Length}");
+    Check(actions.Length - getActions.Length == 30, "Cambió el número de operaciones de escritura");
 
-    // Matriz de permisos: Técnico puede consultar, pero ninguna escritura de negocio.
+    var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
+    foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
+        .Select(attribute => attribute.Policy).Where(policy => !string.IsNullOrEmpty(policy)).Distinct())
+        Check(await policyProvider.GetPolicyAsync(policy!) is not null, $"Falta registrar la política {policy}");
+
+    // Coordinador/Técnico puede consultar, pero ninguna escritura de negocio.
     var businessWriteActions = actions
         .Where(action => !action.MethodInfo.IsDefined(typeof(HttpGetAttribute)) && action.ControllerName != "Auth")
         .ToArray();
@@ -252,35 +266,35 @@ try
             .SelectMany(attribute => attribute.HttpMethods)
             .Select(method => new HttpMethod(method))
             .Single();
-        var denied = await SendAsRole("Técnico", httpMethod, path);
-        Check(denied.Status == 403, $"Técnico pudo ejecutar {httpMethod} {path}: {denied.Status}");
+        var denied = await SendAsRole("Coordinador/Técnico", httpMethod, path);
+        Check(denied.Status == 403, $"Coordinador/Técnico pudo ejecutar {httpMethod} {path}: {denied.Status}");
         Check(denied.Body.GetProperty("codigo").GetString() == "ACCESO_DENEGADO", "El 403 no usa el código esperado");
         Check(!string.IsNullOrWhiteSpace(denied.Body.GetProperty("traceId").GetString()), "El 403 no incluye traceId");
         Check(!denied.Body.GetProperty("detail").GetString()!.Contains("Administrador", StringComparison.OrdinalIgnoreCase),
             "El 403 reveló el rol requerido");
     }
 
-    var technicianRead = await SendAsRole("Técnico", HttpMethod.Get, "api/Activos");
-    Check(technicianRead.Status == 200, "Técnico no pudo consultar activos");
-    var technicianSuppliers = await SendAsRole("Técnico", HttpMethod.Get, "api/Proveedores");
-    Check(technicianSuppliers.Status == 403, "Técnico pudo consultar proveedores");
-    var supervisorSuppliers = await SendAsRole("Supervisor", HttpMethod.Get, "api/Proveedores");
-    Check(supervisorSuppliers.Status == 200, "Supervisor no pudo consultar proveedores");
+    var technicianRead = await SendAsRole("Coordinador/Técnico", HttpMethod.Get, "api/Activos");
+    Check(technicianRead.Status == 200, "Coordinador/Técnico no pudo consultar activos");
+    var technicianSuppliers = await SendAsRole("Solicitante/Consulta", HttpMethod.Get, "api/Proveedores");
+    Check(technicianSuppliers.Status == 403, "Solicitante/Consulta pudo consultar proveedores");
+    var supervisorSuppliers = await SendAsRole("Coordinador/Técnico", HttpMethod.Get, "api/Proveedores");
+    Check(supervisorSuppliers.Status == 200, "Coordinador/Técnico no pudo consultar proveedores");
 
-    var supervisorAssetWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/Activos", new { });
-    Check(supervisorAssetWrite.Status == 400, "Supervisor no superó la autorización para registrar activos");
-    var supervisorOrderWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/OrdenesMantenimiento", new
+    var supervisorAssetWrite = await SendAsRole("Coordinador/Técnico", HttpMethod.Post, "api/Activos", new { });
+    Check(supervisorAssetWrite.Status == 403, "Coordinador/Técnico pudo registrar activos");
+    var supervisorOrderWrite = await SendAsRole("Solicitante/Consulta", HttpMethod.Post, "api/OrdenesMantenimiento", new
     {
         IdActivo = 1,
         IdTipoMantenimiento = 1,
-        Motivo = "Solicitud creada por el supervisor autenticado",
+        Motivo = "Solicitud creada por el solicitante autenticado",
         Prioridad = "Alta",
         IdUsuarioSolicitante = 999
     });
-    Check(supervisorOrderWrite.Status == 201, "Supervisor no pudo crear una orden válida");
-    Check(supervisorOrderWrite.Body.GetProperty("data").GetProperty("idUsuarioSolicitante").GetInt32() == 2,
-        "La orden no tomó el usuario Supervisor desde el claim sub");
-    var inactiveOrderWrite = await SendAsRole("SupervisorInactivo", HttpMethod.Post, "api/OrdenesMantenimiento", new
+    Check(supervisorOrderWrite.Status == 201, "Solicitante/Consulta no pudo crear una orden válida");
+    Check(supervisorOrderWrite.Body.GetProperty("data").GetProperty("idUsuarioSolicitante").GetInt32() == 3,
+        "La orden no tomó el usuario Solicitante/Consulta desde el claim sub");
+    var inactiveOrderWrite = await SendAsRole("SolicitanteInactivo", HttpMethod.Post, "api/OrdenesMantenimiento", new
     {
         IdActivo = 1,
         IdTipoMantenimiento = 1,
@@ -290,10 +304,14 @@ try
     Check(inactiveOrderWrite.Status == 400
         && inactiveOrderWrite.Body.GetProperty("codigo").GetString() == "USUARIO_INACTIVO",
         "Una orden aceptó un usuario autenticado que ya no está activo");
-    var supervisorCategoryWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/CategoriasActivo", new { });
-    Check(supervisorCategoryWrite.Status == 403, "Supervisor pudo registrar categorías reservadas al Administrador");
-    var supervisorSupplierWrite = await SendAsRole("Supervisor", HttpMethod.Post, "api/Proveedores", new { });
-    Check(supervisorSupplierWrite.Status == 403, "Supervisor pudo registrar proveedores reservados al Administrador");
+    var supervisorCategoryWrite = await SendAsRole("Coordinador/Técnico", HttpMethod.Post, "api/CategoriasActivo", new { });
+    Check(supervisorCategoryWrite.Status == 403, "Coordinador/Técnico pudo registrar categorías reservadas al Administrador");
+    var supervisorSupplierWrite = await SendAsRole("Coordinador/Técnico", HttpMethod.Post, "api/Proveedores", new { });
+    Check(supervisorSupplierWrite.Status == 403, "Coordinador/Técnico pudo registrar proveedores reservados al Administrador");
+    var requesterOrders = await SendAsRole("Solicitante/Consulta", HttpMethod.Get, "api/OrdenesMantenimiento/mis-solicitudes");
+    Check(requesterOrders.Status == 200, "Solicitante/Consulta no pudo consultar sus solicitudes");
+    var coordinatorOrders = await SendAsRole("Coordinador/Técnico", HttpMethod.Get, "api/OrdenesMantenimiento/mis-solicitudes");
+    Check(coordinatorOrders.Status == 403, "Coordinador/Técnico pudo consultar el endpoint exclusivo del solicitante");
     var adminCategoryWrite = await SendAsRole("Administrador", HttpMethod.Post, "api/CategoriasActivo", new { });
     Check(adminCategoryWrite.Status == 400, "Administrador no superó la autorización para registrar categorías");
     var adminSupplierWrite = await SendAsRole("Administrador", HttpMethod.Post, "api/Proveedores", new { });
@@ -303,7 +321,8 @@ try
     {
         var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
             match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", "price" => "0", var id when id.StartsWith("id") => "999", _ => "prueba" });
-        var status = action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200;
+        var status = action.MethodInfo.Name == "GetMisSolicitudesAsync" ? 403
+            : action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200;
         var body = await Get(path, status);
         if (status == 404)
             Check(body.GetProperty("codigo").GetString() == "NO_ENCONTRADO", "Código de recurso ausente");
@@ -533,7 +552,7 @@ try
     var loginToken = loginData.GetProperty("token").GetString()!;
     Check(loginData.GetProperty("tokenType").GetString() == "Bearer", "El login no indicó Bearer");
     Check(loginData.GetProperty("idUsuario").GetInt32() == 2, "El login devolvió otro usuario");
-    Check(loginData.GetProperty("rol").GetString() == "Supervisor", "El login devolvió otro rol");
+    Check(loginData.GetProperty("rol").GetString() == "Coordinador/Técnico", "El login devolvió otro rol");
     Check(!validLogin.ToString().Contains("password", StringComparison.OrdinalIgnoreCase),
         "El login expuso la contraseña o su hash");
 
@@ -568,7 +587,7 @@ try
         Check((int)response.StatusCode == 200, "GET api/Auth/me rechazó un token válido");
         Check(body.GetProperty("data").GetProperty("idUsuario").GetString() == "2", "El claim sub no se leyó");
         Check(body.GetProperty("data").GetProperty("login").GetString() == "abogantes", "El claim name no se leyó");
-        Check(body.GetProperty("data").GetProperty("rol").GetString() == "Supervisor", "El claim role no se leyó");
+        Check(body.GetProperty("data").GetProperty("rol").GetString() == "Coordinador/Técnico", "El claim role no se leyó");
     }
     using (var request = new HttpRequestMessage(HttpMethod.Get, "api/Auth/me"))
     {
@@ -614,7 +633,8 @@ try
     await TecnicosChecks.RunAsync(client, app.Services, personal, Check);
     await RepuestoChecks.RunAsync(client, app.Services, inventario, Check);
     await RepuestosChecks.RunAsync(client, app.Services, inventario, Check);
-    Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, matriz 401/403 por rol, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, logs y OpenAPI. Sin base de datos.");
+    await UsuariosChecks.RunAsync(anonymousClient, app.Services, usuarios, testTokenService, Check);
+    Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, matriz 401/403 por rol, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, usuarios, logs y OpenAPI. Sin base de datos.");
 }
 finally
 {
@@ -674,8 +694,12 @@ public class FakeRepository : DispatchProxy
 public sealed class FakeUsuarioRepository : IUsuarioRepository
 {
     public const string ValidPassword = "PruebaJwt123*";
+    public FakeUsuarioRepository()
+    {
+        _usuarios["admin"] = new Usuario { IdUsuario = 1, IdRol = 1, NombreCompleto = "Administrador", Login = "admin", Activo = true };
+    }
 
-    private readonly IReadOnlyDictionary<string, Usuario> _usuarios = new Dictionary<string, Usuario>(StringComparer.OrdinalIgnoreCase)
+    private readonly Dictionary<string, Usuario> _usuarios = new(StringComparer.OrdinalIgnoreCase)
     {
         ["abogantes"] = new Usuario
         {
@@ -700,17 +724,70 @@ public sealed class FakeUsuarioRepository : IUsuarioRepository
     public Task<Usuario?> GetByLoginAsync(string login, CancellationToken cancellationToken = default)
     {
         _usuarios.TryGetValue(login, out var usuario);
-        return Task.FromResult(usuario);
+        return Task.FromResult(usuario is null ? null : usuario with { });
     }
 
     public Task<string?> GetRoleNameAsync(int idRol, CancellationToken cancellationToken = default)
         => Task.FromResult<string?>(idRol switch
         {
             1 => "Administrador",
-            2 => "Supervisor",
-            3 => "Técnico",
+            2 => "Coordinador/Técnico",
+            3 => "Solicitante/Consulta",
             _ => null
         });
+
+    public async Task<IReadOnlyList<Usuario>> GetAllAsync(int? idRol = null, bool? activo = null, CancellationToken cancellationToken = default)
+    {
+        var result = new List<Usuario>();
+        foreach (var usuario in _usuarios.Values.Where(u => (!idRol.HasValue || u.IdRol == idRol) && (!activo.HasValue || u.Activo == activo)))
+        {
+            var copy = usuario with { Rol = new Rol { IdRol = usuario.IdRol, Nombre = (await GetRoleNameAsync(usuario.IdRol))! } };
+            result.Add(copy);
+        }
+        return result.OrderBy(u => u.IdUsuario).ToArray();
+    }
+
+    public async Task<Usuario?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        => (await GetAllAsync(cancellationToken: cancellationToken)).SingleOrDefault(u => u.IdUsuario == id);
+
+    public Task<bool> LoginExisteAsync(string login, int? excluirId = null, CancellationToken cancellationToken = default)
+        => Task.FromResult(_usuarios.Values.Any(u => u.IdUsuario != excluirId && string.Equals(u.Login, login.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    public Task<IReadOnlyDictionary<int, bool>> GetActividadAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyDictionary<int, bool>>(_usuarios.Values.Where(u => ids.Contains(u.IdUsuario))
+            .ToDictionary(u => u.IdUsuario, u => u.OrdenesSolicitadas.Any() || u.LecturasUsoRegistradas.Any()
+                || u.HistorialesEstadoActivo.Any() || u.HistorialesEstadoOrden.Any()));
+
+    public Task<Usuario> AddAsync(Usuario entity, CancellationToken cancellationToken = default)
+    {
+        entity.IdUsuario = _usuarios.Values.Max(u => u.IdUsuario) + 1;
+        _usuarios.Add(entity.Login, entity with { });
+        return Task.FromResult(entity);
+    }
+
+    public Task<bool> UpdateAsync(Usuario entity, CancellationToken cancellationToken = default)
+    {
+        var old = _usuarios.Values.SingleOrDefault(u => u.IdUsuario == entity.IdUsuario);
+        if (old is null) return Task.FromResult(false);
+        _usuarios.Remove(old.Login);
+        _usuarios.Add(entity.Login, entity with { });
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> CambiarEstadoAsync(int id, bool activo, CancellationToken cancellationToken = default)
+    {
+        var usuario = _usuarios.Values.SingleOrDefault(u => u.IdUsuario == id);
+        if (usuario is null) return Task.FromResult(false);
+        usuario.Activo = activo;
+        return Task.FromResult(true);
+    }
+
+    public Task ActualizarUltimoAccesoAsync(int id, DateTime fecha, CancellationToken cancellationToken = default)
+    {
+        var usuario = _usuarios.Values.Single(u => u.IdUsuario == id);
+        usuario.FechaUltimoAcceso = fecha;
+        return Task.CompletedTask;
+    }
 }
 
 public sealed class CapturedLogs : ILoggerProvider

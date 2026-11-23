@@ -38,6 +38,10 @@ namespace P.Application.Mapper
 
         public static void Configure()
         {
+            TypeAdapterConfig<Usuario, UsuarioDto>.NewConfig()
+                .Map(d => d.Rol, s => s.Rol.Nombre)
+                .Ignore(d => d.TieneActividad);
+
             TypeAdapterConfig<RepuestoCreateDto, Repuesto>.NewConfig()
                 .Ignore(d => d.IdRepuesto)
                 .Ignore(d => d.RepuestoProveedores)
