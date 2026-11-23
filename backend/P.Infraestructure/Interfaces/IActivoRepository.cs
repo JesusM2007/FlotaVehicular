@@ -4,6 +4,8 @@ namespace P.Infraestructure.Interfaces;
 
 public interface IActivoRepository : IRepository<Activo, int>
 {
+    Task<Activo?> GetByIdAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default);
+
     new Task<Activo> AddAsync(Activo entity, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Activo>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
@@ -41,7 +43,7 @@ public interface IActivoRepository : IRepository<Activo, int>
 
     Task<bool> HasOrdenesAbiertasAsync(int id, CancellationToken cancellationToken = default);
 
-    Task<Dictionary<int, int>> CountOrdenesByActivoAsync(int[] ids, CancellationToken cancellationToken = default);
+    Task<Dictionary<int, int>> CountOrdenesByActivoAsync(int[] ids, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
     Task<Activo?> GetForUpdateAsync(int id, CancellationToken cancellationToken = default);
 

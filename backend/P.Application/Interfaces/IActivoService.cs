@@ -5,27 +5,27 @@ namespace P.Application.Interfaces;
 
 public interface IActivoService
 {
-    Task<Result<IReadOnlyList<ActivoListDto>>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<ActivoListDto>>> GetAllAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
-    Task<Result<ActivoDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<ActivoDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
-    Task<Result<IReadOnlyList<ActivoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<ActivoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
-    Task<Result<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
     Task<Result<int>> CountAsync(CancellationToken cancellationToken = default);
 
-    Task<Result<IReadOnlyList<ActivoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<ActivoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
     Task<Result<bool>> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default);
 
-    Task<Result<IReadOnlyList<ActivoListDto>>> GetByCategoriaActivoAsync(int idCategoriaActivo, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<ActivoListDto>>> GetByCategoriaActivoAsync(int idCategoriaActivo, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
-    Task<Result<IReadOnlyList<ActivoListDto>>> GetByEstadoActivoAsync(int idEstadoActivo, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<ActivoListDto>>> GetByEstadoActivoAsync(int idEstadoActivo, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
-    Task<Result<IReadOnlyList<ActivoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<ActivoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
-    Task<Result<IReadOnlyList<ActivoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<ActivoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
     /// <summary>Registra un activo. 400 por formato, 404 si la categoria no existe, 409 si el codigo ya existe.</summary>
     Task<Result<ActivoDetailDto>> CrearAsync(ActivoCreateDto activo, CancellationToken cancellationToken = default);

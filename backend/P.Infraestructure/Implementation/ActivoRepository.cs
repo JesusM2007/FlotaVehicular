@@ -15,12 +15,17 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
         _context = context;
     }
 
-    public override async Task<Activo?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public override Task<Activo?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+        => GetByIdAsync(id, null, cancellationToken);
+
+    public async Task<Activo?> GetByIdAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default)
     {
         var result = await ReadQuery
-            .Include(activo => activo.OrdenesMantenimiento)
+            .Include(activo => activo.OrdenesMantenimiento
+                .Where(orden => !idUsuarioSolicitante.HasValue || orden.IdUsuarioSolicitante == idUsuarioSolicitante.Value))
                 .ThenInclude(orden => orden.TipoMantenimiento)
-            .Include(activo => activo.OrdenesMantenimiento)
+            .Include(activo => activo.OrdenesMantenimiento
+                .Where(orden => !idUsuarioSolicitante.HasValue || orden.IdUsuarioSolicitante == idUsuarioSolicitante.Value))
                 .ThenInclude(orden => orden.EstadoOrden)
             .SingleOrDefaultAsync(activo => activo.IdActivo == id, cancellationToken);
         return result;
@@ -54,10 +59,11 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
     }
 
     // Un COUNT por activo en SQL, sin cargar las órdenes de cada fila del listado.
-    public async Task<Dictionary<int, int>> CountOrdenesByActivoAsync(int[] ids, CancellationToken cancellationToken = default)
+    public async Task<Dictionary<int, int>> CountOrdenesByActivoAsync(int[] ids, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var result = await _context.OrdenMantenimiento
             .Where(orden => ids.Contains(orden.IdActivo))
+            .Where(orden => !idUsuarioSolicitante.HasValue || orden.IdUsuarioSolicitante == idUsuarioSolicitante.Value)
             .GroupBy(orden => orden.IdActivo)
             .Select(grupo => new { IdActivo = grupo.Key, Cantidad = grupo.Count() })
             .ToDictionaryAsync(item => item.IdActivo, item => item.Cantidad, cancellationToken);

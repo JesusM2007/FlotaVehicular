@@ -112,6 +112,7 @@ builder.Services
 
         options.Events = new JwtBearerEvents
         {
+            OnTokenValidated = ApiConfiguration.ValidateJwtUser,
             OnChallenge = async context =>
             {
                 context.HandleResponse();

@@ -31,38 +31,38 @@ public class ActivoService : IActivoService
         _logger = logger;
     }
 
-    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetAllAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var response = await _repository.GetAllAsync(cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken);
+        var dto = await MapListAsync(response, cancellationToken, idUsuarioSolicitante);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
-    public async Task<Result<ActivoDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Result<ActivoDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
-        var response = await _repository.GetByIdAsync(id, cancellationToken);
+        var response = await _repository.GetByIdAsync(id, idUsuarioSolicitante, cancellationToken);
         if (response is null)
             return Result<ActivoDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
 
-        var dto = await MapDetailAsync(response, cancellationToken);
+        var dto = await MapDetailAsync(response, cancellationToken, idUsuarioSolicitante);
         return Result<ActivoDetailDto>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken);
+        var dto = await MapListAsync(response, cancellationToken, idUsuarioSolicitante);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var errors = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize });
         if (errors.Count > 0)
             return Result<IReadOnlyList<ActivoListDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
 
         var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken);
+        var dto = await MapListAsync(response, cancellationToken, idUsuarioSolicitante);
         var totalRecords = await _repository.CountAsync(cancellationToken);
         return Result<IReadOnlyList<ActivoListDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
     }
@@ -70,41 +70,41 @@ public class ActivoService : IActivoService
     public async Task<Result<int>> CountAsync(CancellationToken cancellationToken = default)
         => Result<int>.Success(await _repository.CountAsync(cancellationToken));
 
-    public async Task<Result<IReadOnlyList<ActivoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ActivoListDto>>> FindByNameAsync(string name, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var response = await _repository.FindByNameAsync(name, cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken);
+        var dto = await MapListAsync(response, cancellationToken, idUsuarioSolicitante);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
     public async Task<Result<bool>> ExistsByDescriptionAsync(string description, CancellationToken cancellationToken = default)
         => Result<bool>.Success(await _repository.ExistsByDescriptionAsync(description, cancellationToken));
 
-    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetByCategoriaActivoAsync(int idCategoriaActivo, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetByCategoriaActivoAsync(int idCategoriaActivo, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var response = await _repository.GetByCategoriaActivoAsync(idCategoriaActivo, cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken);
+        var dto = await MapListAsync(response, cancellationToken, idUsuarioSolicitante);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetByEstadoActivoAsync(int idEstadoActivo, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetByEstadoActivoAsync(int idEstadoActivo, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var response = await _repository.GetByEstadoActivoAsync(idEstadoActivo, cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken);
+        var dto = await MapListAsync(response, cancellationToken, idUsuarioSolicitante);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetPriceAsync(decimal price, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var response = await _repository.GetPriceAsync(price, cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken);
+        var dto = await MapListAsync(response, cancellationToken, idUsuarioSolicitante);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetTop10PriceAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var response = await _repository.GetTop10PriceAsync(cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken);
+        var dto = await MapListAsync(response, cancellationToken, idUsuarioSolicitante);
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
@@ -252,22 +252,22 @@ public class ActivoService : IActivoService
         return Result<string>.Success(entity.ImagenUrl, 200, "OK", "Imagen actualizada.");
     }
 
-    private async Task<List<ActivoListDto>> MapListAsync(IReadOnlyList<Activo> entities, CancellationToken cancellationToken)
+    private async Task<List<ActivoListDto>> MapListAsync(IReadOnlyList<Activo> entities, CancellationToken cancellationToken, int? idUsuarioSolicitante)
     {
         var data = _mapper.Map<List<ActivoListDto>>(entities);
         if (data.Count == 0)
             return data;
 
-        var counts = await _repository.CountOrdenesByActivoAsync(data.Select(activo => activo.IdActivo).ToArray(), cancellationToken);
+        var counts = await _repository.CountOrdenesByActivoAsync(data.Select(activo => activo.IdActivo).ToArray(), cancellationToken, idUsuarioSolicitante);
         foreach (var item in data)
             item.CantidadOrdenes = counts.GetValueOrDefault(item.IdActivo);
         return data;
     }
 
-    private async Task<ActivoDetailDto> MapDetailAsync(Activo entity, CancellationToken cancellationToken)
+    private async Task<ActivoDetailDto> MapDetailAsync(Activo entity, CancellationToken cancellationToken, int? idUsuarioSolicitante = null)
     {
         var data = _mapper.Map<ActivoDetailDto>(entity);
-        var counts = await _repository.CountOrdenesByActivoAsync([entity.IdActivo], cancellationToken);
+        var counts = await _repository.CountOrdenesByActivoAsync([entity.IdActivo], cancellationToken, idUsuarioSolicitante);
         data.CantidadOrdenes = counts.GetValueOrDefault(entity.IdActivo);
         return data;
     }

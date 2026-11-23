@@ -24,15 +24,25 @@ public class FakeActivoRepository : FakeRepository
 
         object? value = name switch
         {
-            "GetByIdAsync" or "GetForUpdateAsync" => entity,
+            "GetByIdAsync" => entity is not null && args!.Length == 3 && args[1] is int solicitante
+                ? entity with { OrdenesMantenimiento = entity.OrdenesMantenimiento.Where(o => o.IdUsuarioSolicitante == solicitante).ToList() }
+                : entity,
+            "GetForUpdateAsync" => entity,
             "GetIdEstadoPorNombreAsync" => (int?)((string)args![0]! switch { "Operativo" => 1, "Fuera de Servicio" => 3, "Dado de Baja" => 4, _ => 0 }),
             "HasOrdenesAsync" => entity!.OrdenesMantenimiento.Any(),
             "HasOrdenesAbiertasAsync" => entity!.OrdenesMantenimiento.Any(o => o.EstadoOrden.Nombre != "Cerrada"),
             "CategoriaActivoExistsAsync" => id == 1,
             "CodigoExistsAsync" => Data.Any(a => a.Codigo == (string)args![0]! && a.IdActivo != (int?)args[1]),
             "CountOrdenesByActivoAsync" => Data.Where(a => ((int[])args![0]!).Contains(a.IdActivo))
-                .ToDictionary(a => a.IdActivo, a => a.OrdenesMantenimiento.Count),
+                .ToDictionary(a => a.IdActivo, a => a.OrdenesMantenimiento.Count(o => args![2] is not int usuario || o.IdUsuarioSolicitante == usuario)),
             "GetAllAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado).ToArray(),
+            "GetAllOrderDescAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado).OrderByDescending(a => a.Nombre).ToArray(),
+            "GetPaginationAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado).OrderBy(a => a.IdActivo)
+                .Skip((id - 1) * (int)args![1]!).Take((int)args[1]!).ToArray(),
+            "CountAsync" => Data.Count(a => !a.Eliminado),
+            "FindByNameAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado && a.Nombre.Contains((string)args![0]!)).ToArray(),
+            "GetPriceAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado && a.CostoReferencia >= (decimal)args![0]!).ToArray(),
+            "GetTop10PriceAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado).OrderByDescending(a => a.CostoReferencia).Take(10).ToArray(),
             "GetByCategoriaActivoAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado && a.IdCategoriaActivo == id).ToArray(),
             "GetByEstadoActivoAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado && a.IdEstadoActivo == id).ToArray(),
             _ => null

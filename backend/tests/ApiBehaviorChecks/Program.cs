@@ -92,6 +92,7 @@ builder.Services
 
         options.Events = new JwtBearerEvents
         {
+            OnTokenValidated = ApiConfiguration.ValidateJwtUser,
             OnChallenge = async context =>
             {
                 context.HandleResponse();
@@ -634,6 +635,7 @@ try
     await RepuestoChecks.RunAsync(client, app.Services, inventario, Check);
     await RepuestosChecks.RunAsync(client, app.Services, inventario, Check);
     await UsuariosChecks.RunAsync(anonymousClient, app.Services, usuarios, testTokenService, Check);
+    await SeguridadChecks.RunAsync(anonymousClient, actions, testTokenService, testJwtKey, testJwtIssuer, testJwtAudience, Check);
     Console.WriteLine($"OK: {checks} comprobaciones; {getActions.Length} consultas y {actions.Length - getActions.Length} escrituras, matriz 401/403 por rol, validaciones, errores 400/404/405/409/500, imágenes, estados, técnicos/especialidades, repuestos/proveedores, usuarios, logs y OpenAPI. Sin base de datos.");
 }
 finally

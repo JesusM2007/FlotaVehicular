@@ -1,0 +1,193 @@
+using System.Data.Common;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+using P.Application.Interfaces;
+using P.Domain.Entities;
+using P.Infraestructure.Data;
+using P.Infraestructure.Implementation;
+
+public static class SeguridadChecks
+{
+    public static async Task RunAsync(HttpClient client, ControllerActionDescriptor[] actions,
+        IJwtTokenService tokens, string key, string issuer, string audience, Action<bool, string> check)
+    {
+        var admin = tokens.CreateToken(1, "admin", "Administrador", "Administrador").Token;
+        var coordinador = tokens.CreateToken(2, "coordinador", "Coordinador", "Coordinador/Técnico").Token;
+        var solicitante = tokens.CreateToken(3, "solicitante", "Solicitante", "Solicitante/Consulta").Token;
+        var otro = tokens.CreateToken(4, "otro", "Otro solicitante", "Solicitante/Consulta").Token;
+        var sinOrdenes = tokens.CreateToken(5, "sinordenes", "Sin órdenes", "Solicitante/Consulta").Token;
+
+        async Task<JsonElement> Send(HttpMethod method, string path, int status, string? token = null, object? payload = null)
+        {
+            using var request = new HttpRequestMessage(method, path);
+            if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (payload is not null) request.Content = JsonContent.Create(payload);
+            using var response = await client.SendAsync(request);
+            var text = await response.Content.ReadAsStringAsync();
+            check((int)response.StatusCode == status, $"Seguridad: {method} {path}: esperaba {status}, recibió {response.StatusCode}: {text}");
+            var body = JsonDocument.Parse(text).RootElement.Clone();
+            check(body.GetProperty("status").GetInt32() == status, "Seguridad: status inconsistente");
+            check(!string.IsNullOrWhiteSpace(body.GetProperty("traceId").GetString()), "Seguridad: falta traceId");
+            if (status == 401)
+                check(response.Headers.WwwAuthenticate.Any(h => h.Scheme == "Bearer"), "Seguridad: falta challenge Bearer");
+            if (status is 401 or 403)
+                check(body.GetProperty("codigo").GetString() == (status == 401 ? "AUTENTICACION_REQUERIDA" : "ACCESO_DENEGADO"),
+                    "Seguridad: código de error incorrecto");
+            return body;
+        }
+
+        // Matriz HTTP para todas las acciones protegidas, incluidas rutas auxiliares.
+        foreach (var action in actions.Where(a => a.MethodInfo.Name != "LoginAsync"))
+        {
+            var path = Regex.Replace(action.AttributeRouteInfo!.Template!, @"\{([^}:]+)(?::[^}]+)?\}", match =>
+                match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", "price" => "0", var id when id.StartsWith("id") => "999", _ => "prueba" });
+            var method = new HttpMethod(action.MethodInfo.GetCustomAttributes(true).OfType<HttpMethodAttribute>()
+                .SelectMany(a => a.HttpMethods).Single());
+            await Send(method, path, 401);
+            var catalogoPrivado = action.ControllerName is "CategoriaActivo" or "Tecnico" or "Especialidad" or "Repuesto" or "Proveedor";
+            if (catalogoPrivado || action.ControllerName == "Usuario"
+                || (method != HttpMethod.Get && action.ControllerName == "Activo")
+                || (action.ControllerName == "OrdenMantenimiento" && method == HttpMethod.Get
+                    && action.MethodInfo.Name is not ("GetByIdAsync" or "GetMisSolicitudesAsync")))
+                await Send(method, path, 403, solicitante);
+            if (method == HttpMethod.Get && catalogoPrivado)
+                await Send(method, path, action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200, coordinador);
+        }
+
+        string SignedToken(string? sub, DateTime? expires = null, string? signingKey = null)
+        {
+            var claims = new List<Claim> { new("role", "Solicitante/Consulta"), new("name", "prueba") };
+            if (sub is not null) claims.Add(new Claim("sub", sub));
+            return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(claims), Issuer = issuer, Audience = audience,
+                IssuedAt = DateTime.UtcNow.AddHours(-2), NotBefore = DateTime.UtcNow.AddHours(-2),
+                Expires = expires ?? DateTime.UtcNow.AddMinutes(10),
+                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey ?? key)), SecurityAlgorithms.HmacSha256)
+            });
+        }
+        foreach (var invalidToken in new[] { "token-invalido", SignedToken("3", DateTime.UtcNow.AddMinutes(-1)),
+            SignedToken("3", signingKey: new string('x', 64)), SignedToken(null), SignedToken("abc"), SignedToken("0"), SignedToken("-1"), SignedToken("2147483648") })
+        {
+            foreach (var path in new[] { "api/Activos/1", "api/OrdenesMantenimiento/13", "api/OrdenesMantenimiento/mis-solicitudes", "api/Auth/me" })
+                await Send(HttpMethod.Get, path, 401, invalidToken);
+            await Send(HttpMethod.Post, "api/OrdenesMantenimiento", 401, invalidToken, new { });
+        }
+        await Send(HttpMethod.Get, "api/Activos/1", 403, tokens.CreateToken(3, "legado", "Rol anterior", "Técnico").Token);
+
+        var created = await Send(HttpMethod.Post, "api/OrdenesMantenimiento", 201, solicitante, new
+        {
+            IdActivo = 1, IdTipoMantenimiento = 1, Motivo = "Verificación de propietario de la solicitud", Prioridad = "Alta", IdUsuarioSolicitante = 4
+        });
+        var orden = created.GetProperty("data");
+        check(orden.GetProperty("idUsuarioSolicitante").GetInt32() == 3, "Seguridad: aceptó el propietario del body");
+        var orderPath = $"api/OrdenesMantenimiento/{orden.GetProperty("idOrdenMantenimiento").GetInt32()}";
+        foreach (var token in new[] { admin, coordinador, solicitante }) await Send(HttpMethod.Get, orderPath, 200, token);
+        var forbidden = await Send(HttpMethod.Get, orderPath, 403, otro);
+        check(!forbidden.TryGetProperty("data", out var deniedData) || deniedData.ValueKind == JsonValueKind.Null, "Seguridad: 403 expone la orden");
+        await Send(HttpMethod.Get, "api/OrdenesMantenimiento/9999", 404, solicitante);
+
+        var previousData = FakeActivoRepository.Data;
+        var previousEnabled = FakeActivoRepository.Enabled;
+        FakeActivoRepository.Enabled = true;
+        FakeActivoRepository.Data = [new Activo
+        {
+            IdActivo = 1, Nombre = "Vehículo", IdCategoriaActivo = 1, IdEstadoActivo = 1,
+            CategoriaActivo = new CategoriaActivo { Nombre = "Pickups" }, EstadoActivo = new EstadoActivo { Nombre = "Operativo" },
+            OrdenesMantenimiento = [
+                new OrdenMantenimiento { IdOrdenMantenimiento = 101, Codigo = "PROPIA", IdActivo = 1, IdUsuarioSolicitante = 3,
+                    TipoMantenimiento = new TipoMantenimiento { Nombre = "Preventivo" }, EstadoOrden = new EstadoOrden { Nombre = "Solicitada" } },
+                new OrdenMantenimiento { IdOrdenMantenimiento = 102, Codigo = "AJENA", IdActivo = 1, IdUsuarioSolicitante = 4,
+                    TipoMantenimiento = new TipoMantenimiento { Nombre = "Correctivo" }, EstadoOrden = new EstadoOrden { Nombre = "Cerrada" } }]
+        }];
+        try
+        {
+            foreach (var (token, expected, codes) in new[] { (solicitante, 1, new[] { "PROPIA" }), (otro, 1, new[] { "AJENA" }),
+                (sinOrdenes, 0, Array.Empty<string>()), (admin, 2, new[] { "PROPIA", "AJENA" }), (coordinador, 2, new[] { "PROPIA", "AJENA" }) })
+            {
+                var detail = (await Send(HttpMethod.Get, "api/Activos/1?idUsuarioSolicitante=4", 200, token)).GetProperty("data");
+                check(detail.GetProperty("ordenes").EnumerateArray().Select(o => o.GetProperty("codigo").GetString()).Order().SequenceEqual(codes.Order()),
+                    "Seguridad: el detalle expuso órdenes ajenas o perdió órdenes autorizadas");
+                check(detail.GetProperty("cantidadOrdenes").GetInt32() == expected, "Seguridad: conteo del detalle expone órdenes ajenas");
+                foreach (var path in new[] { "api/Activos", "api/Activos/SortDesc", "api/Activos/pagination/1/10", "api/Activos/Vehículo/Name",
+                    "api/Activos/by-categoria-activo/1", "api/Activos/by-estado-activo/1", "api/Activos/0/PriceHigher", "api/Activos/TopPrice" })
+                {
+                    var list = (await Send(HttpMethod.Get, path, 200, token)).GetProperty("data");
+                    check(list.GetArrayLength() == 1 && list[0].GetProperty("cantidadOrdenes").GetInt32() == expected,
+                        $"Seguridad: {path} no respeta el propietario en el conteo");
+                }
+                await Send(HttpMethod.Get, "api/Activos/9999", 404, token);
+            }
+            check(FakeActivoRepository.Data[0].OrdenesMantenimiento.Count == 2, "Seguridad: una lectura modificó las órdenes originales");
+        }
+        finally
+        {
+            FakeActivoRepository.Data = previousData;
+            FakeActivoRepository.Enabled = previousEnabled;
+        }
+
+        await CheckSqlAsync(check);
+    }
+
+    private static async Task CheckSqlAsync(Action<bool, string> check)
+    {
+        // Se captura el SQL real del repositorio sin abrir conexiones ni ejecutar comandos.
+        var capture = new CaptureCommand();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer("Server=unused;Database=unused;Integrated Security=true;TrustServerCertificate=true")
+            .AddInterceptors(new SuppressConnection(), capture).Options;
+        await using var context = new AppDbContext(options);
+        var repository = new ActivoRepository(context);
+        foreach (var owner in new int?[] { 3, null })
+        {
+            foreach (var detail in new[] { true, false })
+            {
+                capture.Sql = null;
+                try
+                {
+                    if (detail) await repository.GetByIdAsync(1, owner);
+                    else await repository.CountOrdenesByActivoAsync([1], idUsuarioSolicitante: owner);
+                }
+                catch (CapturedCommandException) { }
+                check(capture.Sql is not null, "Seguridad: no se generó SQL para la consulta de activos");
+                var ownerPredicate = Regex.IsMatch(capture.Sql!, @"\[IdUsuarioSolicitante\]\s*=\s*@");
+                check(ownerPredicate == owner.HasValue, "Seguridad: el SQL no respeta el alcance del propietario");
+                if (owner.HasValue) check(capture.Values.Contains(owner.Value), "Seguridad: falta el identificador del propietario en SQL");
+                if (!detail) check(capture.Sql!.Contains("COUNT(*)"), "Seguridad: el conteo dejó de resolverse en SQL");
+                check(context.ChangeTracker.Entries().Count() == 0, "Seguridad: la consulta rastrea entidades");
+            }
+        }
+    }
+
+    private sealed class CapturedCommandException : Exception { }
+
+    private sealed class SuppressConnection : DbConnectionInterceptor
+    {
+        public override ValueTask<InterceptionResult> ConnectionOpeningAsync(DbConnection connection, ConnectionEventData eventData,
+            InterceptionResult result, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(InterceptionResult.Suppress());
+    }
+
+    private sealed class CaptureCommand : DbCommandInterceptor
+    {
+        public string? Sql;
+        public object?[] Values = [];
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
+            InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            Sql = command.CommandText;
+            Values = command.Parameters.Cast<DbParameter>().Select(p => p.Value).ToArray();
+            throw new CapturedCommandException();
+        }
+    }
+}

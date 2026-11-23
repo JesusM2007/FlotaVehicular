@@ -2,12 +2,20 @@ using Microsoft.AspNetCore.Mvc;
 using P.Domain.DTO.PatternResult;
 using ProyectoMaquinaIndustrial.Filters;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace ProyectoMaquinaIndustrial.Configuration;
 
 public static class ApiConfiguration
 {
     public const string FrontendCorsPolicy = "Frontend";
+
+    public static Task ValidateJwtUser(TokenValidatedContext context)
+    {
+        if (!int.TryParse(context.Principal?.FindFirst("sub")?.Value, out var idUsuario) || idUsuario <= 0)
+            context.Fail("El token no identifica al usuario.");
+        return Task.CompletedTask;
+    }
 
     public static IServiceCollection AddApiCors(this IServiceCollection services, IConfiguration configuration)
     {

@@ -9,11 +9,16 @@ namespace ProyectoMaquinaIndustrial.Controllers;
 
 [Route("api/Activos")]
 [ApiController]
+[Authorize(Roles = "Administrador,Coordinador/Técnico,Solicitante/Consulta")]
 [Produces("application/json")]
 [ProducesResponseType(typeof(Result<object>), StatusCodes.Status500InternalServerError)]
 public class ActivoController : ApiControllerBase<ActivoController>
 {
     private readonly IActivoService _service;
+
+    // El middleware JWT valida que sub sea un identificador positivo.
+    private int? IdUsuarioSolicitante => User.IsInRole("Solicitante/Consulta")
+        ? int.Parse(User.FindFirst("sub")!.Value) : null;
 
     public ActivoController(IActivoService service, ILogger<ActivoController> logger) : base(logger)
     {
@@ -27,7 +32,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetAllAsync(cancellationToken);
+        var response = await _service.GetAllAsync(cancellationToken, IdUsuarioSolicitante);
         return StatusCode(response.Status, response);
     }
 
@@ -42,7 +47,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<Result<ActivoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetByIdAsync(idActivo, cancellationToken);
+        var response = await _service.GetByIdAsync(idActivo, cancellationToken, IdUsuarioSolicitante);
         return StatusCode(response.Status, response);
     }
 
@@ -53,7 +58,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetAllOrderDescAsync(cancellationToken);
+        var response = await _service.GetAllOrderDescAsync(cancellationToken, IdUsuarioSolicitante);
         return StatusCode(response.Status, response);
     }
 
@@ -68,7 +73,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
+        var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken, IdUsuarioSolicitante);
         return StatusCode(response.Status, response);
     }
 
@@ -96,7 +101,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
         [RegularExpression(@"^[\p{L}\p{N}\s.\-]*$", ErrorMessage = "El texto a buscar solo admite letras, números, espacios, punto y guion.")]
         string name, CancellationToken cancellationToken = default)
     {
-        var response = await _service.FindByNameAsync(name, cancellationToken);
+        var response = await _service.FindByNameAsync(name, cancellationToken, IdUsuarioSolicitante);
         return StatusCode(response.Status, response);
     }
 
@@ -122,7 +127,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetByCategoriaActivoAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idCategoriaActivo, CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetByCategoriaActivoAsync(idCategoriaActivo, cancellationToken);
+        var response = await _service.GetByCategoriaActivoAsync(idCategoriaActivo, cancellationToken, IdUsuarioSolicitante);
         return StatusCode(response.Status, response);
     }
 
@@ -135,7 +140,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetByEstadoActivoAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idEstadoActivo, CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetByEstadoActivoAsync(idEstadoActivo, cancellationToken);
+        var response = await _service.GetByEstadoActivoAsync(idEstadoActivo, cancellationToken, IdUsuarioSolicitante);
         return StatusCode(response.Status, response);
     }
 
@@ -148,7 +153,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetPriceAsync([Range(typeof(decimal), "0", "79228162514264337593543950335", ErrorMessage = "El costo o tarifa no puede ser negativo.")] decimal price, CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetPriceAsync(price, cancellationToken);
+        var response = await _service.GetPriceAsync(price, cancellationToken, IdUsuarioSolicitante);
         return StatusCode(response.Status, response);
     }
 
@@ -159,7 +164,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetTop10PriceAsync(CancellationToken cancellationToken = default)
     {
-        var response = await _service.GetTop10PriceAsync(cancellationToken);
+        var response = await _service.GetTop10PriceAsync(cancellationToken, IdUsuarioSolicitante);
         return StatusCode(response.Status, response);
     }
 
