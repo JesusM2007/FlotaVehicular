@@ -42,6 +42,9 @@ public interface IOrdenMantenimientoService
     Task<Result<OrdenMantenimientoDetailDto>> CancelarAsync(
         int id, OrdenCancelacionDto dto, int idUsuario, string rol, CancellationToken cancellationToken = default);
 
+    Task<Result<OrdenMantenimientoDetailDto>> CompletarAsync(
+        int id, int idUsuario, string rol, CancellationToken cancellationToken = default);
+
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);

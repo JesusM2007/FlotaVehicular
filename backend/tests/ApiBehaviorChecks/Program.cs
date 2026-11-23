@@ -247,7 +247,7 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 85, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 37, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 38, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
     foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
@@ -259,7 +259,7 @@ try
         .Where(action => !action.MethodInfo.IsDefined(typeof(HttpGetAttribute)) && action.ControllerName != "Auth"
             && !(action.ControllerName == "OrdenMantenimiento"
                 && action.MethodInfo.Name is "AsignarTecnicoAsync" or "RegistrarHorasAsync" or "DiagnosticarAsync"
-                    or "IniciarEjecucionAsync" or "CancelarAsync"))
+                    or "IniciarEjecucionAsync" or "CancelarAsync" or "CompletarAsync"))
         .ToArray();
     foreach (var action in businessWriteActions)
     {
@@ -662,6 +662,7 @@ try
     await CostosTecnicosChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await TransicionesOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await EjecucionCancelacionChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    await CompletarOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     MaquinaEstadosOrdenChecks.Run(Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
         && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");

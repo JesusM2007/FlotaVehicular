@@ -434,6 +434,79 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return await ObtenerDetalleActualizadoAsync(id, rol, cancellationToken, "Orden cancelada.");
     }
 
+    public async Task<Result<OrdenMantenimientoDetailDto>> CompletarAsync(
+        int id,
+        int idUsuario,
+        string rol,
+        CancellationToken cancellationToken = default)
+    {
+        if (id <= 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                400, "Bad Request", "El identificador debe ser mayor que cero.", "VALIDACION",
+                new Dictionary<string, string[]> { ["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."] });
+
+        var orden = await _repository.GetForTransitionAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+
+        _ = MaquinaEstadosOrden.ObtenerTransicion(
+            orden.EstadoOrden.Nombre, EstadosOrden.Completada, rol);
+
+        var idEstadoCompletada = await _repository.GetIdEstadoPorNombreAsync(
+            EstadosOrden.Completada, cancellationToken);
+        if (idEstadoCompletada is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                500, "Internal Server Error", "El catálogo de estados de la orden está incompleto.", "CATALOGO_ESTADO_INVALIDO");
+
+        var fecha = DateTime.UtcNow;
+        var idEstadoOrdenAnterior = orden.IdEstadoOrden;
+        HistorialEstadoActivo? historialActivo = null;
+        if (orden.Activo.EstadoActivo.Nombre == "En Mantenimiento"
+            && !await _repository.TieneOtraOrdenActivaAsync(
+                orden.IdActivo, orden.IdOrdenMantenimiento, cancellationToken))
+        {
+            var idEstadoOperativo = await _repository.GetIdEstadoActivoPorNombreAsync(
+                "Operativo", cancellationToken);
+            if (idEstadoOperativo is null)
+                return Result<OrdenMantenimientoDetailDto>.Failure(
+                    500, "Internal Server Error", "El catálogo de estados del activo está incompleto.", "CATALOGO_ESTADO_INVALIDO");
+
+            var idEstadoActivoAnterior = orden.Activo.IdEstadoActivo;
+            orden.Activo.IdEstadoActivo = idEstadoOperativo.Value;
+            historialActivo = new HistorialEstadoActivo
+            {
+                IdActivo = orden.IdActivo,
+                IdEstadoAnterior = idEstadoActivoAnterior,
+                IdEstadoNuevo = idEstadoOperativo.Value,
+                IdUsuario = idUsuario,
+                IdOrdenMantenimiento = orden.IdOrdenMantenimiento,
+                FechaCambio = fecha,
+                Observacion = $"Finalización de la orden {orden.Codigo}."
+            };
+        }
+
+        var costoManoObra = orden.OrdenTecnicos.Sum(
+            tecnico => tecnico.HorasTrabajadas * tecnico.TarifaHoraAplicada);
+        var costoRepuestos = orden.RepuestosUtilizados?.CostoTotal ?? 0m;
+
+        orden.CostoTotal = costoManoObra + costoRepuestos;
+        orden.FechaCierre = fecha;
+        orden.IdEstadoOrden = idEstadoCompletada.Value;
+
+        await _repository.GuardarTransicionAsync(
+            orden,
+            CrearHistorialOrden(
+                orden, idEstadoOrdenAnterior, idEstadoCompletada.Value, idUsuario, fecha, null),
+            historialActivo,
+            cancellationToken);
+
+        _logger.LogInformation(
+            "Orden {IdOrden} completada por {IdUsuario} con costo total {CostoTotal}",
+            id, idUsuario, orden.CostoTotal);
+        return await ObtenerDetalleActualizadoAsync(id, rol, cancellationToken, "Orden completada.");
+    }
+
     private static HistorialEstadoOrden CrearHistorialOrden(
         OrdenMantenimiento orden,
         int idEstadoAnterior,

@@ -65,6 +65,8 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             .Include(orden => orden.EstadoOrden)
             .Include(orden => orden.Activo)
                 .ThenInclude(activo => activo.EstadoActivo)
+            .Include(orden => orden.OrdenTecnicos)
+            .Include(orden => orden.RepuestosUtilizados)
             .SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
 
     public async Task<IReadOnlyList<TecnicoEspecialidad>> GetTecnicosElegiblesAsync(

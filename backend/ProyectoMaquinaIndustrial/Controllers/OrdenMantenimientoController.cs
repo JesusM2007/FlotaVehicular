@@ -200,6 +200,28 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Completa una orden que se encuentra en ejecución.</summary>
+    [HttpPost("{idOrdenMantenimiento:int}/completar")]
+    [Authorize(Roles = "Coordinador/Técnico")]
+    [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Completar una orden en ejecución")]
+    [EndpointDescription("Exclusivo de Coordinador/Técnico. Registra la fecha de cierre y el costo de mano de obra más los repuestos utilizados. Devuelve el activo a Operativo solo cuando no tiene otra orden activa.")]
+    public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> CompletarAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.CompletarAsync(
+            idOrdenMantenimiento,
+            int.Parse(User.FindFirst("sub")!.Value),
+            User.FindFirst("role")!.Value,
+            cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Consulta los técnicos elegibles para una orden.</summary>
     [HttpGet("{idOrdenMantenimiento:int}/tecnicos-elegibles")]
     [Authorize(Policy = AuthorizationPolicies.FleetManagers)]

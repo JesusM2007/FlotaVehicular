@@ -227,6 +227,7 @@ namespace P.Application.Mapper
                 .Map(dest => dest.FechaSolicitud, src => src.FechaSolicitud)
                 .Map(dest => dest.FechaProgramada, src => src.FechaProgramada)
                 .Map(dest => dest.FechaCierre, src => src.FechaCierre)
+                .Map(dest => dest.CostoTotal, src => src.CostoTotal)
                 // Rubro G6: el activo con id, codigo, nombre, estado actual y categoria.
                 .Map(dest => dest.CodigoActivo, src => src.Activo.Codigo)
                 .Map(dest => dest.NombreActivo, src => src.Activo.Nombre)
