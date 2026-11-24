@@ -59,6 +59,9 @@ public interface IOrdenMantenimientoRepository
 
     Task<Repuesto?> GetRepuestoParaUsoAsync(int idRepuesto, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<RepuestoPendienteOrden>> GetRepuestosPendientesAsync(
+        int idOrden, CancellationToken cancellationToken = default);
+
     /// <summary>Ultimo correlativo usado, para armar el codigo ORD-AAAA-NNNN.</summary>
     Task<int> GetUltimoSecuencialAsync(CancellationToken cancellationToken = default);
 
@@ -86,6 +89,12 @@ public interface IOrdenMantenimientoRepository
     Task<RepuestoPendienteOrden> RegistrarRepuestoPendienteAsync(
         OrdenMantenimiento orden,
         RepuestoPendienteOrden pendiente,
+        HistorialEstadoOrden historial,
+        CancellationToken cancellationToken = default);
+
+    Task<OrdenMantenimiento> ReanudarConPendientesAsync(
+        OrdenMantenimiento orden,
+        IReadOnlyDictionary<int, decimal> costosUnitarios,
         HistorialEstadoOrden historial,
         CancellationToken cancellationToken = default);
 }

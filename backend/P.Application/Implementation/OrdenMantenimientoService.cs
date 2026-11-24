@@ -308,6 +308,73 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             $"Stock insuficiente. Disponible: {stockAntes}; requerido: {dto.Cantidad}. La orden quedó en espera.");
     }
 
+    public async Task<Result<OrdenMantenimientoDetailDto>> ReanudarAsync(
+        int id,
+        int idUsuario,
+        string rol,
+        CancellationToken cancellationToken = default)
+    {
+        if (id <= 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                400, "Bad Request", "El identificador debe ser mayor que cero.", "VALIDACION",
+                new Dictionary<string, string[]> { ["IdOrdenMantenimiento"] = ["El identificador debe ser mayor que cero."] });
+
+        var orden = await _repository.GetForTransitionAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+
+        if (orden.EstadoOrden.Nombre != EstadosOrden.EnEsperaDeRepuesto)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                409, "Conflict", "Solo una orden En Espera de Repuesto puede reanudarse.", "TRANSICION_INVALIDA");
+
+        _ = MaquinaEstadosOrden.ObtenerTransicion(
+            orden.EstadoOrden.Nombre, EstadosOrden.EnEjecucion, rol);
+
+        var pendientes = await _repository.GetRepuestosPendientesAsync(id, cancellationToken);
+        if (pendientes.Count == 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                409, "Conflict", "La orden no tiene repuestos pendientes para reanudar.", "SIN_REPUESTOS_PENDIENTES");
+
+        var costosUnitarios = new Dictionary<int, decimal>();
+        foreach (var grupo in pendientes.GroupBy(item => item.IdRepuesto))
+        {
+            var requerido = grupo.Sum(item => item.CantidadPendiente);
+            var repuesto = grupo.First().Repuesto;
+            if (repuesto.StockActual < requerido)
+                throw new P.Domain.Exceptions.StockInsuficienteException(
+                    repuesto.StockActual, requerido);
+
+            var costoUnitario = ObtenerPrecioProveedorRecomendado(repuesto);
+            if (costoUnitario is null)
+                return Result<OrdenMantenimientoDetailDto>.Failure(
+                    409, "Conflict", $"El repuesto {repuesto.Codigo} debe tener un proveedor para determinar su costo.", "PROVEEDOR_REQUERIDO");
+            costosUnitarios[repuesto.IdRepuesto] = costoUnitario.Value;
+        }
+
+        var idEstadoEjecucion = await _repository.GetIdEstadoPorNombreAsync(
+            EstadosOrden.EnEjecucion, cancellationToken);
+        if (idEstadoEjecucion is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                500, "Internal Server Error", "El catálogo de estados de la orden está incompleto.", "CATALOGO_ESTADO_INVALIDO");
+
+        var fecha = DateTime.UtcNow;
+        var idEstadoAnterior = orden.IdEstadoOrden;
+        orden.IdEstadoOrden = idEstadoEjecucion.Value;
+        await _repository.ReanudarConPendientesAsync(
+            orden,
+            costosUnitarios,
+            CrearHistorialOrden(
+                orden, idEstadoAnterior, idEstadoEjecucion.Value, idUsuario, fecha,
+                "Todos los repuestos pendientes fueron consumidos."),
+            cancellationToken);
+
+        _logger.LogInformation(
+            "Orden {IdOrden} reanudada por {IdUsuario}; {CantidadPendientes} pendientes consumidos",
+            id, idUsuario, pendientes.Count);
+        return await ObtenerDetalleActualizadoAsync(id, rol, cancellationToken, "Orden reanudada.");
+    }
+
     public async Task<Result<OrdenMantenimientoDetailDto>> DiagnosticarAsync(
         int id,
         OrdenDiagnosticoDto dto,

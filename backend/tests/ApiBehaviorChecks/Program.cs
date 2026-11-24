@@ -247,7 +247,7 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 85, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 39, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 40, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
     foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
@@ -259,7 +259,8 @@ try
         .Where(action => !action.MethodInfo.IsDefined(typeof(HttpGetAttribute)) && action.ControllerName != "Auth"
             && !(action.ControllerName == "OrdenMantenimiento"
                 && action.MethodInfo.Name is "AsignarTecnicoAsync" or "RegistrarHorasAsync" or "DiagnosticarAsync"
-                    or "IniciarEjecucionAsync" or "CancelarAsync" or "CompletarAsync" or "AgregarRepuestoAsync"))
+                    or "IniciarEjecucionAsync" or "CancelarAsync" or "CompletarAsync" or "AgregarRepuestoAsync"
+                    or "ReanudarAsync"))
         .ToArray();
     foreach (var action in businessWriteActions)
     {
@@ -663,6 +664,7 @@ try
     await TransicionesOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await EjecucionCancelacionChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await RepuestosOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    await ReanudarOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await CompletarOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     MaquinaEstadosOrdenChecks.Run(Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
@@ -762,6 +764,12 @@ public class FakeRepository : DispatchProxy
             if (method.Name == "GetRepuestoParaUsoAsync"
                 && (int)args![0]! == RepuestoParaUso?.IdRepuesto)
                 value = RepuestoParaUso;
+            if (method.Name == "GetRepuestosPendientesAsync")
+                value = RepuestosPendientes
+                    .Where(item => item.IdOrdenMantenimiento == (int)args![0]!
+                        && item.Estado == "Pendiente")
+                    .OrderBy(item => item.IdRepuestoPendienteOrden)
+                    .ToArray();
             if (method.Name == "GuardarTransicionAsync")
             {
                 var orden = (OrdenMantenimiento)args![0]!;
@@ -845,6 +853,54 @@ public class FakeRepository : DispatchProxy
                     Nombre = EstadosOrden.EnEsperaDeRepuesto
                 };
                 value = pendiente;
+            }
+            if (method.Name == "ReanudarConPendientesAsync")
+            {
+                var orden = (OrdenMantenimiento)args![0]!;
+                var costos = (IReadOnlyDictionary<int, decimal>)args[1]!;
+                var historial = (HistorialEstadoOrden)args[2]!;
+                var pendientes = RepuestosPendientes.Where(item =>
+                    item.IdOrdenMantenimiento == orden.IdOrdenMantenimiento
+                    && item.Estado == "Pendiente").ToArray();
+                foreach (var grupo in pendientes.GroupBy(item => item.IdRepuesto))
+                {
+                    var requerido = grupo.Sum(item => item.CantidadPendiente);
+                    var repuesto = grupo.First().Repuesto;
+                    if (repuesto.StockActual < requerido)
+                        throw new P.Domain.Exceptions.StockInsuficienteException(
+                            repuesto.StockActual, requerido);
+                }
+                orden.RepuestosUtilizados ??= new RepuestosUtilizados
+                {
+                    IdRepuestosUtilizados = 1,
+                    IdOrdenMantenimiento = orden.IdOrdenMantenimiento,
+                    FechaRegistro = DateTime.UtcNow
+                };
+                foreach (var pendiente in pendientes)
+                {
+                    var detalle = new DetalleRepuestoOrden
+                    {
+                        IdDetalleRepuestoOrden = RepuestosConsumidos.Count + 1,
+                        IdRepuestosUtilizados = orden.RepuestosUtilizados.IdRepuestosUtilizados,
+                        IdRepuesto = pendiente.IdRepuesto,
+                        Cantidad = pendiente.CantidadPendiente,
+                        CostoUnitarioAplicado = costos[pendiente.IdRepuesto],
+                        FechaUso = DateTime.UtcNow
+                    };
+                    orden.RepuestosUtilizados.CostoTotal += detalle.Subtotal;
+                    RepuestosConsumidos.Add(detalle);
+                    pendiente.Estado = "Atendido";
+                }
+                foreach (var grupo in pendientes.GroupBy(item => item.IdRepuesto))
+                    grupo.First().Repuesto.StockActual -= grupo.Sum(item => item.CantidadPendiente);
+                historial.IdHistorialEstadoOrden = HistorialOrdenes.Count + 1;
+                HistorialOrdenes.Add(historial);
+                orden.EstadoOrden = new EstadoOrden
+                {
+                    IdEstadoOrden = orden.IdEstadoOrden,
+                    Nombre = EstadosOrden.EnEjecucion
+                };
+                value = orden;
             }
             if (method.Name == "GetTecnicosElegiblesAsync")
             {

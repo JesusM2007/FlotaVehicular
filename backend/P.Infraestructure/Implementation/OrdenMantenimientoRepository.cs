@@ -206,6 +206,18 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             .Include(repuesto => repuesto.RepuestoProveedores)
             .SingleOrDefaultAsync(repuesto => repuesto.IdRepuesto == idRepuesto, cancellationToken);
 
+    public async Task<IReadOnlyList<RepuestoPendienteOrden>> GetRepuestosPendientesAsync(
+        int idOrden,
+        CancellationToken cancellationToken = default)
+        => await _context.RepuestoPendienteOrden
+            .AsNoTracking()
+            .Where(pendiente => pendiente.IdOrdenMantenimiento == idOrden
+                && pendiente.Estado == "Pendiente")
+            .Include(pendiente => pendiente.Repuesto)
+                .ThenInclude(repuesto => repuesto.RepuestoProveedores)
+            .OrderBy(pendiente => pendiente.IdRepuestoPendienteOrden)
+            .ToListAsync(cancellationToken);
+
     /// <summary>
     /// Ultimo correlativo usado, para que el servicio arme el codigo ORD-AAAA-NNNN.
     /// SQL: SELECT TOP 1 Codigo FROM OrdenMantenimiento ORDER BY IdOrdenMantenimiento DESC
@@ -378,6 +390,94 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return pendiente;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    public async Task<OrdenMantenimiento> ReanudarConPendientesAsync(
+        OrdenMantenimiento orden,
+        IReadOnlyDictionary<int, decimal> costosUnitarios,
+        HistorialEstadoOrden historial,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            var ordenEnEspera = await _context.OrdenMantenimiento.AnyAsync(
+                item => item.IdOrdenMantenimiento == orden.IdOrdenMantenimiento
+                    && item.EstadoOrden.Nombre == "En Espera de Repuesto",
+                cancellationToken);
+            if (!ordenEnEspera)
+                throw new ConflictException("La orden debe estar En Espera de Repuesto para reanudarla.");
+
+            var pendientes = await _context.RepuestoPendienteOrden
+                .Where(item => item.IdOrdenMantenimiento == orden.IdOrdenMantenimiento
+                    && item.Estado == "Pendiente")
+                .Include(item => item.Repuesto)
+                .OrderBy(item => item.IdRepuestoPendienteOrden)
+                .ToListAsync(cancellationToken);
+            if (pendientes.Count == 0)
+                throw new ConflictException("La orden no tiene repuestos pendientes para reanudar.");
+
+            foreach (var grupo in pendientes.GroupBy(item => item.IdRepuesto))
+            {
+                var requerido = grupo.Sum(item => item.CantidadPendiente);
+                var repuesto = grupo.First().Repuesto;
+                if (repuesto.StockActual < requerido)
+                    throw new StockInsuficienteException(repuesto.StockActual, requerido);
+                if (!costosUnitarios.ContainsKey(grupo.Key))
+                    throw new ConflictException("No se pudo determinar el costo del repuesto pendiente.");
+            }
+
+            var cabecera = await _context.RepuestosUtilizados.SingleOrDefaultAsync(
+                usados => usados.IdOrdenMantenimiento == orden.IdOrdenMantenimiento,
+                cancellationToken);
+            if (cabecera is null)
+            {
+                cabecera = new RepuestosUtilizados
+                {
+                    IdRepuestosUtilizados = await _context.RepuestosUtilizados.MaxAsync(
+                        usados => (int?)usados.IdRepuestosUtilizados, cancellationToken) + 1 ?? 1,
+                    IdOrdenMantenimiento = orden.IdOrdenMantenimiento,
+                    FechaRegistro = DateTime.UtcNow,
+                    CostoTotal = 0m
+                };
+                await _context.RepuestosUtilizados.AddAsync(cabecera, cancellationToken);
+            }
+
+            var siguienteDetalle = await _context.DetalleRepuestoOrden.MaxAsync(
+                item => (int?)item.IdDetalleRepuestoOrden, cancellationToken) ?? 0;
+            var fecha = DateTime.UtcNow;
+            foreach (var pendiente in pendientes)
+            {
+                var detalle = new DetalleRepuestoOrden
+                {
+                    IdDetalleRepuestoOrden = ++siguienteDetalle,
+                    IdRepuestosUtilizados = cabecera.IdRepuestosUtilizados,
+                    IdRepuesto = pendiente.IdRepuesto,
+                    Cantidad = pendiente.CantidadPendiente,
+                    CostoUnitarioAplicado = costosUnitarios[pendiente.IdRepuesto],
+                    FechaUso = fecha
+                };
+                cabecera.CostoTotal += detalle.Subtotal;
+                pendiente.Estado = "Atendido";
+                await _context.DetalleRepuestoOrden.AddAsync(detalle, cancellationToken);
+            }
+
+            foreach (var grupo in pendientes.GroupBy(item => item.IdRepuesto))
+                grupo.First().Repuesto.StockActual -= grupo.Sum(item => item.CantidadPendiente);
+
+            historial.IdHistorialEstadoOrden = await _context.HistorialEstadoOrden.MaxAsync(
+                item => (int?)item.IdHistorialEstadoOrden, cancellationToken) + 1 ?? 1;
+            await _context.HistorialEstadoOrden.AddAsync(historial, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return orden;
         }
         catch
         {
