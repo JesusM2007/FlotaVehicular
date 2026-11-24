@@ -60,6 +60,48 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             dto, pageNumber, pageSize, total);
     }
 
+    public async Task<Result<IReadOnlyList<HistorialEstadoOrdenDto>>> GetHistorialAsync(
+        int id, int pageNumber, int pageSize, int? idUsuarioSolicitante,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(new PaginationDto
+        {
+            PageNumber = pageNumber,
+            PageSize = pageSize
+        });
+        if (errors.Count > 0)
+            return Result<IReadOnlyList<HistorialEstadoOrdenDto>>.Failure(
+                400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+
+        var orden = await _repository.GetByIdAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<IReadOnlyList<HistorialEstadoOrdenDto>>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+        if (idUsuarioSolicitante.HasValue
+            && orden.IdUsuarioSolicitante != idUsuarioSolicitante.Value)
+            return Result<IReadOnlyList<HistorialEstadoOrdenDto>>.Failure(
+                403, "Forbidden", "No tiene permiso para consultar esta orden.", "ACCESO_DENEGADO");
+
+        var historial = await _repository.GetHistorialAsync(
+            id, pageNumber, pageSize, cancellationToken);
+        var total = await _repository.CountHistorialAsync(id, cancellationToken);
+        var dto = historial.Select(item => new HistorialEstadoOrdenDto
+        {
+            IdHistorialEstadoOrden = item.IdHistorialEstadoOrden,
+            IdOrdenMantenimiento = item.IdOrdenMantenimiento,
+            CodigoOrden = item.OrdenMantenimiento.Codigo,
+            EstadoAnterior = item.EstadoAnterior.Nombre,
+            EstadoNuevo = item.EstadoNuevo.Nombre,
+            IdUsuario = item.IdUsuario,
+            Usuario = item.Usuario.NombreCompleto,
+            FechaCambio = item.FechaCambio,
+            Observacion = item.Observacion
+        }).ToArray();
+
+        return Result<IReadOnlyList<HistorialEstadoOrdenDto>>.Paged(
+            dto, pageNumber, pageSize, total);
+    }
+
     public async Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(
         int id,
         int? idUsuarioSolicitante,

@@ -9,6 +9,10 @@ public interface IActivoService
 
     Task<Result<ActivoDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
+    Task<Result<IReadOnlyList<HistorialEstadoActivoDto>>> GetHistorialAsync(
+        int id, int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
+
     Task<Result<IReadOnlyList<ActivoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
     Task<Result<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);

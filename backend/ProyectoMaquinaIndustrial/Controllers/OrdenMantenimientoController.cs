@@ -53,6 +53,30 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta el historial de estados de una orden.</summary>
+    [HttpGet("{idOrdenMantenimiento:int}/historial")]
+    [Authorize(Roles = "Administrador,Coordinador/Técnico,Solicitante/Consulta")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<HistorialEstadoOrdenDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Consultar historial de una orden")]
+    [EndpointDescription("Devuelve cronológicamente los cambios de estado, usuario y observación. Solicitante/Consulta solo puede consultar sus propias órdenes.")]
+    public async Task<ActionResult<Result<IReadOnlyList<HistorialEstadoOrdenDto>>>> GetHistorialAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        int? idUsuarioSolicitante = User.IsInRole("Solicitante/Consulta")
+            ? int.Parse(User.FindFirst("sub")!.Value)
+            : null;
+        var response = await _service.GetHistorialAsync(
+            idOrdenMantenimiento, pageNumber, pageSize,
+            idUsuarioSolicitante, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Consulta el detalle de una orden.</summary>
     /// <param name="idOrdenMantenimiento" example="25">Identificador de la orden.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>

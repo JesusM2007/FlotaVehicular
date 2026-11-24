@@ -58,6 +58,27 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
         => _context.OrdenMantenimiento
             .CountAsync(orden => orden.IdUsuarioSolicitante == idUsuario, cancellationToken);
 
+    public async Task<IReadOnlyList<HistorialEstadoOrden>> GetHistorialAsync(
+        int idOrden, int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default)
+        => await _context.HistorialEstadoOrden
+            .AsNoTracking()
+            .Where(historial => historial.IdOrdenMantenimiento == idOrden)
+            .Include(historial => historial.OrdenMantenimiento)
+            .Include(historial => historial.EstadoAnterior)
+            .Include(historial => historial.EstadoNuevo)
+            .Include(historial => historial.Usuario)
+            .OrderByDescending(historial => historial.FechaCambio)
+            .ThenByDescending(historial => historial.IdHistorialEstadoOrden)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+    public Task<int> CountHistorialAsync(
+        int idOrden, CancellationToken cancellationToken = default)
+        => _context.HistorialEstadoOrden.CountAsync(
+            historial => historial.IdOrdenMantenimiento == idOrden, cancellationToken);
+
     public async Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         => await ReadQuery
             .Include(orden => orden.OrdenTecnicos)

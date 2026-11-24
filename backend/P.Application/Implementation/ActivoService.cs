@@ -48,6 +48,48 @@ public class ActivoService : IActivoService
         return Result<ActivoDetailDto>.Success(dto);
     }
 
+    public async Task<Result<IReadOnlyList<HistorialEstadoActivoDto>>> GetHistorialAsync(
+        int id, int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
+    {
+        var errors = DtoValidator.Validate(new PaginationDto
+        {
+            PageNumber = pageNumber,
+            PageSize = pageSize
+        });
+        if (errors.Count > 0)
+            return Result<IReadOnlyList<HistorialEstadoActivoDto>>.Failure(
+                400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+
+        var activo = await _repository.GetByIdAsync(id, null, cancellationToken);
+        if (activo is null)
+            return Result<IReadOnlyList<HistorialEstadoActivoDto>>.Failure(
+                404, "Not Found", "No se encontró el activo.", "NO_ENCONTRADO");
+
+        var historial = await _repository.GetHistorialAsync(
+            id, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken);
+        var total = await _repository.CountHistorialAsync(
+            id, idUsuarioSolicitante, cancellationToken);
+        var dto = historial.Select(item => new HistorialEstadoActivoDto
+        {
+            IdHistorialEstadoActivo = item.IdHistorialEstadoActivo,
+            IdActivo = item.IdActivo,
+            CodigoActivo = item.Activo.Codigo,
+            NombreActivo = item.Activo.Nombre,
+            EstadoAnterior = item.EstadoAnterior.Nombre,
+            EstadoNuevo = item.EstadoNuevo.Nombre,
+            IdUsuario = item.IdUsuario,
+            Usuario = item.Usuario.NombreCompleto,
+            IdOrdenMantenimiento = item.IdOrdenMantenimiento,
+            CodigoOrden = item.OrdenMantenimiento?.Codigo,
+            FechaCambio = item.FechaCambio,
+            Observacion = item.Observacion
+        }).ToArray();
+
+        return Result<IReadOnlyList<HistorialEstadoActivoDto>>.Paged(
+            dto, pageNumber, pageSize, total);
+    }
+
     public async Task<Result<IReadOnlyList<ActivoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var response = await _repository.GetAllOrderDescAsync(cancellationToken);

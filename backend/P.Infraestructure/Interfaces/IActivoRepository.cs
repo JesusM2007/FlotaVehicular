@@ -47,5 +47,13 @@ public interface IActivoRepository : IRepository<Activo, int>
 
     Task<Activo?> GetForUpdateAsync(int id, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<HistorialEstadoActivo>> GetHistorialAsync(
+        int idActivo, int pageNumber, int pageSize, int? idUsuarioSolicitante = null,
+        CancellationToken cancellationToken = default);
+
+    Task<int> CountHistorialAsync(
+        int idActivo, int? idUsuarioSolicitante = null,
+        CancellationToken cancellationToken = default);
+
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

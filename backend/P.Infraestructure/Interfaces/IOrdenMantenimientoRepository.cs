@@ -18,6 +18,12 @@ public interface IOrdenMantenimientoRepository
 
     Task<int> CountByUsuarioAsync(int idUsuario, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<HistorialEstadoOrden>> GetHistorialAsync(
+        int idOrden, int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default);
+
+    Task<int> CountHistorialAsync(int idOrden, CancellationToken cancellationToken = default);
+
     Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
     Task<OrdenMantenimiento?> GetForTransitionAsync(int id, CancellationToken cancellationToken = default);

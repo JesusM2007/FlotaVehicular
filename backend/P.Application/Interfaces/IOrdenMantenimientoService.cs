@@ -13,6 +13,10 @@ public interface IOrdenMantenimientoService
 
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetMisSolicitudesAsync(int idUsuario, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
 
+    Task<Result<IReadOnlyList<HistorialEstadoOrdenDto>>> GetHistorialAsync(
+        int id, int pageNumber, int pageSize, int? idUsuarioSolicitante,
+        CancellationToken cancellationToken = default);
+
     Task<Result<OrdenMantenimientoDetailDto>> GetByIdAsync(
         int id,
         int? idUsuarioSolicitante,

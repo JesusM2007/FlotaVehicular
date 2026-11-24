@@ -45,6 +45,36 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<HistorialEstadoActivo>> GetHistorialAsync(
+        int idActivo, int pageNumber, int pageSize, int? idUsuarioSolicitante = null,
+        CancellationToken cancellationToken = default)
+        => await _context.HistorialEstadoActivo
+            .AsNoTracking()
+            .Where(historial => historial.IdActivo == idActivo)
+            .Where(historial => !idUsuarioSolicitante.HasValue
+                || (historial.OrdenMantenimiento != null
+                    && historial.OrdenMantenimiento.IdUsuarioSolicitante == idUsuarioSolicitante.Value))
+            .Include(historial => historial.Activo)
+            .Include(historial => historial.EstadoAnterior)
+            .Include(historial => historial.EstadoNuevo)
+            .Include(historial => historial.Usuario)
+            .Include(historial => historial.OrdenMantenimiento)
+            .OrderByDescending(historial => historial.FechaCambio)
+            .ThenByDescending(historial => historial.IdHistorialEstadoActivo)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+    public Task<int> CountHistorialAsync(
+        int idActivo, int? idUsuarioSolicitante = null,
+        CancellationToken cancellationToken = default)
+        => _context.HistorialEstadoActivo.CountAsync(
+            historial => historial.IdActivo == idActivo
+                && (!idUsuarioSolicitante.HasValue
+                    || (historial.OrdenMantenimiento != null
+                        && historial.OrdenMantenimiento.IdUsuarioSolicitante == idUsuarioSolicitante.Value)),
+            cancellationToken);
+
     public async Task<bool> HasOrdenesAsync(int id, CancellationToken cancellationToken = default)
     {
         var result = await _context.OrdenMantenimiento.AnyAsync(orden => orden.IdActivo == id, cancellationToken);

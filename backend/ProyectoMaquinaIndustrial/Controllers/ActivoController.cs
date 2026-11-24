@@ -51,6 +51,24 @@ public class ActivoController : ApiControllerBase<ActivoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta el historial de estados de un activo.</summary>
+    [HttpGet("{idActivo:int}/historial")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<HistorialEstadoActivoDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Consultar historial de un activo")]
+    [EndpointDescription("Devuelve los cambios de estado del vehículo de forma paginada. Solicitante/Consulta solo recibe los cambios vinculados con sus propias solicitudes.")]
+    public async Task<ActionResult<Result<IReadOnlyList<HistorialEstadoActivoDto>>>> GetHistorialAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.GetHistorialAsync(
+            idActivo, pageNumber, pageSize, cancellationToken, IdUsuarioSolicitante);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Lista los activos ordenados por código descendente.</summary>
     /// <response code="200">Devuelve los activos ordenados.</response>
     [EndpointSummary("Listar activos en orden descendente")]
