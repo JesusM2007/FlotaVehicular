@@ -91,6 +91,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         }
 
         var dto = _mapper.Map<OrdenMantenimientoDetailDto>(response);
+        AplicarResumenCostos(dto, response);
         dto.AccionesDisponibles = string.IsNullOrWhiteSpace(rol)
             ? []
             : MaquinaEstadosOrden.ObtenerAccionesDisponibles(response.EstadoOrden.Nombre, rol);
@@ -611,6 +612,13 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         _ = MaquinaEstadosOrden.ObtenerTransicion(
             orden.EstadoOrden.Nombre, EstadosOrden.Completada, rol);
 
+        if (!orden.OrdenTecnicos.Any(tecnico => tecnico.HorasTrabajadas > 0m))
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                409, "Conflict", "Debe existir al menos un técnico con horas registradas antes de completar la orden.", "HORAS_REQUERIDAS");
+        if (orden.RepuestosPendientesOrden.Any(pendiente => pendiente.Estado == "Pendiente"))
+            return Result<OrdenMantenimientoDetailDto>.Failure(
+                409, "Conflict", "No se puede completar la orden mientras existan repuestos pendientes.", "REPUESTOS_PENDIENTES");
+
         var idEstadoCompletada = await _repository.GetIdEstadoPorNombreAsync(
             EstadosOrden.Completada, cancellationToken);
         if (idEstadoCompletada is null)
@@ -646,7 +654,8 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
 
         var costoManoObra = orden.OrdenTecnicos.Sum(
             tecnico => tecnico.HorasTrabajadas * tecnico.TarifaHoraAplicada);
-        var costoRepuestos = orden.RepuestosUtilizados?.CostoTotal ?? 0m;
+        var costoRepuestos = orden.RepuestosUtilizados?.DetallesRepuestoOrden.Sum(
+            detalle => detalle.Cantidad * detalle.CostoUnitarioAplicado) ?? 0m;
 
         orden.CostoTotal = costoManoObra + costoRepuestos;
         orden.FechaCierre = fecha;
@@ -751,8 +760,24 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
                 404, "Not Found", "La orden cambió durante la operación.", "NO_ENCONTRADO");
 
         var data = _mapper.Map<OrdenMantenimientoDetailDto>(updated);
+        AplicarResumenCostos(data, updated);
         data.AccionesDisponibles = MaquinaEstadosOrden.ObtenerAccionesDisponibles(updated.EstadoOrden.Nombre, rol);
         return Result<OrdenMantenimientoDetailDto>.Success(data, 200, "OK", mensaje);
+    }
+
+    private static void AplicarResumenCostos(
+        OrdenMantenimientoDetailDto dto,
+        OrdenMantenimiento orden)
+    {
+        dto.CantidadTecnicos = orden.OrdenTecnicos.Count;
+        dto.TotalHoras = orden.OrdenTecnicos.Sum(tecnico => tecnico.HorasTrabajadas);
+        dto.CostoManoObra = orden.OrdenTecnicos.Sum(
+            tecnico => tecnico.HorasTrabajadas * tecnico.TarifaHoraAplicada);
+        dto.SubtotalRepuestos = orden.RepuestosUtilizados?.DetallesRepuestoOrden.Sum(
+            detalle => detalle.Cantidad * detalle.CostoUnitarioAplicado) ?? 0m;
+        dto.CostoTotal = orden.EstadoOrden.Nombre == EstadosOrden.Completada
+            ? orden.CostoTotal
+            : dto.CostoManoObra + dto.SubtotalRepuestos;
     }
 
     private async Task<Result<OrdenMantenimientoDetailDto>> EjecutarTransicionAsync(
@@ -799,6 +824,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
                 404, "Not Found", "La orden cambió durante la operación.", "NO_ENCONTRADO");
 
         var data = _mapper.Map<OrdenMantenimientoDetailDto>(updated);
+        AplicarResumenCostos(data, updated);
         data.AccionesDisponibles = MaquinaEstadosOrden.ObtenerAccionesDisponibles(updated.EstadoOrden.Nombre, rol);
         return Result<OrdenMantenimientoDetailDto>.Success(data, 200, "OK", "Estado de la orden actualizado.");
     }
@@ -910,6 +936,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         // 8. Se vuelve a leer con relaciones para responder el detalle completo
         var created = await _repository.GetByIdAsync(entity.IdOrdenMantenimiento, cancellationToken);
         var data = _mapper.Map<OrdenMantenimientoDetailDto>(created!);
+        AplicarResumenCostos(data, created!);
         data.AccionesDisponibles = string.IsNullOrWhiteSpace(rol)
             ? []
             : MaquinaEstadosOrden.ObtenerAccionesDisponibles(created!.EstadoOrden.Nombre, rol);

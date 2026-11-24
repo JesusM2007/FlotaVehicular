@@ -19,7 +19,11 @@ public record class OrdenMantenimientoDetailDto
     public DateTime FechaSolicitud { get; set; }
     public DateTime? FechaProgramada { get; set; }
     public DateTime? FechaCierre { get; set; }
+    public decimal SubtotalRepuestos { get; set; }
+    public decimal CostoManoObra { get; set; }
     public decimal CostoTotal { get; set; }
+    public decimal TotalHoras { get; set; }
+    public int CantidadTecnicos { get; set; }
 
     // Activo relacionado (G6): id, codigo, nombre, estado actual y categoria.
     public int IdActivo { get; set; }

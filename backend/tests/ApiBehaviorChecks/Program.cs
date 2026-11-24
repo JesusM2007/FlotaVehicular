@@ -834,7 +834,7 @@ public class FakeRepository : DispatchProxy
                     CostoUnitarioAplicado = (decimal)args[3]!,
                     FechaUso = DateTime.UtcNow
                 };
-                _createdOrder.RepuestosUtilizados.CostoTotal += detalle.Subtotal;
+                _createdOrder.RepuestosUtilizados.DetallesRepuestoOrden.Add(detalle);
                 RepuestosConsumidos.Add(detalle);
                 value = detalle;
             }
@@ -887,7 +887,7 @@ public class FakeRepository : DispatchProxy
                         CostoUnitarioAplicado = costos[pendiente.IdRepuesto],
                         FechaUso = DateTime.UtcNow
                     };
-                    orden.RepuestosUtilizados.CostoTotal += detalle.Subtotal;
+                    orden.RepuestosUtilizados.DetallesRepuestoOrden.Add(detalle);
                     RepuestosConsumidos.Add(detalle);
                     pendiente.Estado = "Atendido";
                 }

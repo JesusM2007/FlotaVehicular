@@ -127,7 +127,7 @@ public static class ReanudarOrdenChecks
                 && fixture.RepuestosPendientes.All(item => item.Estado == "Atendido")
                 && fixture.RepuestosConsumidos.Count == 3
                 && fixture.RepuestosConsumidos.Sum(item => item.Subtotal) == 290m
-                && orden.RepuestosUtilizados.CostoTotal == 290m,
+                && orden.RepuestosUtilizados.DetallesRepuestoOrden.Sum(item => item.Subtotal) == 290m,
                 "Reanudar no consumió conjuntamente todos los pendientes.");
             check(fixture.HistorialOrdenes.Count == 1
                 && fixture.HistorialOrdenes[0].IdEstadoAnterior == 6

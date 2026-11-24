@@ -93,7 +93,7 @@ public static class RepuestosOrdenChecks
             check(fixture.RepuestoParaUso.StockActual == 8m
                 && fixture.RepuestosConsumidos.Count == 1
                 && fixture.RepuestosConsumidos[0].Cantidad == 2m
-                && orden.RepuestosUtilizados.CostoTotal == 200m,
+                && orden.RepuestosUtilizados.DetallesRepuestoOrden.Sum(item => item.Subtotal) == 200m,
                 "El consumo no actualizó inventario y costo dentro del registro.");
             check(fixture.HistorialOrdenes.Count == 0
                 && orden.EstadoOrden.Nombre == EstadosOrden.EnEjecucion,

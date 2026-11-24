@@ -24,6 +24,7 @@ public static class CompletarOrdenChecks
         var costoOriginal = orden.CostoTotal;
         var tecnicosOriginales = orden.OrdenTecnicos;
         var repuestosOriginales = orden.RepuestosUtilizados;
+        var pendientesOriginales = orden.RepuestosPendientesOrden;
         var coordinador = tokens.CreateToken(2, "coordinador", "Coordinador", RolesOrden.CoordinadorTecnico).Token;
         var administrador = tokens.CreateToken(1, "admin", "Administrador", RolesOrden.Administrador).Token;
         var solicitante = tokens.CreateToken(3, "solicitante", "Solicitante", "Solicitante/Consulta").Token;
@@ -44,6 +45,17 @@ public static class CompletarOrdenChecks
                 check(body.GetProperty("codigo").GetString() == codigo,
                     "Completar: código de error incorrecto.");
             return body;
+        }
+
+        async Task<JsonElement> Get(string path, int status, string token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var response = await client.SendAsync(request);
+            var text = await response.Content.ReadAsStringAsync();
+            check((int)response.StatusCode == status,
+                $"Costos abiertos: {path}: esperaba {status}, recibió {response.StatusCode}: {text}");
+            return JsonDocument.Parse(text).RootElement.Clone();
         }
 
         static void EstadoOrden(OrdenMantenimiento orden, int id, string nombre)
@@ -76,14 +88,55 @@ public static class CompletarOrdenChecks
             {
                 IdRepuestosUtilizados = 1,
                 IdOrdenMantenimiento = 13,
-                CostoTotal = 75.25m
+                DetallesRepuestoOrden =
+                [
+                    new DetalleRepuestoOrden
+                    {
+                        IdDetalleRepuestoOrden = 1,
+                        IdRepuestosUtilizados = 1,
+                        IdRepuesto = 10,
+                        Cantidad = 1m,
+                        CostoUnitarioAplicado = 75.25m
+                    }
+                ]
             };
+            orden.RepuestosPendientesOrden = [];
 
             const string completar = "api/OrdenesMantenimiento/13/completar";
             await Post(completar, 401, null, "AUTENTICACION_REQUERIDA");
             await Post(completar, 403, administrador, "ACCESO_DENEGADO");
             await Post(completar, 403, solicitante, "ACCESO_DENEGADO");
             await Post("api/OrdenesMantenimiento/999999/completar", 404, coordinador, "NO_ENCONTRADO");
+
+            orden.OrdenTecnicos =
+            [
+                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 7, HorasTrabajadas = 0m, TarifaHoraAplicada = 10m }
+            ];
+            await Post(completar, 409, coordinador, "HORAS_REQUERIDAS");
+            orden.OrdenTecnicos =
+            [
+                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 7, HorasTrabajadas = 2m, TarifaHoraAplicada = 10m },
+                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 8, HorasTrabajadas = 1.5m, TarifaHoraAplicada = 20m }
+            ];
+            orden.RepuestosPendientesOrden.Add(new RepuestoPendienteOrden
+            {
+                IdRepuestoPendienteOrden = 1,
+                IdOrdenMantenimiento = 13,
+                IdRepuesto = 10,
+                CantidadPendiente = 1m,
+                Estado = "Pendiente"
+            });
+            await Post(completar, 409, coordinador, "REPUESTOS_PENDIENTES");
+            orden.RepuestosPendientesOrden.Clear();
+
+            var abierta = (await Get("api/OrdenesMantenimiento/13", 200, coordinador)).GetProperty("data");
+            check(abierta.GetProperty("cantidadTecnicos").GetInt32() == 2
+                && abierta.GetProperty("totalHoras").GetDecimal() == 3.5m
+                && abierta.GetProperty("costoManoObra").GetDecimal() == 50m
+                && abierta.GetProperty("subtotalRepuestos").GetDecimal() == 75.25m
+                && abierta.GetProperty("costoTotal").GetDecimal() == 125.25m
+                && orden.CostoTotal == 0m,
+                "El detalle abierto no calculó los costos o los persistió antes del cierre.");
 
             var completada = (await Post(completar, 200, coordinador)).GetProperty("data");
             check(completada.GetProperty("nombreEstadoOrden").GetString() == EstadosOrden.Completada
@@ -92,6 +145,8 @@ public static class CompletarOrdenChecks
                 "Completar no cerró el flujo ni liberó el activo.");
             check(completada.GetProperty("costoTotal").GetDecimal() == 125.25m,
                 "Completar no sumó mano de obra y repuestos.");
+            check(orden.CostoTotal == 125.25m,
+                "Completar no fijó el costo total en la orden cerrada.");
             check(completada.GetProperty("fechaCierre").GetDateTime().Kind == DateTimeKind.Utc,
                 "Completar no registró FechaCierre en UTC.");
             check(fixture.HistorialOrdenes.Count == 1
@@ -141,6 +196,7 @@ public static class CompletarOrdenChecks
             orden.CostoTotal = costoOriginal;
             orden.OrdenTecnicos = tecnicosOriginales;
             orden.RepuestosUtilizados = repuestosOriginales;
+            orden.RepuestosPendientesOrden = pendientesOriginales;
             fixture.HistorialOrdenes.Clear();
             fixture.HistorialActivos.Clear();
             fixture.ExisteOtraOrdenActiva = false;

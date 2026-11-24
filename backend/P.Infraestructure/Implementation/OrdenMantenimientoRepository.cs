@@ -59,7 +59,13 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             .CountAsync(orden => orden.IdUsuarioSolicitante == idUsuario, cancellationToken);
 
     public async Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-        => await ReadQuery.SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
+        => await ReadQuery
+            .Include(orden => orden.OrdenTecnicos)
+            .Include(orden => orden.RepuestosUtilizados)
+                .ThenInclude(usados => usados.DetallesRepuestoOrden)
+            .Include(orden => orden.RepuestosPendientesOrden)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
 
     public Task<OrdenMantenimiento?> GetForTransitionAsync(int id, CancellationToken cancellationToken = default)
         => _context.OrdenMantenimiento
@@ -68,6 +74,9 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
                 .ThenInclude(activo => activo.EstadoActivo)
             .Include(orden => orden.OrdenTecnicos)
             .Include(orden => orden.RepuestosUtilizados)
+                .ThenInclude(usados => usados.DetallesRepuestoOrden)
+            .Include(orden => orden.RepuestosPendientesOrden)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
 
     public async Task<IReadOnlyList<TecnicoEspecialidad>> GetTecnicosElegiblesAsync(
@@ -350,7 +359,6 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
                 CostoUnitarioAplicado = costoUnitario,
                 FechaUso = DateTime.UtcNow
             };
-            cabecera.CostoTotal += detalle.Subtotal;
             await _context.DetalleRepuestoOrden.AddAsync(detalle, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -464,7 +472,6 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
                     CostoUnitarioAplicado = costosUnitarios[pendiente.IdRepuesto],
                     FechaUso = fecha
                 };
-                cabecera.CostoTotal += detalle.Subtotal;
                 pendiente.Estado = "Atendido";
                 await _context.DetalleRepuestoOrden.AddAsync(detalle, cancellationToken);
             }
