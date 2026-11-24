@@ -63,7 +63,9 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             .Include(orden => orden.OrdenTecnicos)
             .Include(orden => orden.RepuestosUtilizados)
                 .ThenInclude(usados => usados.DetallesRepuestoOrden)
+                    .ThenInclude(detalle => detalle.Repuesto)
             .Include(orden => orden.RepuestosPendientesOrden)
+                .ThenInclude(pendiente => pendiente.Repuesto)
             .AsSplitQuery()
             .SingleOrDefaultAsync(orden => orden.IdOrdenMantenimiento == id, cancellationToken);
 

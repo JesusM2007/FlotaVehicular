@@ -59,7 +59,8 @@ public static class SeguridadChecks
             if (catalogoPrivado || action.ControllerName == "Usuario"
                 || (method != HttpMethod.Get && action.ControllerName == "Activo")
                 || (action.ControllerName == "OrdenMantenimiento" && method == HttpMethod.Get
-                    && action.MethodInfo.Name is not ("GetByIdAsync" or "GetMisSolicitudesAsync" or "GetTecnicosAsignadosAsync")))
+                    && action.MethodInfo.Name is not ("GetByIdAsync" or "GetMisSolicitudesAsync"
+                        or "GetTecnicosAsignadosAsync" or "GetRepuestosAsync")))
                 await Send(method, path, 403, solicitante);
             if (method == HttpMethod.Get && catalogoPrivado)
                 await Send(method, path, action.MethodInfo.Name is "GetByIdAsync" or "CompararProveedoresAsync" ? 404 : 200, coordinador);

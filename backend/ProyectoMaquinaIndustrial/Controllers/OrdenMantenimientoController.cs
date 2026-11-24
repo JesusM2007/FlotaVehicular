@@ -246,6 +246,26 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Consulta los repuestos consumidos y pendientes de una orden.</summary>
+    [HttpGet("{idOrdenMantenimiento:int}/repuestos")]
+    [Authorize(Roles = "Administrador,Coordinador/Técnico,Solicitante/Consulta")]
+    [ProducesResponseType(typeof(Result<OrdenRepuestosResumenDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Consultar repuestos de una orden")]
+    [EndpointDescription("Separa las líneas consumidas de las pendientes. Devuelve el costo histórico y subtotal de cada consumo, el stock disponible y el subtotal total sin sumar pendientes. Solicitante/Consulta solo puede consultar sus propias órdenes.")]
+    public async Task<ActionResult<Result<OrdenRepuestosResumenDto>>> GetRepuestosAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento,
+        CancellationToken cancellationToken = default)
+    {
+        int? idUsuarioSolicitante = User.IsInRole("Solicitante/Consulta")
+            ? int.Parse(User.FindFirst("sub")!.Value)
+            : null;
+        var response = await _service.GetRepuestosAsync(
+            idOrdenMantenimiento, idUsuarioSolicitante, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Reanuda una orden cuando existe stock para todos sus pendientes.</summary>
     [HttpPost("{idOrdenMantenimiento:int}/reanudar")]
     [Authorize(Roles = "Coordinador/Técnico")]

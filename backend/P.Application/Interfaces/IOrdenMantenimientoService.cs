@@ -23,6 +23,9 @@ public interface IOrdenMantenimientoService
 
     Task<Result<OrdenTecnicosResumenDto>> GetTecnicosAsignadosAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default);
 
+    Task<Result<OrdenRepuestosResumenDto>> GetRepuestosAsync(
+        int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default);
+
     Task<Result<OrdenTecnicoDto>> AsignarTecnicoAsync(int id, OrdenTecnicoCreateDto dto, CancellationToken cancellationToken = default);
 
     Task<Result<OrdenTecnicoDto>> RegistrarHorasAsync(int id, int idTecnico, OrdenTecnicoHorasDto dto, CancellationToken cancellationToken = default);

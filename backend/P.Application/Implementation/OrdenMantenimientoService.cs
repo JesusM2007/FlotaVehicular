@@ -138,6 +138,69 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         });
     }
 
+    public async Task<Result<OrdenRepuestosResumenDto>> GetRepuestosAsync(
+        int id,
+        int? idUsuarioSolicitante,
+        CancellationToken cancellationToken = default)
+    {
+        var orden = await _repository.GetByIdAsync(id, cancellationToken);
+        if (orden is null)
+            return Result<OrdenRepuestosResumenDto>.Failure(
+                404, "Not Found", "No se encontró la orden.", "NO_ENCONTRADO");
+        if (idUsuarioSolicitante.HasValue
+            && orden.IdUsuarioSolicitante != idUsuarioSolicitante.Value)
+        {
+            _logger.LogWarning(
+                "El usuario {IdUsuario} intentó consultar repuestos de la orden {IdOrden} sin permiso",
+                idUsuarioSolicitante.Value, id);
+            return Result<OrdenRepuestosResumenDto>.Failure(
+                403, "Forbidden", "No tiene permiso para consultar esta orden.", "ACCESO_DENEGADO");
+        }
+
+        var consumidos = orden.RepuestosUtilizados?.DetallesRepuestoOrden
+            .OrderBy(detalle => detalle.FechaUso)
+            .ThenBy(detalle => detalle.IdDetalleRepuestoOrden)
+            .Select(detalle => new OrdenRepuestoDetalleDto
+            {
+                IdRepuesto = detalle.IdRepuesto,
+                Codigo = detalle.Repuesto.Codigo,
+                Nombre = detalle.Repuesto.Nombre,
+                UnidadMedida = detalle.Repuesto.UnidadMedida,
+                Cantidad = detalle.Cantidad,
+                StockDisponible = detalle.Repuesto.StockActual,
+                CostoUnitarioAplicado = detalle.CostoUnitarioAplicado,
+                Subtotal = detalle.Cantidad * detalle.CostoUnitarioAplicado,
+                Estado = "Consumido"
+            })
+            .ToArray() ?? [];
+
+        var pendientes = orden.RepuestosPendientesOrden
+            .Where(pendiente => pendiente.Estado == "Pendiente")
+            .OrderBy(pendiente => pendiente.FechaSolicitud)
+            .ThenBy(pendiente => pendiente.IdRepuestoPendienteOrden)
+            .Select(pendiente => new OrdenRepuestoDetalleDto
+            {
+                IdRepuesto = pendiente.IdRepuesto,
+                Codigo = pendiente.Repuesto.Codigo,
+                Nombre = pendiente.Repuesto.Nombre,
+                UnidadMedida = pendiente.Repuesto.UnidadMedida,
+                Cantidad = pendiente.CantidadPendiente,
+                StockDisponible = pendiente.Repuesto.StockActual,
+                CostoUnitarioAplicado = null,
+                Subtotal = 0m,
+                Estado = "Pendiente"
+            })
+            .ToArray();
+
+        return Result<OrdenRepuestosResumenDto>.Success(new OrdenRepuestosResumenDto
+        {
+            IdOrdenMantenimiento = id,
+            Consumidos = consumidos,
+            Pendientes = pendientes,
+            SubtotalRepuestos = consumidos.Sum(detalle => detalle.Subtotal)
+        });
+    }
+
     public async Task<Result<OrdenTecnicoDto>> AsignarTecnicoAsync(int id, OrdenTecnicoCreateDto dto, CancellationToken cancellationToken = default)
     {
         var errors = DtoValidator.Validate(dto).ToDictionary(e => e.Key, e => e.Value);
