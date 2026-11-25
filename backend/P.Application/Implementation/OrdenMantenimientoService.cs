@@ -35,6 +35,30 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Success(dto);
     }
 
+    public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> BuscarAsync(
+        int? idEstadoOrden, int? idActivo, int pageNumber, int pageSize,
+        int? idUsuarioSolicitante, CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(new PaginationDto
+        {
+            PageNumber = pageNumber,
+            PageSize = pageSize
+        }).ToDictionary(error => error.Key, error => error.Value);
+        if (idEstadoOrden <= 0)
+            errors[nameof(idEstadoOrden)] = ["El identificador debe ser mayor que cero."];
+        if (idActivo <= 0)
+            errors[nameof(idActivo)] = ["El identificador debe ser mayor que cero."];
+
+        if (errors.Count > 0)
+            return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Failure(
+                400, "Bad Request", "Los filtros o la paginación no son válidos.", "VALIDACION", errors);
+
+        var (ordenes, total) = await _repository.BuscarAsync(
+            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken);
+        var dto = _mapper.Map<List<OrdenMantenimientoListDto>>(ordenes);
+        return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Paged(dto, pageNumber, pageSize, total);
+    }
+
     public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetMisSolicitudesAsync(
     int idUsuario, int pageNumber, int pageSize,
     CancellationToken cancellationToken = default)

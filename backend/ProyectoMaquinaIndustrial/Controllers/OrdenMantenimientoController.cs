@@ -35,6 +35,32 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Busca órdenes con filtros combinados y paginación.</summary>
+    [HttpGet("buscar")]
+    [Authorize(Roles = "Administrador,Coordinador/Técnico,Solicitante/Consulta")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [EndpointSummary("Buscar ordenes con filtros y paginacion")]
+    [EndpointDescription("Filtra por estado y activo antes de paginar. Solicitante/Consulta solo recibe sus órdenes. Tamaño de página entre 1 y 50.")]
+    public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> BuscarAsync(
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int? idEstadoOrden = null,
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int? idActivo = null,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        if (!int.TryParse(User.FindFirst("sub")?.Value, out var idUsuario) || idUsuario <= 0)
+            return Unauthorized(Result<IReadOnlyList<OrdenMantenimientoListDto>>.Failure(
+                401, "Unauthorized", "El token no identifica al usuario.", "AUTENTICACION_REQUERIDA"));
+
+        int? idUsuarioSolicitante = User.IsInRole("Solicitante/Consulta") ? idUsuario : null;
+        var response = await _service.BuscarAsync(
+            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Consulta las órdenes del usuario autenticado.</summary>
     [HttpGet("mis-solicitudes")]
     [Authorize(Roles = "Solicitante/Consulta")]
