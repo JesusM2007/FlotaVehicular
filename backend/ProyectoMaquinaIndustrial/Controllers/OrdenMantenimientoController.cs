@@ -498,8 +498,9 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     [ProducesResponseType(typeof(Result<OrdenMantenimientoDetailDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
     [EndpointSummary("Crear solicitud de mantenimiento")]
-    [EndpointDescription("Registra una nueva solicitud. El estado se asigna siempre en \"Solicitada\" y el usuario solicitante se obtiene del token. Responde 404 si el activo o el tipo de mantenimiento no existen.")]
+    [EndpointDescription("Registra una solicitud en estado Solicitada con el usuario del token. Las órdenes preventivas se generan mediante su acción especializada (409). Responde 404 si el activo o el tipo de mantenimiento no existen.")]
     public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> AddAsync([FromBody] OrdenMantenimientoCreateDto solicitud, CancellationToken cancellationToken = default)
     {
         var idUsuarioSolicitante = int.Parse(User.FindFirst("sub")!.Value);

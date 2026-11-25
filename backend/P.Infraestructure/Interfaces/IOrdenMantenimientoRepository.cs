@@ -61,8 +61,6 @@ public interface IOrdenMantenimientoRepository
     // ----- Verificaciones de relaciones: las necesita el servicio al crear la solicitud -----
     Task<bool> ActivoExistsAsync(int idActivo, CancellationToken cancellationToken = default);
 
-    Task<bool> TipoMantenimientoExistsAsync(int idTipoMantenimiento, CancellationToken cancellationToken = default);
-
     Task<bool> UsuarioExistsAsync(int idUsuario, CancellationToken cancellationToken = default);
 
     /// <summary>Resuelve el id de un estado por su nombre; null si el catalogo no lo tiene.</summary>

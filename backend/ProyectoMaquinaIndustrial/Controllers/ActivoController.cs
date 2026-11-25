@@ -271,7 +271,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
     [EndpointDescription("Baja lógica: marca Eliminado, registra FechaBaja y pasa el estado a Dado de Baja. Responde 409 si tiene órdenes asociadas, incluso cerradas.")]
     public async Task<ActionResult<Result<bool>>> DarDeBajaAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo, CancellationToken cancellationToken = default)
     {
-        var response = await _service.DarDeBajaAsync(idActivo, cancellationToken);
+        var response = await _service.DarDeBajaAsync(idActivo, int.Parse(User.FindFirst("sub")!.Value), cancellationToken);
         return StatusCode(response.Status, response);
     }
 
@@ -290,7 +290,7 @@ public class ActivoController : ApiControllerBase<ActivoController>
         [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idActivo,
         [FromBody] ActivoEstadoUpdateDto estado, CancellationToken cancellationToken = default)
     {
-        var response = await _service.CambiarEstadoAsync(idActivo, estado, cancellationToken);
+        var response = await _service.CambiarEstadoAsync(idActivo, estado, int.Parse(User.FindFirst("sub")!.Value), cancellationToken);
         return StatusCode(response.Status, response);
     }
 

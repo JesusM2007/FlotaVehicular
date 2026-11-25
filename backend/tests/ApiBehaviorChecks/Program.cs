@@ -745,6 +745,7 @@ public class FakeRepository : DispatchProxy
         if (resultType == typeof(int) || resultType == typeof(int?)) value = 12;
         else if (resultType == typeof(Dictionary<int, int>)) value = new Dictionary<int, int>();
         else if (resultType == typeof(bool)) value = false;
+        else if (resultType == typeof(ResultadoCambioEstadoActivo)) value = ResultadoCambioEstadoActivo.NoEncontrado;
         else if (resultType.IsGenericType && resultType.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
             value = Array.CreateInstance(resultType.GetGenericArguments()[0], 0);
         else if (resultType == typeof(Activo) && method.Name == "GetByIdAsync")
@@ -759,8 +760,10 @@ public class FakeRepository : DispatchProxy
         }
         if (method.DeclaringType == typeof(IOrdenMantenimientoRepository))
         {
-            if (method.Name is "ActivoExistsAsync" or "TipoMantenimientoExistsAsync")
+            if (method.Name == "ActivoExistsAsync")
                 value = (int)args![0]! == 1;
+            if (method.Name == "GetTipoMantenimientoAsync" && (int)args![0]! == 1)
+                value = new TipoMantenimiento { IdTipoMantenimiento = 1, Modalidad = "Correctivo" };
             if (method.Name == "UsuarioExistsAsync")
                 value = (int)args![0]! is 1 or 2 or 3;
             if (method.Name == "GetIdEstadoPorNombreAsync")

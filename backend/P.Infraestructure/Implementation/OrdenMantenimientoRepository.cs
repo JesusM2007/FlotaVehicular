@@ -264,9 +264,6 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
     public Task<bool> ActivoExistsAsync(int idActivo, CancellationToken cancellationToken = default)
         => _context.Activo.AnyAsync(activo => activo.IdActivo == idActivo && !activo.Eliminado, cancellationToken);
 
-    public Task<bool> TipoMantenimientoExistsAsync(int idTipoMantenimiento, CancellationToken cancellationToken = default)
-        => _context.TipoMantenimiento.AnyAsync(tipo => tipo.IdTipoMantenimiento == idTipoMantenimiento, cancellationToken);
-
     public Task<bool> UsuarioExistsAsync(int idUsuario, CancellationToken cancellationToken = default)
         => _context.Usuario.AnyAsync(usuario => usuario.IdUsuario == idUsuario && usuario.Activo, cancellationToken);
 

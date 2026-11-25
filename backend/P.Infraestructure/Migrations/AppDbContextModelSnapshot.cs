@@ -58,6 +58,9 @@ namespace P.Infraestructure.Migrations
                     b.Property<DateTime?>("FechaBaja")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FechaRegistro")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("IdCategoriaActivo")
                         .HasColumnType("int");
 

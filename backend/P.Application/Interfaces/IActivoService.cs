@@ -47,9 +47,9 @@ public interface IActivoService
     Task<Result<ActivoDetailDto>> ActualizarAsync(int id, ActivoCreateDto activo, CancellationToken cancellationToken = default);
 
     /// <summary>Baja logica. 404 si no existe; 409 si tiene órdenes asociadas.</summary>
-    Task<Result<bool>> DarDeBajaAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<bool>> DarDeBajaAsync(int id, int idUsuario, CancellationToken cancellationToken = default);
 
-    Task<Result<ActivoDetailDto>> CambiarEstadoAsync(int id, ActivoEstadoUpdateDto estado, CancellationToken cancellationToken = default);
+    Task<Result<ActivoDetailDto>> CambiarEstadoAsync(int id, ActivoEstadoUpdateDto estado, int idUsuario, CancellationToken cancellationToken = default);
 
     Task<Result<string>> UploadImageAsync(int id, Stream content, string fileName, long length, CancellationToken cancellationToken = default);
 }

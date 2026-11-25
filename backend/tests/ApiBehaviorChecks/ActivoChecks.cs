@@ -68,10 +68,18 @@ public static class ActivoChecks
         await Send(HttpMethod.Put, path + "/estado", new { Estado = "En Mantenimiento" }, 400);
         await Send(HttpMethod.Put, path + "/estado", new { }, 400);
         await Send(HttpMethod.Put, "api/Activos/999/estado", new { Estado = "Fuera de Servicio" }, 404);
-        var updated = await Send(HttpMethod.Put, path + "/estado", new { Estado = "Fuera de Servicio" }, 200);
+        var updated = await Send(HttpMethod.Put, path + "/estado",
+            new { Estado = "Fuera de Servicio", Observacion = "Revisión requerida", IdUsuario = 99 }, 200);
         check(updated.GetProperty("data").GetProperty("nombreEstado").GetString() == "Fuera de Servicio", "El estado no se guardó");
 
         var activo = FakeActivoRepository.Data.Single();
+        var cambio = activo.HistorialesEstadoActivo.Single();
+        check(cambio.IdEstadoAnterior == 1 && cambio.IdEstadoNuevo == 3 && cambio.IdUsuario == 1
+            && cambio.Observacion == "Revisión requerida" && cambio.IdOrdenMantenimiento is null,
+            "El historial administrativo no registró la transición, la observación o el usuario autenticado.");
+        check(activo.FechaRegistro is not null, "El vehículo nuevo debe conservar su fecha de registro.");
+        await Send(HttpMethod.Put, path + "/estado", new { Estado = "Fuera de Servicio" }, 200);
+        check(activo.HistorialesEstadoActivo.Count == 1, "Un cambio repetido generó otro evento.");
         activo.OrdenesMantenimiento.Add(new OrdenMantenimiento { IdOrdenMantenimiento = 1, IdActivo = id, Codigo = "ORD-001",
             FechaSolicitud = DateTime.Today.AddDays(-2), Prioridad = "Alta", TipoMantenimiento = new TipoMantenimiento { Nombre = "Preventivo" },
             EstadoOrden = new EstadoOrden { Nombre = "Solicitada" } });
@@ -146,6 +154,8 @@ public static class ActivoChecks
         activo.OrdenesMantenimiento.Clear();
         await Send(HttpMethod.Delete, path, null, 200);
         check(activo.Eliminado && activo.FechaBaja is not null, "La baja lógica no se persistió");
+        check(activo.HistorialesEstadoActivo.Last().IdEstadoNuevo == 4
+            && activo.HistorialesEstadoActivo.Last().IdUsuario == 1, "La baja lógica no registró el usuario en el historial.");
         await Send(HttpMethod.Get, path, null, 404);
         await Send(HttpMethod.Delete, path, null, 404);
         await Send(HttpMethod.Put, path + "/estado", new { Estado = "Fuera de Servicio" }, 404);

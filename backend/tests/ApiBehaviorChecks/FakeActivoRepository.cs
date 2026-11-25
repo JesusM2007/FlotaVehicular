@@ -1,6 +1,7 @@
 using System.Reflection;
 using P.Domain.Entities;
 using P.Domain.MaintenanceOrders;
+using P.Infraestructure.Interfaces;
 
 // Mantiene las pruebas generales existentes y habilita datos para el flujo completo de Activos.
 public class FakeActivoRepository : FakeRepository
@@ -52,9 +53,6 @@ public class FakeActivoRepository : FakeRepository
                 : entity,
             "GetForUpdateAsync" => entity,
             "GetIdEstadoPorNombreAsync" => (int?)((string)args![0]! switch { "Operativo" => 1, "Fuera de Servicio" => 3, "Dado de Baja" => 4, _ => 0 }),
-            "HasOrdenesAsync" => entity!.OrdenesMantenimiento.Any(),
-            "HasOrdenesAbiertasAsync" => entity!.OrdenesMantenimiento.Any(o => o.EstadoOrden.Nombre is not
-                (EstadosOrden.Completada or EstadosOrden.Rechazada or EstadosOrden.Cancelada)),
             "CategoriaActivoExistsAsync" => id == 1,
             "CodigoExistsAsync" => Data.Any(a => a.Codigo == (string)args![0]! && a.IdActivo != (int?)args[1]),
             "CountOrdenesByActivoAsync" => Data.Where(a => ((int[])args![0]!).Contains(a.IdActivo))
@@ -84,15 +82,36 @@ public class FakeActivoRepository : FakeRepository
             var updated = (Activo)args![0]!;
             var index = Data.FindIndex(a => a.IdActivo == updated.IdActivo);
             updated.OrdenesMantenimiento = Data[index].OrdenesMantenimiento;
+            updated.HistorialesEstadoActivo = Data[index].HistorialesEstadoActivo;
+            updated.LecturasUsoActivo = Data[index].LecturasUsoActivo;
             Data[index] = updated;
             value = true;
         }
-        if (name == "DarDeBajaAsync")
+        if (name == "GuardarEstadoAdministrativoAsync")
         {
-            entity!.Eliminado = true;
-            entity.FechaBaja = (DateTime)args![2]!;
-            entity.IdEstadoActivo = (int)args[1]!;
-            value = true;
+            if (entity is null)
+                return Task.FromResult(ResultadoCambioEstadoActivo.NoEncontrado);
+            var baja = (bool)args![3]!;
+            if (entity.OrdenesMantenimiento.Any(o => baja || o.EstadoOrden.Nombre is not
+                (EstadosOrden.Completada or EstadosOrden.Rechazada or EstadosOrden.Cancelada)))
+                return Task.FromResult(ResultadoCambioEstadoActivo.TieneOrdenes);
+            var nuevo = (int)args[1]!;
+            if (!baja && entity.IdEstadoActivo == nuevo)
+                return Task.FromResult(ResultadoCambioEstadoActivo.Guardado);
+
+            var fecha = DateTime.UtcNow;
+            entity.HistorialesEstadoActivo.Add(new HistorialEstadoActivo
+            {
+                IdActivo = id, IdEstadoAnterior = entity.IdEstadoActivo, IdEstadoNuevo = nuevo,
+                IdUsuario = (int)args[2]!, FechaCambio = fecha, Observacion = (string?)args[4]
+            });
+            entity.IdEstadoActivo = nuevo;
+            if (baja)
+            {
+                entity.Eliminado = true;
+                entity.FechaBaja = fecha;
+            }
+            return Task.FromResult(ResultadoCambioEstadoActivo.Guardado);
         }
         if (value is Activo activo)
         {

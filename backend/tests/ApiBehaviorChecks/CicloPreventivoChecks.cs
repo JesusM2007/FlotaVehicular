@@ -54,6 +54,13 @@ public static class CicloPreventivoChecks
                 && creada.GetProperty("motivo").GetString()!.Contains("12000 km; intervalo consumido 110%"), "Preventivo: motivo/prioridad.");
             check(fixture.Vehiculo!.OrdenesMantenimiento.Single().IdUsuarioSolicitante == 1, "Preventivo: usuario JWT.");
             await Send(ruta, 409, RolesOrden.Administrador, new { IdTipoMantenimiento = 1 });
+            foreach (var rol in new[] { RolesOrden.Administrador, "Solicitante/Consulta" })
+            {
+                var rechazada = await Send("api/OrdenesMantenimiento", 409, rol,
+                    new { IdActivo = 1, IdTipoMantenimiento = 1, Motivo = "Solicitud preventiva por kilometraje", Prioridad = "Media" });
+                check(rechazada.GetProperty("codigo").GetString() == "USE_FLUJO_PREVENTIVO"
+                    && fixture.Vehiculo.OrdenesMantenimiento.Count == 1, "Preventivo: la ruta general permitió crear otra orden.");
+            }
             Reset();
             var commits = fixture.Commits;
             var concurrentes = await Task.WhenAll(Generar(), Generar());

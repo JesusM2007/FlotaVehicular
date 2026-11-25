@@ -30,7 +30,7 @@ public class ReportesController(IReporteService service, ILogger<ReportesControl
     /// <summary>Historial completo del vehículo. Para órdenes, el período utiliza FechaSolicitud;
     /// para cambios de estado, FechaCambio. Las fechas incluyen ambos días completos.
     /// El Solicitante solo accede a sus órdenes y a los cambios vinculados con ellas.
-    /// FechaRegistro es null porque el modelo no la almacena.</summary>
+    /// FechaRegistro puede ser null en vehículos registrados antes de capturar ese dato.</summary>
     [HttpGet("activos/{idActivo}/historial")]
     [EndpointSummary("B2: reporte de historial de un vehículo")]
     [ProducesResponseType(typeof(Result<ReporteHistorialActivoDto>), StatusCodes.Status200OK)]

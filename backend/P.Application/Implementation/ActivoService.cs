@@ -223,6 +223,7 @@ public class ActivoService : IActivoService
         entity.IdEstadoActivo = idEstadoInicial.Value;
         entity.Eliminado = false;
         entity.FechaBaja = null;
+        entity.FechaRegistro = DateTime.UtcNow;
         entity.ImagenUrl = string.Empty;
 
         await _repository.AddAsync(entity, cancellationToken);
@@ -250,6 +251,7 @@ public class ActivoService : IActivoService
         entity.IdEstadoActivo = existing.IdEstadoActivo;
         entity.Eliminado = existing.Eliminado;
         entity.FechaBaja = existing.FechaBaja;
+        entity.FechaRegistro = existing.FechaRegistro;
         entity.ImagenUrl = existing.ImagenUrl;
 
         if (!await _repository.UpdateAsync(entity, cancellationToken))
@@ -259,47 +261,41 @@ public class ActivoService : IActivoService
         return Result<ActivoDetailDto>.Success(await MapDetailAsync(updated!, cancellationToken), 200, "OK", "Activo actualizado.");
     }
 
-    public async Task<Result<bool>> DarDeBajaAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> DarDeBajaAsync(int id, int idUsuario, CancellationToken cancellationToken = default)
     {
-        if (await _repository.GetForUpdateAsync(id, cancellationToken) is null)
-            return Result<bool>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
-
-        if (await _repository.HasOrdenesAsync(id, cancellationToken))
-            return Result<bool>.Failure(409, "Conflict", "No se puede dar de baja: el activo tiene órdenes asociadas.", "TIENE_ORDENES");
-
         var idEstadoBaja = await _repository.GetIdEstadoPorNombreAsync(EstadoBaja, cancellationToken);
         if (idEstadoBaja is null)
             return Result<bool>.Failure(
                 500, "Internal Server Error",
                 $"El catálogo de estados no contiene '{EstadoBaja}'. Revise CatalogSeeder.", "CATALOGO_ESTADO_INVALIDO");
 
-        if (!await _repository.DarDeBajaAsync(id, idEstadoBaja.Value, DateTime.UtcNow, cancellationToken))
+        var cambio = await _repository.GuardarEstadoAdministrativoAsync(
+            id, idEstadoBaja.Value, idUsuario, true, "Baja lógica del vehículo.", cancellationToken);
+        if (cambio == ResultadoCambioEstadoActivo.NoEncontrado)
             return Result<bool>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
+        if (cambio == ResultadoCambioEstadoActivo.TieneOrdenes)
+            return Result<bool>.Failure(409, "Conflict", "No se puede dar de baja: el activo tiene órdenes asociadas.", "TIENE_ORDENES");
 
         return Result<bool>.Success(true, 200, "OK", "Activo dado de baja.");
     }
 
-    public async Task<Result<ActivoDetailDto>> CambiarEstadoAsync(int id, ActivoEstadoUpdateDto estado, CancellationToken cancellationToken = default)
+    public async Task<Result<ActivoDetailDto>> CambiarEstadoAsync(
+        int id, ActivoEstadoUpdateDto estado, int idUsuario, CancellationToken cancellationToken = default)
     {
         var errors = DtoValidator.Validate(estado);
         if (errors.Count > 0)
             return Result<ActivoDetailDto>.Failure(400, "Bad Request", "El estado administrativo no es válido.", "VALIDACION", errors);
 
-        var entity = await _repository.GetForUpdateAsync(id, cancellationToken);
-        if (entity is null)
-            return Result<ActivoDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
-
-        if (await _repository.HasOrdenesAbiertasAsync(id, cancellationToken))
-            return Result<ActivoDetailDto>.Failure(409, "Conflict", "No se puede cambiar el estado: el activo tiene órdenes abiertas.", "TIENE_ORDENES_ABIERTAS");
-
         var idEstado = await _repository.GetIdEstadoPorNombreAsync(estado.Estado, cancellationToken);
         if (idEstado is null)
             return Result<ActivoDetailDto>.Failure(500, "Internal Server Error", "No se encontró el estado en el catálogo.", "CATALOGO_ESTADO_INVALIDO");
 
-        // Cambio administrativo: conserva el activo visible y su historial de órdenes.
-        // La baja lógica (Eliminado y FechaBaja) tiene su propia acción y restricción.
-        entity.IdEstadoActivo = idEstado.Value;
-        await _repository.SaveChangesAsync(cancellationToken);
+        var cambio = await _repository.GuardarEstadoAdministrativoAsync(
+            id, idEstado.Value, idUsuario, false, estado.Observacion?.Trim(), cancellationToken);
+        if (cambio == ResultadoCambioEstadoActivo.NoEncontrado)
+            return Result<ActivoDetailDto>.Failure(404, "Not Found", "No se encontró el registro solicitado.", "NO_ENCONTRADO");
+        if (cambio == ResultadoCambioEstadoActivo.TieneOrdenes)
+            return Result<ActivoDetailDto>.Failure(409, "Conflict", "No se puede cambiar el estado: el activo tiene órdenes abiertas.", "TIENE_ORDENES_ABIERTAS");
 
         var updated = await _repository.GetByIdAsync(id, cancellationToken);
         var data = await MapDetailAsync(updated!, cancellationToken);

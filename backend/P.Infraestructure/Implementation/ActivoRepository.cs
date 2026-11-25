@@ -128,20 +128,6 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
                         && historial.OrdenMantenimiento.IdUsuarioSolicitante == idUsuarioSolicitante.Value)),
             cancellationToken);
 
-    public async Task<bool> HasOrdenesAsync(int id, CancellationToken cancellationToken = default)
-    {
-        var result = await _context.OrdenMantenimiento.AnyAsync(orden => orden.IdActivo == id, cancellationToken);
-        return result;
-    }
-
-    public async Task<bool> HasOrdenesAbiertasAsync(int id, CancellationToken cancellationToken = default)
-    {
-        string[] estadosFinales = [EstadosOrden.Completada, EstadosOrden.Rechazada, EstadosOrden.Cancelada];
-        var result = await _context.OrdenMantenimiento
-            .AnyAsync(orden => orden.IdActivo == id && !estadosFinales.Contains(orden.EstadoOrden.Nombre), cancellationToken);
-        return result;
-    }
-
     // Un COUNT por activo en SQL, sin cargar las órdenes de cada fila del listado.
     public async Task<Dictionary<int, int>> CountOrdenesByActivoAsync(int[] ids, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
@@ -183,18 +169,50 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
             .Select(estado => (int?)estado.IdEstadoActivo)
             .SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<bool> DarDeBajaAsync(int id, int idEstadoBaja, DateTime fechaBaja, CancellationToken cancellationToken = default)
+    public async Task<ResultadoCambioEstadoActivo> GuardarEstadoAdministrativoAsync(
+        int id, int idEstado, int idUsuario, bool bajaLogica, string? observacion,
+        CancellationToken cancellationToken = default)
     {
-        var existing = await _context.Activo
-            .SingleOrDefaultAsync(activo => activo.IdActivo == id && !activo.Eliminado, cancellationToken);
-        if (existing is null)
-            return false;
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        var activo = await _context.Activo
+            .FromSqlInterpolated($"SELECT * FROM [Activo] WITH (UPDLOCK, HOLDLOCK) WHERE [IdActivo] = {id}")
+            .SingleOrDefaultAsync(a => !a.Eliminado, cancellationToken);
+        if (activo is null)
+            return ResultadoCambioEstadoActivo.NoEncontrado;
 
-        existing.Eliminado = true;
-        existing.FechaBaja = fechaBaja;
-        existing.IdEstadoActivo = idEstadoBaja;
+        string[] estadosFinales = [EstadosOrden.Completada, EstadosOrden.Rechazada, EstadosOrden.Cancelada];
+        if (await _context.OrdenMantenimiento.AnyAsync(o => o.IdActivo == id
+            && (bajaLogica || !estadosFinales.Contains(o.EstadoOrden.Nombre)), cancellationToken))
+            return ResultadoCambioEstadoActivo.TieneOrdenes;
+
+        if (!bajaLogica && activo.IdEstadoActivo == idEstado)
+            return ResultadoCambioEstadoActivo.Guardado;
+
+        var fecha = DateTime.UtcNow;
+        var ultimoId = await _context.HistorialEstadoActivo
+            .FromSqlRaw("SELECT TOP (1) * FROM [HistorialEstadoActivo] WITH (UPDLOCK, HOLDLOCK) ORDER BY [IdHistorialEstadoActivo] DESC")
+            .Select(h => (int?)h.IdHistorialEstadoActivo)
+            .SingleOrDefaultAsync(cancellationToken);
+        _context.HistorialEstadoActivo.Add(new HistorialEstadoActivo
+        {
+            IdHistorialEstadoActivo = (ultimoId ?? 0) + 1,
+            IdActivo = id,
+            IdEstadoAnterior = activo.IdEstadoActivo,
+            IdEstadoNuevo = idEstado,
+            IdUsuario = idUsuario,
+            FechaCambio = fecha,
+            Observacion = observacion
+        });
+        activo.IdEstadoActivo = idEstado;
+        if (bajaLogica)
+        {
+            activo.Eliminado = true;
+            activo.FechaBaja = fecha;
+        }
         await _context.SaveChangesAsync(cancellationToken);
-        return true;
+        await transaction.CommitAsync(cancellationToken);
+        return ResultadoCambioEstadoActivo.Guardado;
     }
 
     protected override int GetKey(Activo entity) => entity.IdActivo;

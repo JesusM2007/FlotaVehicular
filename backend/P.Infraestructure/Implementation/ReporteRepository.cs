@@ -16,8 +16,8 @@ public class ReporteRepository(AppDbContext context) : IReporteRepository
             .Where(o => (!desde.HasValue || o.FechaSolicitud >= desde.Value)
                 && (!hastaExclusiva.HasValue || o.FechaSolicitud < hastaExclusiva.Value))
             .GroupBy(o => o.IdEstadoOrden)
-            .Select(g => new { IdEstadoOrden = g.Key, Cantidad = g.Count() });
-        // El catálogo es el lado izquierdo para conservar los ocho estados con cantidad cero.
+            .Select(g => new { IdEstadoOrden = g.Key, Cantidad = (int?)g.Count() });
+        // El LEFT JOIN produce NULL para los estados sin órdenes, incluso si COUNT(*) nunca es NULL.
         return await (from estado in context.EstadoOrden.AsNoTracking()
                       join conteo in conteos on estado.IdEstadoOrden equals conteo.IdEstadoOrden into grupo
                       from conteo in grupo.DefaultIfEmpty()
@@ -25,7 +25,7 @@ public class ReporteRepository(AppDbContext context) : IReporteRepository
                       select new OrdenesPorEstadoDashboardDto
                       {
                           IdEstadoOrden = estado.IdEstadoOrden, Nombre = estado.Nombre,
-                          Cantidad = conteo == null ? 0 : conteo.Cantidad
+                          Cantidad = conteo.Cantidad ?? 0
                       }).ToListAsync(cancellationToken);
     }
 
@@ -36,7 +36,7 @@ public class ReporteRepository(AppDbContext context) : IReporteRepository
             {
                 IdActivo = a.IdActivo, Codigo = a.Codigo, Nombre = a.Nombre,
                 Categoria = a.CategoriaActivo.Nombre, EstadoActual = a.EstadoActivo.Nombre,
-                FechaAdquisicion = a.FechaAdquisicion
+                FechaAdquisicion = a.FechaAdquisicion, FechaRegistro = a.FechaRegistro
             }).SingleOrDefaultAsync(cancellationToken);
 
     // El permiso depende de la relación con el vehículo, independientemente del período.

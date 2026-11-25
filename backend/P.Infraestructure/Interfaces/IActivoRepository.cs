@@ -2,6 +2,13 @@ using P.Domain.Entities;
 
 namespace P.Infraestructure.Interfaces;
 
+public enum ResultadoCambioEstadoActivo
+{
+    Guardado,
+    NoEncontrado,
+    TieneOrdenes
+}
+
 public interface IActivoRepository : IRepository<Activo, int>
 {
     Task<IReadOnlyList<Activo>> GetParaEvaluacionPreventivaAsync(CancellationToken cancellationToken = default);
@@ -43,12 +50,9 @@ public interface IActivoRepository : IRepository<Activo, int>
 
     Task<int?> GetIdEstadoPorNombreAsync(string nombre, CancellationToken cancellationToken = default);
 
-    /// <summary>Baja logica: marca Eliminado, fija FechaBaja y el estado. Devuelve false si no existe o ya estaba de baja.</summary>
-    Task<bool> DarDeBajaAsync(int id, int idEstadoBaja, DateTime fechaBaja, CancellationToken cancellationToken = default);
-
-    Task<bool> HasOrdenesAsync(int id, CancellationToken cancellationToken = default);
-
-    Task<bool> HasOrdenesAbiertasAsync(int id, CancellationToken cancellationToken = default);
+    Task<ResultadoCambioEstadoActivo> GuardarEstadoAdministrativoAsync(
+        int id, int idEstado, int idUsuario, bool bajaLogica, string? observacion,
+        CancellationToken cancellationToken = default);
 
     Task<Dictionary<int, int>> CountOrdenesByActivoAsync(int[] ids, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 

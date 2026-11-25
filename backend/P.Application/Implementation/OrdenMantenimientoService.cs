@@ -1066,21 +1066,29 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         if (tipo?.Modalidad != "Preventivo")
             return Result<OrdenMantenimientoDetailDto>.Failure(400, "Bad Request", "Seleccione un tipo con modalidad Preventivo.", "TIPO_INVALIDO");
 
-        var result = await AddAsync(new OrdenMantenimientoCreateDto
+        var result = await CrearSolicitudAsync(new OrdenMantenimientoCreateDto
         {
             IdActivo = idActivo, IdTipoMantenimiento = tipo.IdTipoMantenimiento,
             Motivo = FormattableString.Invariant($"Mantenimiento preventivo: kilometraje actual {evaluacion.LecturaActual:0.##} km; intervalo consumido {evaluacion.PorcentajeConsumido:0.##}%."),
             Prioridad = evaluacion.EstadoPreventivo == "Vencido" ? "Alta" : "Media"
-        }, idUsuario, cancellationToken, rol);
+        }, idUsuario, cancellationToken, rol, generadaDesdePreventivo: true);
         if (result.IsSuccess) await transaction.CommitAsync(cancellationToken);
         return result;
     }
 
-    public async Task<Result<OrdenMantenimientoDetailDto>> AddAsync(
+    public Task<Result<OrdenMantenimientoDetailDto>> AddAsync(
         OrdenMantenimientoCreateDto solicitud,
         int idUsuarioSolicitante,
         CancellationToken cancellationToken = default,
         string? rol = null)
+        => CrearSolicitudAsync(solicitud, idUsuarioSolicitante, cancellationToken, rol, generadaDesdePreventivo: false);
+
+    private async Task<Result<OrdenMantenimientoDetailDto>> CrearSolicitudAsync(
+        OrdenMantenimientoCreateDto solicitud,
+        int idUsuarioSolicitante,
+        CancellationToken cancellationToken,
+        string? rol,
+        bool generadaDesdePreventivo)
     {
         // 1. Validaciones de formato (DataAnnotations) con detalle por campo -> 400
         var errors = DtoValidator.Validate(solicitud);
@@ -1093,9 +1101,13 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             return Result<OrdenMantenimientoDetailDto>.Failure(
                 404, "Not Found", $"El activo {solicitud.IdActivo} no existe o está dado de baja.", "ACTIVO_NO_EXISTE");
 
-        if (!await _repository.TipoMantenimientoExistsAsync(solicitud.IdTipoMantenimiento, cancellationToken))
+        var tipo = await _repository.GetTipoMantenimientoAsync(solicitud.IdTipoMantenimiento, cancellationToken);
+        if (tipo is null)
             return Result<OrdenMantenimientoDetailDto>.Failure(
                 404, "Not Found", $"El tipo de mantenimiento {solicitud.IdTipoMantenimiento} no existe.", "TIPO_NO_EXISTE");
+        if (tipo.Modalidad == "Preventivo" && !generadaDesdePreventivo)
+            return Result<OrdenMantenimientoDetailDto>.Failure(409, "Conflict",
+                "Use la acción de mantenimiento preventivo para generar esta orden.", "USE_FLUJO_PREVENTIVO");
 
         if (!await _repository.UsuarioExistsAsync(idUsuarioSolicitante, cancellationToken))
             return Result<OrdenMantenimientoDetailDto>.Failure(

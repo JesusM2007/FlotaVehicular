@@ -9,6 +9,7 @@ public record class Activo
     public string Nombre { get; set; } = null!;
     public string Descripcion { get; set; } = null!;
     public DateTime FechaAdquisicion { get; set; }
+    public DateTime? FechaRegistro { get; set; }
     public decimal CostoReferencia { get; set; }
     public string ImagenUrl { get; set; } = null!;
     public string Marca { get; set; } = null!;
