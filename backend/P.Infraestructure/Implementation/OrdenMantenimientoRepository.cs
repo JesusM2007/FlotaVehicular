@@ -140,6 +140,14 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
     public async Task<OrdenMantenimiento?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         => await ReadQuery
             .Include(orden => orden.OrdenTecnicos)
+                .ThenInclude(asignacion => asignacion.Tecnico)
+            .Include(orden => orden.TipoMantenimiento)
+                .ThenInclude(tipo => tipo.EspecialidadRequerida)
+            .Include(orden => orden.HistorialesEstadoOrden
+                .Where(historial => historial.IdEstadoNuevo == historial.OrdenMantenimiento.IdEstadoOrden)
+                .OrderByDescending(historial => historial.FechaCambio)
+                .ThenByDescending(historial => historial.IdHistorialEstadoOrden)
+                .Take(1))
             .Include(orden => orden.RepuestosUtilizados)
                 .ThenInclude(usados => usados.DetallesRepuestoOrden)
                     .ThenInclude(detalle => detalle.Repuesto)

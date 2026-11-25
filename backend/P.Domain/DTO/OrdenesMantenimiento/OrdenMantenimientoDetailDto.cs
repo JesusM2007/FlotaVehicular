@@ -24,6 +24,9 @@ public record class OrdenMantenimientoDetailDto
     public decimal CostoTotal { get; set; }
     public decimal TotalHoras { get; set; }
     public int CantidadTecnicos { get; set; }
+    public IReadOnlyList<OrdenTecnicoDetalleDto> Tecnicos { get; set; } = [];
+    public IReadOnlyList<OrdenRepuestoDetalleDto> RepuestosConsumidos { get; set; } = [];
+    public IReadOnlyList<OrdenRepuestoDetalleDto> RepuestosPendientes { get; set; } = [];
 
     // Activo relacionado (G6): id, codigo, nombre, estado actual y categoria.
     public int IdActivo { get; set; }
@@ -43,5 +46,6 @@ public record class OrdenMantenimientoDetailDto
 
     // Campo calculado, no persistido (G7).
     public int DiasTranscurridos { get; set; }
+    public int DiasEnEstadoActual { get; set; }
     public IReadOnlyList<string> AccionesDisponibles { get; set; } = [];
 }

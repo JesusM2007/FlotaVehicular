@@ -1,5 +1,6 @@
 using MapsterMapper;
 using P.Application.Interfaces;
+using P.Application.Mapper;
 using P.Application.Validation;
 using P.Domain.DTO;
 using Microsoft.Extensions.Logging;
@@ -158,6 +159,19 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
 
         var dto = _mapper.Map<OrdenMantenimientoDetailDto>(response);
         AplicarResumenCostos(dto, response);
+        dto.Tecnicos = _mapper.Map<List<OrdenTecnicoDetalleDto>>(response.OrdenTecnicos
+            .OrderBy(tecnico => tecnico.Tecnico.NombreCompleto)
+            .ThenBy(tecnico => tecnico.IdTecnico));
+        var repuestos = CrearResumenRepuestos(response);
+        dto.RepuestosConsumidos = repuestos.Consumidos;
+        dto.RepuestosPendientes = repuestos.Pendientes;
+        var fechaEstadoActual = response.HistorialesEstadoOrden
+            .Where(historial => historial.IdEstadoNuevo == response.IdEstadoOrden)
+            .OrderByDescending(historial => historial.FechaCambio)
+            .ThenByDescending(historial => historial.IdHistorialEstadoOrden)
+            .Select(historial => (DateTime?)historial.FechaCambio)
+            .FirstOrDefault() ?? response.FechaSolicitud;
+        dto.DiasEnEstadoActual = MapsterConfig.DiasTranscurridos(fechaEstadoActual);
         dto.AccionesDisponibles = string.IsNullOrWhiteSpace(rol)
             ? []
             : MaquinaEstadosOrden.ObtenerAccionesDisponibles(response.EstadoOrden.Nombre, rol);
@@ -223,6 +237,11 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
                 403, "Forbidden", "No tiene permiso para consultar esta orden.", "ACCESO_DENEGADO");
         }
 
+        return Result<OrdenRepuestosResumenDto>.Success(CrearResumenRepuestos(orden));
+    }
+
+    private static OrdenRepuestosResumenDto CrearResumenRepuestos(OrdenMantenimiento orden)
+    {
         var consumidos = orden.RepuestosUtilizados?.DetallesRepuestoOrden
             .OrderBy(detalle => detalle.FechaUso)
             .ThenBy(detalle => detalle.IdDetalleRepuestoOrden)
@@ -258,13 +277,13 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             })
             .ToArray();
 
-        return Result<OrdenRepuestosResumenDto>.Success(new OrdenRepuestosResumenDto
+        return new OrdenRepuestosResumenDto
         {
-            IdOrdenMantenimiento = id,
+            IdOrdenMantenimiento = orden.IdOrdenMantenimiento,
             Consumidos = consumidos,
             Pendientes = pendientes,
             SubtotalRepuestos = consumidos.Sum(detalle => detalle.Subtotal)
-        });
+        };
     }
 
     public async Task<Result<OrdenTecnicoDto>> AsignarTecnicoAsync(int id, OrdenTecnicoCreateDto dto, CancellationToken cancellationToken = default)

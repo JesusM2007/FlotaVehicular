@@ -113,7 +113,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
     [EndpointSummary("Consultar detalle de una orden")]
-    [EndpointDescription("Devuelve los datos de la orden, el activo relacionado y las acciones disponibles calculadas para el rol autenticado. Responde 404 si la orden no existe.")]
+    [EndpointDescription("Devuelve los datos de la orden y del vehículo, técnicos con tarifa histórica y horas, repuestos consumidos y pendientes, totales y días en el estado actual. Las acciones dependen del estado y rol autenticado. Solicitante/Consulta solo puede consultar sus propias órdenes. Responde 404 si la orden no existe.")]
     public async Task<ActionResult<Result<OrdenMantenimientoDetailDto>>> GetByIdAsync([Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idOrdenMantenimiento, CancellationToken cancellationToken = default)
     {
         int? idUsuarioSolicitante = null;

@@ -171,6 +171,12 @@ try
         if (!condition) throw new InvalidOperationException(message);
         checks++;
     }
+    if (args.Contains("--detalle"))
+    {
+        await DetalleOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+        Console.WriteLine($"OK: {checks} comprobaciones del detalle de órdenes. Sin base de datos.");
+        return;
+    }
     if (args.Contains("--preventivo"))
     {
         await PreventivoChecks.RunAsync(anonymousClient, testTokenService, Check);
