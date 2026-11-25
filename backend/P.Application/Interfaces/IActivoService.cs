@@ -5,6 +5,12 @@ namespace P.Application.Interfaces;
 
 public interface IActivoService
 {
+    Task<Result<LecturaKilometrajeDto>> RegistrarLecturaAsync(
+        int id, LecturaKilometrajeCreateDto dto, int idUsuario, CancellationToken cancellationToken = default);
+
+    Task<Result<IReadOnlyList<LecturaKilometrajeDto>>> GetLecturasAsync(
+        int id, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+
     Task<Result<IReadOnlyList<ActivoListDto>>> GetAllAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
     Task<Result<ActivoDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);

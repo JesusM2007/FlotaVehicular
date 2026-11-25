@@ -43,6 +43,27 @@ public static class ActivoChecks
         check(MapsterConfig.AntiguedadAnios(DateTime.Today.AddYears(-3)) == 3, "Antigüedad en el aniversario incorrecta");
         check(MapsterConfig.AntiguedadAnios(DateTime.Today.AddDays(1)) == 0, "Antigüedad futura negativa");
 
+        var lecturasPath = path + "/lecturas";
+        await Send(HttpMethod.Post, lecturasPath, new { }, 400);
+        await Send(HttpMethod.Post, lecturasPath, new { kilometrajeAcumulado = -1 }, 400);
+        await Send(HttpMethod.Post, lecturasPath, new { kilometrajeAcumulado = 5.123m }, 400);
+        await Send(HttpMethod.Post, "api/Activos/999/lecturas", new { kilometrajeAcumulado = 5 }, 404);
+        var primeraLectura = (await Send(HttpMethod.Post, lecturasPath,
+            new { kilometrajeAcumulado = 1234.50m, fechaLectura = "2025-11-24", idUsuarioRegistro = 999 }, 201)).GetProperty("data");
+        check(primeraLectura.GetProperty("fechaLectura").GetString() == "2025-11-24"
+            && primeraLectura.GetProperty("idUsuarioRegistro").GetInt32() == 1,
+            "Lecturas: se perdió la fecha o se aceptó un usuario de registro enviado en el body");
+        await Send(HttpMethod.Post, lecturasPath,
+            new { kilometrajeAcumulado = 1250m, fechaLectura = "2025-11-24" }, 201);
+        await Send(HttpMethod.Post, lecturasPath,
+            new { kilometrajeAcumulado = 1249m, fechaLectura = "2025-11-24" }, 400);
+        await Send(HttpMethod.Post, lecturasPath,
+            new { kilometrajeAcumulado = 1300m, fechaLectura = "2025-11-23" }, 400);
+        var lecturas = await Send(HttpMethod.Get, lecturasPath + "?pageSize=1", null, 200);
+        check(lecturas.GetProperty("totalRecords").GetInt32() == 2
+            && lecturas.GetProperty("data")[0].GetProperty("kilometrajeAcumulado").GetDecimal() == 1250m,
+            "Lecturas: la página no incluye la última lectura o el total correcto");
+
         await Send(HttpMethod.Put, path + "/estado", new { Estado = "Operativo" }, 400);
         await Send(HttpMethod.Put, path + "/estado", new { Estado = "En Mantenimiento" }, 400);
         await Send(HttpMethod.Put, path + "/estado", new { }, 400);

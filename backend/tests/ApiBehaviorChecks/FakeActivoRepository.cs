@@ -23,6 +23,26 @@ public class FakeActivoRepository : FakeRepository
             return Task.CompletedTask;
         }
 
+        if (name == "RegistrarLecturaAsync")
+        {
+            var lectura = (LecturaUsoActivo)args![0]!;
+            var activoDeLectura = Data.SingleOrDefault(activo => activo.IdActivo == lectura.IdActivo && !activo.Eliminado)
+                ?? throw new P.Domain.Exceptions.ResourceNotFoundException("No se encontró el activo.");
+            lectura.ValidarContra(activoDeLectura.LecturasUsoActivo.LastOrDefault());
+            lectura.IdLecturaUsoActivo = activoDeLectura.LecturasUsoActivo.Count + 1;
+            activoDeLectura.LecturasUsoActivo.Add(lectura);
+            return Task.FromResult(lectura);
+        }
+
+        if (name == "GetLecturasAsync")
+        {
+            var lecturas = entity!.LecturasUsoActivo.OrderByDescending(lectura => lectura.FechaLectura.Date)
+                .ThenByDescending(lectura => lectura.IdLecturaUsoActivo).ToArray();
+            var pageSize = (int)args![2]!;
+            IReadOnlyList<LecturaUsoActivo> pagina = lecturas.Skip(((int)args[1]! - 1) * pageSize).Take(pageSize).ToArray();
+            return Task.FromResult((pagina, lecturas.Length));
+        }
+
         object? value = name switch
         {
             "GetByIdAsync" => entity is not null && args!.Length == 3 && args[1] is int solicitante

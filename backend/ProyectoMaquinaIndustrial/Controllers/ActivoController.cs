@@ -69,6 +69,36 @@ public class ActivoController : ApiControllerBase<ActivoController>
         return StatusCode(response.Status, response);
     }
 
+    [HttpPost("{idActivo:int}/lecturas")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
+    [ProducesResponseType(typeof(Result<LecturaKilometrajeDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Registrar lectura de kilometraje")]
+    [EndpointDescription("Registra el kilometraje acumulado y la fecha de lectura. Si se omite la fecha, usa la de hoy en Costa Rica. El usuario se obtiene del token.")]
+    public async Task<ActionResult<Result<LecturaKilometrajeDto>>> RegistrarLecturaAsync(
+        [Range(1, int.MaxValue)] int idActivo, [FromBody] LecturaKilometrajeCreateDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _service.RegistrarLecturaAsync(
+            idActivo, dto, int.Parse(User.FindFirst("sub")!.Value), cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpGet("{idActivo:int}/lecturas")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<LecturaKilometrajeDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [EndpointSummary("Consultar lecturas de kilometraje")]
+    [EndpointDescription("Lista las lecturas del vehículo de la más reciente a la más antigua, con paginación.")]
+    public async Task<ActionResult<Result<IReadOnlyList<LecturaKilometrajeDto>>>> GetLecturasAsync(
+        [Range(1, int.MaxValue)] int idActivo, [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.GetLecturasAsync(idActivo, pageNumber, pageSize, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Lista los activos ordenados por código descendente.</summary>
     /// <response code="200">Devuelve los activos ordenados.</response>
     [EndpointSummary("Listar activos en orden descendente")]

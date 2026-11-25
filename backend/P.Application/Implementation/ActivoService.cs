@@ -38,6 +38,47 @@ public class ActivoService : IActivoService
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
+    public async Task<Result<LecturaKilometrajeDto>> RegistrarLecturaAsync(
+        int id, LecturaKilometrajeCreateDto dto, int idUsuario, CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(dto);
+        if (errors.Count > 0)
+            return Result<LecturaKilometrajeDto>.Failure(
+                400, "Bad Request", "Revise los datos de la lectura.", "VALIDACION", errors);
+
+        var fecha = dto.FechaLectura ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-6));
+        var lectura = await _repository.RegistrarLecturaAsync(new LecturaUsoActivo
+        {
+            IdActivo = id,
+            IdUsuarioRegistro = idUsuario,
+            FechaLectura = fecha.ToDateTime(TimeOnly.MinValue),
+            KilometrajeAcumulado = dto.KilometrajeAcumulado!.Value
+        }, cancellationToken);
+
+        return Result<LecturaKilometrajeDto>.Success(MapLectura(lectura), 201, "Created");
+    }
+
+    public async Task<Result<IReadOnlyList<LecturaKilometrajeDto>>> GetLecturasAsync(
+        int id, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize });
+        if (errors.Count > 0)
+            return Result<IReadOnlyList<LecturaKilometrajeDto>>.Failure(
+                400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+
+        if (await _repository.GetByIdAsync(id, cancellationToken) is null)
+            return Result<IReadOnlyList<LecturaKilometrajeDto>>.Failure(
+                404, "Not Found", "No se encontró el activo.", "NO_ENCONTRADO");
+
+        var (lecturas, total) = await _repository.GetLecturasAsync(id, pageNumber, pageSize, cancellationToken);
+        return Result<IReadOnlyList<LecturaKilometrajeDto>>.Paged(
+            lecturas.Select(MapLectura).ToArray(), pageNumber, pageSize, total);
+    }
+
+    private static LecturaKilometrajeDto MapLectura(LecturaUsoActivo lectura)
+        => new(lectura.IdLecturaUsoActivo, lectura.IdActivo, lectura.KilometrajeAcumulado,
+            DateOnly.FromDateTime(lectura.FechaLectura), lectura.IdUsuarioRegistro);
+
     public async Task<Result<ActivoDetailDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
     {
         var response = await _repository.GetByIdAsync(id, idUsuarioSolicitante, cancellationToken);

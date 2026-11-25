@@ -4,6 +4,11 @@ namespace P.Infraestructure.Interfaces;
 
 public interface IActivoRepository : IRepository<Activo, int>
 {
+    Task<LecturaUsoActivo> RegistrarLecturaAsync(LecturaUsoActivo lectura, CancellationToken cancellationToken = default);
+
+    Task<(IReadOnlyList<LecturaUsoActivo> Lecturas, int Total)> GetLecturasAsync(
+        int idActivo, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+
     Task<Activo?> GetByIdAsync(int id, int? idUsuarioSolicitante, CancellationToken cancellationToken = default);
 
     new Task<Activo> AddAsync(Activo entity, CancellationToken cancellationToken = default);

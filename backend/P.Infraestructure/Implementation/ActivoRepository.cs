@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
+using P.Domain.Exceptions;
 using P.Infraestructure.Data;
 using P.Infraestructure.Interfaces;
 using P.Domain.MaintenanceOrders;
@@ -15,6 +16,44 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
     {
         _context = context;
     }
+
+    public async Task<LecturaUsoActivo> RegistrarLecturaAsync(
+        LecturaUsoActivo lectura, CancellationToken cancellationToken = default)
+    {
+        // La comparación con la última lectura y la inserción se hacen en la misma transacción.
+        await using var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+
+        var existe = await _context.Activo.AnyAsync(
+            activo => activo.IdActivo == lectura.IdActivo && !activo.Eliminado, cancellationToken);
+        if (!existe)
+            throw new ResourceNotFoundException("No se encontró el activo.");
+
+        var ultima = await OrdenarLecturas(_context.LecturaUsoActivo.AsNoTracking()
+            .Where(item => item.IdActivo == lectura.IdActivo)).FirstOrDefaultAsync(cancellationToken);
+        lectura.ValidarContra(ultima);
+
+        lectura.IdLecturaUsoActivo = (await _context.LecturaUsoActivo
+            .MaxAsync(item => (int?)item.IdLecturaUsoActivo, cancellationToken) ?? 0) + 1;
+        _context.LecturaUsoActivo.Add(lectura);
+        await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return lectura;
+    }
+
+    public async Task<(IReadOnlyList<LecturaUsoActivo> Lecturas, int Total)> GetLecturasAsync(
+        int idActivo, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var query = _context.LecturaUsoActivo.AsNoTracking().Where(item => item.IdActivo == idActivo);
+        var total = await query.CountAsync(cancellationToken);
+        var lecturas = await OrdenarLecturas(query)
+            .Skip((pageNumber - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+        return (lecturas, total);
+    }
+
+    private static IOrderedQueryable<LecturaUsoActivo> OrdenarLecturas(IQueryable<LecturaUsoActivo> query)
+        => query.OrderByDescending(item => item.FechaLectura.Date)
+            .ThenByDescending(item => item.IdLecturaUsoActivo);
 
     public override Task<Activo?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         => GetByIdAsync(id, null, cancellationToken);
