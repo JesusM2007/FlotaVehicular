@@ -246,8 +246,8 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 89, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 41, "Cambió el número de operaciones de escritura");
+    Check(getActions.Length == 90, $"Cambió el número de consultas: {getActions.Length}");
+    Check(actions.Length - getActions.Length == 42, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
     foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
@@ -669,6 +669,7 @@ try
     await ConsultaRepuestosOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await CompletarOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     MaquinaEstadosOrdenChecks.Run(Check);
+    await PreventivoChecks.RunAsync(anonymousClient, testTokenService, Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
         && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Técnico ")

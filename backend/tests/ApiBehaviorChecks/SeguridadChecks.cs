@@ -170,6 +170,13 @@ public static class SeguridadChecks
             }
         }
         await CheckTecnicosElegiblesSqlAsync(context, capture, check);
+        capture.Sql = null;
+        try { await repository.GetParaEvaluacionPreventivaAsync(); }
+        catch (CapturedCommandException) { }
+        check(capture.Sql is not null && capture.Sql.Contains("Operativo")
+            && capture.Sql.Contains("En Mantenimiento") && capture.Sql.Contains("[Eliminado]"),
+            "Preventivo: SQL no filtra los estados permitidos y la baja lógica.");
+        check(!context.ChangeTracker.Entries().Any(), "Preventivo: la evaluación rastrea entidades.");
         await CheckAsignacionTecnicoSqlAsync(context, capture, check);
         await CheckHorasTecnicoSqlAsync(context, capture, check);
         await CheckCostosTecnicosSqlAsync(context, capture, check);

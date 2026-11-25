@@ -45,6 +45,8 @@ public class FakeActivoRepository : FakeRepository
 
         object? value = name switch
         {
+            "GetParaEvaluacionPreventivaAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado
+                && a.EstadoActivo.Nombre is "Operativo" or "En Mantenimiento").ToArray(),
             "GetByIdAsync" => entity is not null && args!.Length == 3 && args[1] is int solicitante
                 ? entity with { OrdenesMantenimiento = entity.OrdenesMantenimiento.Where(o => o.IdUsuarioSolicitante == solicitante).ToList() }
                 : entity,

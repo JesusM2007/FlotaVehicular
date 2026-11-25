@@ -23,6 +23,18 @@ public class ActivoService : IActivoService
     private readonly IFileStorageService _fileStorage;
     private readonly ILogger<ActivoService> _logger;
 
+    public async Task<Result<IReadOnlyList<EvaluacionPreventivaDto>>> EvaluarPreventivoAsync(
+        bool soloAlertas = false, CancellationToken cancellationToken = default)
+    {
+        var activos = await _repository.GetParaEvaluacionPreventivaAsync(cancellationToken);
+        var evaluaciones = activos.Select(CalculadoraPreventivo.Evaluar)
+            .Where(e => !soloAlertas || e.EstadoPreventivo is "Próximo" or "Vencido")
+            .OrderByDescending(e => e.PorcentajeConsumido).ThenBy(e => e.IdActivo).ToArray();
+        _logger.LogInformation("Evaluación preventiva: {Cantidad} vehículos; solo alertas: {SoloAlertas}",
+            evaluaciones.Length, soloAlertas);
+        return Result<IReadOnlyList<EvaluacionPreventivaDto>>.Success(evaluaciones);
+    }
+
     public ActivoService(IActivoRepository repository, IMapper mapper, IFileStorageService fileStorage, ILogger<ActivoService> logger)
     {
         _repository = repository;

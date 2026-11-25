@@ -4,6 +4,8 @@ namespace P.Infraestructure.Interfaces;
 
 public interface IActivoRepository : IRepository<Activo, int>
 {
+    Task<IReadOnlyList<Activo>> GetParaEvaluacionPreventivaAsync(CancellationToken cancellationToken = default);
+
     Task<LecturaUsoActivo> RegistrarLecturaAsync(LecturaUsoActivo lectura, CancellationToken cancellationToken = default);
 
     Task<(IReadOnlyList<LecturaUsoActivo> Lecturas, int Total)> GetLecturasAsync(

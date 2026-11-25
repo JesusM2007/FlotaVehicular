@@ -12,6 +12,20 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
 {
     private readonly AppDbContext _context;
 
+    public async Task<IReadOnlyList<Activo>> GetParaEvaluacionPreventivaAsync(CancellationToken cancellationToken = default)
+        => await _context.Activo.AsNoTracking()
+            .Where(a => !a.Eliminado && (a.EstadoActivo.Nombre == "Operativo"
+                || a.EstadoActivo.Nombre == "En Mantenimiento"))
+            .Include(a => a.CategoriaActivo)
+            .Include(a => a.LecturasUsoActivo.OrderByDescending(l => l.FechaLectura.Date)
+                .ThenByDescending(l => l.IdLecturaUsoActivo).Take(1))
+            .Include(a => a.OrdenesMantenimiento.Where(o => o.TipoMantenimiento.Modalidad == "Preventivo"
+                && o.EstadoOrden.Nombre != EstadosOrden.Completada
+                && o.EstadoOrden.Nombre != EstadosOrden.Rechazada
+                && o.EstadoOrden.Nombre != EstadosOrden.Cancelada)).ThenInclude(o => o.TipoMantenimiento)
+            .Include(a => a.OrdenesMantenimiento).ThenInclude(o => o.EstadoOrden)
+            .AsSplitQuery().ToListAsync(cancellationToken);
+
     public ActivoRepository(AppDbContext context) : base(context)
     {
         _context = context;
