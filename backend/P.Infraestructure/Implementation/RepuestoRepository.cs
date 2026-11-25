@@ -40,6 +40,17 @@ public class RepuestoRepository : Repository<Repuesto, int>, IRepuestoRepository
         => await ReadQuery.Where(r => r.StockActual < r.StockMinimo)
             .OrderBy(r => r.Codigo).ThenBy(r => r.IdRepuesto).ToListAsync(cancellationToken);
 
+    public async Task<bool> RegistrarEntradaStockAsync(int id, decimal cantidad, CancellationToken cancellationToken = default)
+    {
+        // decimal(18,2): comprobar el límite en el mismo UPDATE evita desbordamientos
+        // y la suma en SQL conserva las entradas concurrentes sin leer el stock antes.
+        var limiteAnterior = 9999999999999999.99m - cantidad;
+        return await _context.Repuesto
+            .Where(repuesto => repuesto.IdRepuesto == id && repuesto.StockActual <= limiteAnterior)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(
+                repuesto => repuesto.StockActual, repuesto => repuesto.StockActual + cantidad), cancellationToken) > 0;
+    }
+
     public async Task AsociarProveedorAsync(RepuestoProveedor relacion, CancellationToken cancellationToken = default)
     {
         _context.RepuestoProveedor.Add(relacion);

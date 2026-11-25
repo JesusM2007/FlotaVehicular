@@ -144,6 +144,25 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
         return StatusCode(response.Status, response);
     }
 
+    /// <summary>Registra una entrada de stock de un repuesto.</summary>
+    [HttpPost("{idRepuesto:int}/entrada-stock")]
+    [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
+    [ProducesResponseType(typeof(Result<RepuestoDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Result<object>), StatusCodes.Status409Conflict)]
+    [EndpointSummary("Registrar entrada de stock")]
+    [EndpointDescription("Solo Administrador. Suma una cantidad positiva de hasta dos decimales al stock actual de forma atómica. Devuelve el detalle actualizado; responde 409 si se supera el límite de decimal(18,2).")]
+    public async Task<ActionResult<Result<RepuestoDetailDto>>> RegistrarEntradaStockAsync(
+        [Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int idRepuesto,
+        [FromBody] RepuestoEntradaStockDto dto, CancellationToken cancellationToken = default)
+    {
+        var response = await _service.RegistrarEntradaStockAsync(idRepuesto, dto, cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Elimina un repuesto.</summary>
     [HttpDelete("{idRepuesto:int}")]
     [Authorize(Policy = AuthorizationPolicies.AdminOnly)]

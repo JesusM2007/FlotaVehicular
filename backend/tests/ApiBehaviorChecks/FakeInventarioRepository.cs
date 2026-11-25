@@ -27,7 +27,11 @@ public sealed class FakeRepuestoRepository(FakeInventarioData data) : IRepuestoR
     public Task<IReadOnlyList<Repuesto>> GetAllAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Repuesto>>(data.Repuestos.Values.ToList());
     public Task<Repuesto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-        => Task.FromResult(data.GetRepuesto(id));
+    {
+        lock (data) return Task.FromResult(data.GetRepuesto(id));
+    }
+    public Task<bool> RegistrarEntradaStockAsync(int id, decimal cantidad, CancellationToken cancellationToken = default)
+        => EntradaStockChecks.EjecutarActualizacionAsync(data, id, cantidad, cancellationToken);
     public Task<IReadOnlyList<Repuesto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Repuesto>>(data.Repuestos.Values.OrderByDescending(r => r.Nombre).ToList());
     public Task<IReadOnlyList<Repuesto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)

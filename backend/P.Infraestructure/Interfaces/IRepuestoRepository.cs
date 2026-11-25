@@ -22,6 +22,8 @@ public interface IRepuestoRepository : IRepository<Repuesto, int>
 
     Task<IReadOnlyList<Repuesto>> GetStockBajoAsync(CancellationToken cancellationToken = default);
 
+    Task<bool> RegistrarEntradaStockAsync(int id, decimal cantidad, CancellationToken cancellationToken = default);
+
     Task AsociarProveedorAsync(RepuestoProveedor relacion, CancellationToken cancellationToken = default);
 
     Task<bool> ActualizarCondicionesAsync(RepuestoProveedor relacion, CancellationToken cancellationToken = default);

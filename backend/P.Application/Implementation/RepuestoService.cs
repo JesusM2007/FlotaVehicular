@@ -117,6 +117,28 @@ public class RepuestoService : IRepuestoService
         return await GetByIdAsync(id, cancellationToken);
     }
 
+    public async Task<Result<RepuestoDetailDto>> RegistrarEntradaStockAsync(int id, RepuestoEntradaStockDto dto, CancellationToken cancellationToken = default)
+    {
+        var errors = DtoValidator.Validate(dto).ToDictionary(error => error.Key, error => error.Value);
+        if (id <= 0)
+            errors[nameof(id)] = ["El identificador debe ser mayor que cero."];
+        if (errors.Count > 0)
+            return Result<RepuestoDetailDto>.Failure(400, "Bad Request", "Revise la cantidad recibida.", "VALIDACION", errors);
+
+        var updated = await _repository.RegistrarEntradaStockAsync(id, dto.Cantidad!.Value, cancellationToken);
+        var repuesto = await _repository.GetByIdAsync(id, cancellationToken);
+        if (repuesto is null)
+            return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+        if (!updated)
+        {
+            _logger.LogWarning("Entrada de stock rechazada por límite para repuesto {IdRepuesto}", id);
+            return Result<RepuestoDetailDto>.Failure(409, "Conflict", "La entrada supera el límite de stock permitido.", "LIMITE_STOCK");
+        }
+
+        _logger.LogInformation("Entrada de {Cantidad} registrada para repuesto {IdRepuesto}", dto.Cantidad.Value, id);
+        return Result<RepuestoDetailDto>.Success(await MapDetailAsync(repuesto, cancellationToken), 200, "OK", "Entrada de stock registrada.");
+    }
+
     public async Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
         if (await _repository.GetByIdAsync(id, cancellationToken) is null)

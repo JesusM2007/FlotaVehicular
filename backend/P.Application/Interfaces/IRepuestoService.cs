@@ -25,6 +25,8 @@ public interface IRepuestoService
 
     Task<Result<RepuestoDetailDto>> UpdateAsync(int id, RepuestoCreateDto dto, CancellationToken cancellationToken = default);
 
+    Task<Result<RepuestoDetailDto>> RegistrarEntradaStockAsync(int id, RepuestoEntradaStockDto dto, CancellationToken cancellationToken = default);
+
     Task<Result<int>> DeleteAsync(int id, CancellationToken cancellationToken = default);
 
     Task<Result<RepuestoDetailDto>> AsociarProveedorAsync(int id, RepuestoProveedorCreateDto dto, CancellationToken cancellationToken = default);

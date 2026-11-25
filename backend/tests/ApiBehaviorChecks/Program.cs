@@ -171,6 +171,14 @@ try
         if (!condition) throw new InvalidOperationException(message);
         checks++;
     }
+    if (args.Contains("--entrada-stock"))
+    {
+        await RepuestoChecks.RunAsync(client, app.Services, inventario, Check);
+        await RepuestosChecks.RunAsync(client, app.Services, inventario, Check);
+        await EntradaStockChecks.RunAsync(anonymousClient, app.Services, inventario, testTokenService, Check);
+        Console.WriteLine($"OK: {checks} comprobaciones de entradas de stock. SQL interceptado, sin base de datos.");
+        return;
+    }
     if (args.Contains("--detalle"))
     {
         await DetalleOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
