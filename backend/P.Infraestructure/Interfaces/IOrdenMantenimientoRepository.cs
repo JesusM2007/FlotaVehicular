@@ -11,6 +11,12 @@ namespace P.Infraestructure.Interfaces;
 /// </summary>
 public interface IOrdenMantenimientoRepository
 {
+    Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> IniciarGeneracionPreventivaAsync(
+        int idActivo, CancellationToken cancellationToken = default);
+    Task<Activo?> GetActivoParaPreventivoAsync(int idActivo, CancellationToken cancellationToken = default);
+    Task<TipoMantenimiento?> GetTipoMantenimientoAsync(int idTipo, CancellationToken cancellationToken = default);
+    Task<decimal?> GetUltimaLecturaKilometrajeAsync(int idActivo, CancellationToken cancellationToken = default);
+
     // ----- Lectura -----
     Task<IReadOnlyList<OrdenMantenimiento>> GetAllAsync(CancellationToken cancellationToken = default);
 

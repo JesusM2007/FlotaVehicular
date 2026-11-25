@@ -208,6 +208,8 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
         => base.ReadQuery
             .Where(entity => !entity.Eliminado)
             .Include(entity => entity.CategoriaActivo)
+            .Include(entity => entity.LecturasUsoActivo.OrderByDescending(l => l.FechaLectura.Date)
+                .ThenByDescending(l => l.IdLecturaUsoActivo).Take(1))
             .Include(entity => entity.EstadoActivo);
 
     public async Task<IReadOnlyList<Activo>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)

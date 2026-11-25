@@ -177,6 +177,19 @@ public static class SeguridadChecks
             && capture.Sql.Contains("En Mantenimiento") && capture.Sql.Contains("[Eliminado]"),
             "Preventivo: SQL no filtra los estados permitidos y la baja lógica.");
         check(!context.ChangeTracker.Entries().Any(), "Preventivo: la evaluación rastrea entidades.");
+        var ordenes = new OrdenMantenimientoRepository(context);
+        capture.Sql = null;
+        try { await ordenes.GetUltimaLecturaKilometrajeAsync(41); }
+        catch (CapturedCommandException) { }
+        check(capture.Sql is not null && capture.Sql.Contains("TOP(1)")
+            && capture.Sql.Contains("[FechaLectura]") && capture.Sql.Contains("[IdLecturaUsoActivo] DESC")
+            && capture.Values.Contains(41), "Preventivo: última lectura sin orden determinista o sin filtro de vehículo.");
+        capture.Sql = null;
+        try { await ordenes.GetActivoParaPreventivoAsync(41); }
+        catch (CapturedCommandException) { }
+        check(capture.Sql is not null && capture.Values.Contains(41)
+            && capture.Sql.Contains("[KilometrajeUltimoPreventivo]") && capture.Sql.Contains("[CategoriaActivo]"),
+            "Preventivo: generación no consulta el vehículo con su base y categoría.");
         await CheckAsignacionTecnicoSqlAsync(context, capture, check);
         await CheckHorasTecnicoSqlAsync(context, capture, check);
         await CheckCostosTecnicosSqlAsync(context, capture, check);

@@ -96,7 +96,7 @@ public class FakeActivoRepository : FakeRepository
         }
         if (value is Activo activo)
         {
-            activo.CategoriaActivo = new CategoriaActivo { IdCategoriaActivo = 1, Nombre = "Pickups", IntervaloMantenimientoKilometros = 250, MargenAvisoKilometros = 20 };
+            activo.CategoriaActivo ??= new CategoriaActivo { IdCategoriaActivo = 1, Nombre = "Pickups", IntervaloMantenimientoKilometros = 250, MargenAvisoKilometros = 20 };
             activo.EstadoActivo = new EstadoActivo { IdEstadoActivo = activo.IdEstadoActivo,
                 Nombre = activo.IdEstadoActivo switch { 3 => "Fuera de Servicio", 4 => "Dado de Baja", _ => "Operativo" } };
         }

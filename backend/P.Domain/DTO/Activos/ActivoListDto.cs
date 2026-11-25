@@ -21,6 +21,10 @@ public record class ActivoListDto
     public decimal CostoReferencia { get; set; }
     public decimal KilometrajeUltimoPreventivo { get; set; }
     public decimal IntervaloMantenimientoKilometros { get; set; }
+    public decimal? LecturaActual { get; set; }
+    public decimal? KilometrajeAcumulado { get; set; }
+    public decimal? PorcentajeConsumido { get; set; }
+    public string EstadoPreventivo { get; set; } = "";
     public string? ImagenUrl { get; set; }
     public int AntiguedadAnios { get; set; }
     public int CantidadOrdenes { get; set; }

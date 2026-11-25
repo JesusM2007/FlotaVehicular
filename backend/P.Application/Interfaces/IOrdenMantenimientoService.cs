@@ -9,6 +9,9 @@ namespace P.Application.Interfaces;
 /// </summary>
 public interface IOrdenMantenimientoService
 {
+    Task<Result<OrdenMantenimientoDetailDto>> GenerarPreventivaAsync(int idActivo,
+        OrdenPreventivaCreateDto dto, int idUsuario, string rol, CancellationToken cancellationToken = default);
+
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllAsync(CancellationToken cancellationToken = default);
 
     Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetMisSolicitudesAsync(int idUsuario, int pageNumber, int pageSize, CancellationToken cancellationToken = default);

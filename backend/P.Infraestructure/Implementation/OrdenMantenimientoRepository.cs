@@ -18,6 +18,42 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
 {
     private readonly AppDbContext _context;
 
+    public async Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> IniciarGeneracionPreventivaAsync(
+        int idActivo, CancellationToken cancellationToken = default)
+    {
+        var transaction = await _context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable, cancellationToken);
+        try
+        {
+            // El correlativo y el id existentes son globales: reserva también su rango.
+            await _context.Database.ExecuteSqlRawAsync(
+                "SELECT TOP (1) [IdOrdenMantenimiento] FROM [OrdenMantenimiento] WITH (UPDLOCK, HOLDLOCK) ORDER BY [IdOrdenMantenimiento] DESC",
+                cancellationToken);
+            // Serializa las solicitudes del mismo vehículo antes de comprobar órdenes abiertas.
+            await _context.Activo.FromSqlInterpolated(
+                $"SELECT * FROM Activo WITH (UPDLOCK, HOLDLOCK) WHERE IdActivo = {idActivo}")
+                .AsNoTracking().ToListAsync(cancellationToken);
+            return transaction;
+        }
+        catch { await transaction.DisposeAsync(); throw; }
+    }
+
+    public Task<Activo?> GetActivoParaPreventivoAsync(int idActivo, CancellationToken cancellationToken = default)
+        => _context.Activo.AsNoTracking().Include(a => a.EstadoActivo).Include(a => a.CategoriaActivo)
+            .Include(a => a.LecturasUsoActivo.OrderByDescending(l => l.FechaLectura.Date)
+                .ThenByDescending(l => l.IdLecturaUsoActivo).Take(1))
+            .Include(a => a.OrdenesMantenimiento).ThenInclude(o => o.TipoMantenimiento)
+            .Include(a => a.OrdenesMantenimiento).ThenInclude(o => o.EstadoOrden)
+            .AsSplitQuery().SingleOrDefaultAsync(a => a.IdActivo == idActivo, cancellationToken);
+
+    public Task<TipoMantenimiento?> GetTipoMantenimientoAsync(int idTipo, CancellationToken cancellationToken = default)
+        => _context.TipoMantenimiento.AsNoTracking().SingleOrDefaultAsync(t => t.IdTipoMantenimiento == idTipo, cancellationToken);
+
+    public Task<decimal?> GetUltimaLecturaKilometrajeAsync(int idActivo, CancellationToken cancellationToken = default)
+        => _context.LecturaUsoActivo.Where(l => l.IdActivo == idActivo)
+            .OrderByDescending(l => l.FechaLectura.Date).ThenByDescending(l => l.IdLecturaUsoActivo)
+            .Select(l => (decimal?)l.KilometrajeAcumulado).FirstOrDefaultAsync(cancellationToken);
+
     public OrdenMantenimientoRepository(AppDbContext context)
     {
         _context = context;
@@ -92,6 +128,7 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
 
     public Task<OrdenMantenimiento?> GetForTransitionAsync(int id, CancellationToken cancellationToken = default)
         => _context.OrdenMantenimiento
+            .Include(orden => orden.TipoMantenimiento)
             .Include(orden => orden.EstadoOrden)
             .Include(orden => orden.Activo)
                 .ThenInclude(activo => activo.EstadoActivo)
@@ -298,8 +335,19 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
         await using var transaction = await _context.Database.BeginTransactionAsync(
             System.Data.IsolationLevel.Serializable,
             cancellationToken);
+        var baseAnterior = orden.Activo.KilometrajeUltimoPreventivo;
         try
         {
+            if (orden.TipoMantenimiento?.Modalidad == "Preventivo"
+                && historial.IdEstadoNuevo == await GetIdEstadoPorNombreAsync(
+                    P.Domain.MaintenanceOrders.EstadosOrden.Completada, cancellationToken))
+            {
+                var lectura = await GetUltimaLecturaKilometrajeAsync(orden.IdActivo, cancellationToken);
+                if (lectura is null || lectura < baseAnterior)
+                    throw new BusinessValidationException("Se requiere una lectura de kilometraje válida para completar el preventivo.",
+                        new Dictionary<string, string[]> { ["KilometrajeAcumulado"] = ["Registre una lectura igual o mayor a la base preventiva."] });
+                orden.Activo.KilometrajeUltimoPreventivo = lectura.Value;
+            }
             historial.IdHistorialEstadoOrden =
                 await _context.HistorialEstadoOrden.MaxAsync(
                     item => (int?)item.IdHistorialEstadoOrden, cancellationToken) + 1 ?? 1;
@@ -318,6 +366,7 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
         }
         catch
         {
+            orden.Activo.KilometrajeUltimoPreventivo = baseAnterior;
             await transaction.RollbackAsync(cancellationToken);
             throw;
         }

@@ -354,8 +354,17 @@ public class ActivoService : IActivoService
             return data;
 
         var counts = await _repository.CountOrdenesByActivoAsync(data.Select(activo => activo.IdActivo).ToArray(), cancellationToken, idUsuarioSolicitante);
+        var evaluaciones = entities.ToDictionary(a => a.IdActivo, CalculadoraPreventivo.Evaluar);
         foreach (var item in data)
+        {
             item.CantidadOrdenes = counts.GetValueOrDefault(item.IdActivo);
+            var evaluacion = evaluaciones[item.IdActivo];
+            item.LecturaActual = evaluacion.LecturaActual;
+            item.KilometrajeAcumulado = evaluacion.KilometrajeAcumulado;
+            item.IntervaloMantenimientoKilometros = evaluacion.IntervaloMantenimientoKilometros;
+            item.PorcentajeConsumido = evaluacion.PorcentajeConsumido;
+            item.EstadoPreventivo = evaluacion.EstadoPreventivo;
+        }
         return data;
     }
 
@@ -364,6 +373,12 @@ public class ActivoService : IActivoService
         var data = _mapper.Map<ActivoDetailDto>(entity);
         var counts = await _repository.CountOrdenesByActivoAsync([entity.IdActivo], cancellationToken, idUsuarioSolicitante);
         data.CantidadOrdenes = counts.GetValueOrDefault(entity.IdActivo);
+        var evaluacion = CalculadoraPreventivo.Evaluar(entity);
+        data.LecturaActual = evaluacion.LecturaActual;
+        data.KilometrajeAcumulado = evaluacion.KilometrajeAcumulado;
+        data.IntervaloMantenimientoKilometros = evaluacion.IntervaloMantenimientoKilometros;
+        data.PorcentajeConsumido = evaluacion.PorcentajeConsumido;
+        data.EstadoPreventivo = evaluacion.EstadoPreventivo;
         return data;
     }
 

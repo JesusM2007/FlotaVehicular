@@ -26,6 +26,10 @@ public record class ActivoDetailDto
     public string? Criticidad { get; set; }
     public decimal KilometrajeUltimoPreventivo { get; set; }
     public decimal IntervaloMantenimientoKilometros { get; set; }
+    public decimal? LecturaActual { get; set; }
+    public decimal? KilometrajeAcumulado { get; set; }
+    public decimal? PorcentajeConsumido { get; set; }
+    public string EstadoPreventivo { get; set; } = "";
     public int AntiguedadAnios { get; set; }
     public int CantidadOrdenes { get; set; }
     public CategoriaEnActivoDto Categoria { get; set; } = new();

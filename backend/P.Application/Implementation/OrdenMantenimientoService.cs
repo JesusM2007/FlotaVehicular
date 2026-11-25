@@ -724,6 +724,14 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             return Result<OrdenMantenimientoDetailDto>.Failure(
                 409, "Conflict", "No se puede completar la orden mientras existan repuestos pendientes.", "REPUESTOS_PENDIENTES");
 
+        if (orden.TipoMantenimiento?.Modalidad == "Preventivo")
+        {
+            var lectura = await _repository.GetUltimaLecturaKilometrajeAsync(orden.IdActivo, cancellationToken);
+            if (lectura is null || lectura < orden.Activo.KilometrajeUltimoPreventivo)
+                return Result<OrdenMantenimientoDetailDto>.Failure(400, "Bad Request",
+                    "Registre una lectura de kilometraje válida antes de completar el preventivo.", "LECTURA_REQUERIDA");
+        }
+
         var idEstadoCompletada = await _repository.GetIdEstadoPorNombreAsync(
             EstadosOrden.Completada, cancellationToken);
         if (idEstadoCompletada is null)
@@ -987,6 +995,44 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
     // =====================================================================
     // CREAR SOLICITUD  (rubros G2, G9 y G10)
     // =====================================================================
+    public async Task<Result<OrdenMantenimientoDetailDto>> GenerarPreventivaAsync(int idActivo,
+        OrdenPreventivaCreateDto dto, int idUsuario, string rol, CancellationToken cancellationToken = default)
+    {
+        if (rol != RolesOrden.Administrador)
+            return Result<OrdenMantenimientoDetailDto>.Failure(403, "Forbidden", "Solo el Administrador puede generar preventivos.", "ACCESO_DENEGADO");
+        var errors = DtoValidator.Validate(dto).ToDictionary(e => e.Key, e => e.Value);
+        if (idActivo <= 0) errors["IdActivo"] = ["El identificador debe ser mayor que cero."];
+        if (errors.Count > 0)
+            return Result<OrdenMantenimientoDetailDto>.Failure(400, "Bad Request", "Revise los datos del preventivo.", "VALIDACION", errors);
+
+        await using var transaction = await _repository.IniciarGeneracionPreventivaAsync(idActivo, cancellationToken);
+        var activo = await _repository.GetActivoParaPreventivoAsync(idActivo, cancellationToken);
+        if (activo is null)
+            return Result<OrdenMantenimientoDetailDto>.Failure(404, "Not Found", "No se encontró el vehículo.", "ACTIVO_NO_EXISTE");
+        // Una preventiva no es la excepción de emergencia para un vehículo en mantenimiento.
+        if (activo.Eliminado || activo.EstadoActivo.Nombre != "Operativo")
+            return Result<OrdenMantenimientoDetailDto>.Failure(409, "Conflict", "El vehículo debe estar Operativo para generar una preventiva.", "ACTIVO_BLOQUEADO");
+        var evaluacion = CalculadoraPreventivo.Evaluar(activo);
+        if (evaluacion.TieneOrdenPreventivaAbierta)
+            return Result<OrdenMantenimientoDetailDto>.Failure(409, "Conflict",
+                $"El vehículo ya tiene la preventiva abierta {evaluacion.CodigoOrdenPreventivaAbierta}.", "PREVENTIVA_ABIERTA");
+        if (evaluacion.EstadoPreventivo is not ("Próximo" or "Vencido"))
+            return Result<OrdenMantenimientoDetailDto>.Failure(400, "Bad Request",
+                $"El vehículo no requiere una preventiva: {evaluacion.EstadoPreventivo}.", "PREVENTIVO_NO_REQUERIDO");
+        var tipo = await _repository.GetTipoMantenimientoAsync(dto.IdTipoMantenimiento, cancellationToken);
+        if (tipo?.Modalidad != "Preventivo")
+            return Result<OrdenMantenimientoDetailDto>.Failure(400, "Bad Request", "Seleccione un tipo con modalidad Preventivo.", "TIPO_INVALIDO");
+
+        var result = await AddAsync(new OrdenMantenimientoCreateDto
+        {
+            IdActivo = idActivo, IdTipoMantenimiento = tipo.IdTipoMantenimiento,
+            Motivo = FormattableString.Invariant($"Mantenimiento preventivo: kilometraje actual {evaluacion.LecturaActual:0.##} km; intervalo consumido {evaluacion.PorcentajeConsumido:0.##}%."),
+            Prioridad = evaluacion.EstadoPreventivo == "Vencido" ? "Alta" : "Media"
+        }, idUsuario, cancellationToken, rol);
+        if (result.IsSuccess) await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
     public async Task<Result<OrdenMantenimientoDetailDto>> AddAsync(
         OrdenMantenimientoCreateDto solicitud,
         int idUsuarioSolicitante,

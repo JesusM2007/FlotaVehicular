@@ -68,6 +68,7 @@ var inventario = new FakeInventarioData();
 builder.Services.AddSingleton<IRepuestoRepository>(new FakeRepuestoRepository(inventario));
 builder.Services.AddSingleton<IProveedorRepository>(new FakeProveedorRepository(inventario));
 builder.Services.AddSingleton<IActivoRepository>(DispatchProxy.Create<IActivoRepository, FakeActivoRepository>());
+builder.Services.AddSingleton<IOrdenMantenimientoRepository>(DispatchProxy.Create<IOrdenMantenimientoRepository, FakePreventivaRepository>());
 var imageDirectory = Path.Combine(Path.GetTempPath(), "ActivoChecks-" + Guid.NewGuid());
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(imageDirectory));
 var testTokenService = new JwtTokenService(testJwtKey, testJwtIssuer, testJwtAudience, 60);
@@ -169,6 +170,13 @@ try
         if (!condition) throw new InvalidOperationException(message);
         checks++;
     }
+    if (args.Contains("--preventivo"))
+    {
+        await PreventivoChecks.RunAsync(anonymousClient, testTokenService, Check);
+        await CicloPreventivoChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+        Console.WriteLine($"OK: {checks} comprobaciones preventivas. Sin base de datos.");
+        return;
+    }
     if (args.Contains("--usuarios"))
     {
         await UsuariosChecks.RunAsync(anonymousClient, app.Services, usuarios, testTokenService, Check);
@@ -247,7 +255,7 @@ try
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
     Check(getActions.Length == 90, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 42, "Cambió el número de operaciones de escritura");
+    Check(actions.Length - getActions.Length == 43, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
     foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
@@ -670,6 +678,7 @@ try
     await CompletarOrdenChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     MaquinaEstadosOrdenChecks.Run(Check);
     await PreventivoChecks.RunAsync(anonymousClient, testTokenService, Check);
+    await CicloPreventivoChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
         && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Técnico ")
