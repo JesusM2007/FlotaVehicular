@@ -81,8 +81,10 @@ public static class CompletarOrdenChecks
             orden.CostoTotal = 0m;
             orden.OrdenTecnicos =
             [
-                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 7, HorasTrabajadas = 2m, TarifaHoraAplicada = 10m },
-                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 8, HorasTrabajadas = 1.5m, TarifaHoraAplicada = 20m }
+                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 7, HorasTrabajadas = 2m, TarifaHoraAplicada = 10m,
+                    Tecnico = new Tecnico { IdTecnico = 7, NombreCompleto = "Técnico de prueba A" } },
+                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 8, HorasTrabajadas = 1.5m, TarifaHoraAplicada = 20m,
+                    Tecnico = new Tecnico { IdTecnico = 8, NombreCompleto = "Técnico de prueba B" } }
             ];
             orden.RepuestosUtilizados = new RepuestosUtilizados
             {
@@ -95,6 +97,7 @@ public static class CompletarOrdenChecks
                         IdDetalleRepuestoOrden = 1,
                         IdRepuestosUtilizados = 1,
                         IdRepuesto = 10,
+                        Repuesto = new Repuesto { IdRepuesto = 10, Codigo = "REP-010", Nombre = "Repuesto de prueba", UnidadMedida = "Unidad" },
                         Cantidad = 1m,
                         CostoUnitarioAplicado = 75.25m
                     }
@@ -115,8 +118,10 @@ public static class CompletarOrdenChecks
             await Post(completar, 409, coordinador, "HORAS_REQUERIDAS");
             orden.OrdenTecnicos =
             [
-                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 7, HorasTrabajadas = 2m, TarifaHoraAplicada = 10m },
-                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 8, HorasTrabajadas = 1.5m, TarifaHoraAplicada = 20m }
+                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 7, HorasTrabajadas = 2m, TarifaHoraAplicada = 10m,
+                    Tecnico = new Tecnico { IdTecnico = 7, NombreCompleto = "Técnico de prueba A" } },
+                new OrdenTecnico { IdOrdenMantenimiento = 13, IdTecnico = 8, HorasTrabajadas = 1.5m, TarifaHoraAplicada = 20m,
+                    Tecnico = new Tecnico { IdTecnico = 8, NombreCompleto = "Técnico de prueba B" } }
             ];
             orden.RepuestosPendientesOrden.Add(new RepuestoPendienteOrden
             {

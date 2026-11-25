@@ -85,6 +85,10 @@ async function request(method, path, { params, body, headers, signal } = {}) {
     throw createNetworkError(error)
   }
 
+  if (response.status === 401 && path !== "Auth/login" && token && tokenStorage.get() === token) {
+    tokenStorage.clear()
+  }
+
   const data = await parseBody(response)
 
   // fetch NO lanza excepción con 4xx/5xx: hay que revisar response.ok.

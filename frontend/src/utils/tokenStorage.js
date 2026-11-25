@@ -3,6 +3,7 @@
 // solo se modifica este archivo.
 
 const TOKEN_KEY = "isw621.token"
+export const SESSION_ENDED = "isw621:sesion-finalizada"
 
 export const tokenStorage = {
   get() {
@@ -27,5 +28,6 @@ export const tokenStorage = {
     } catch {
       // Sin acción
     }
+    window.dispatchEvent(new Event(SESSION_ENDED))
   },
 }

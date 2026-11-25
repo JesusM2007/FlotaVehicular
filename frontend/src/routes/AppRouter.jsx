@@ -5,7 +5,9 @@ import HomePage from "@/features/home/pages/HomePage"
 import LoginPage from "@/features/auth/pages/LoginPage"
 import ActivosPage from "@/features/activos/pages/ActivosPage"
 import ActivoDetallePage from "@/features/activos/pages/ActivoDetallePage"
-import UsuariosPage from "@/features/usuarios/pages/UsuariosPage"
+import ProtectedRoute from "@/routes/ProtectedRoute"
+import RoleRoute from "@/routes/RoleRoute"
+import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
 
 // Definición central de rutas.
 // - /login queda FUERA del layout (pantalla completa, sin menú).
@@ -17,9 +19,20 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: "activos", element: <ActivosPage /> },
-      { path: "activos/:id", element: <ActivoDetallePage /> },
-      { path: "usuarios", element: <UsuariosPage /> },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          { path: "activos", element: <ActivosPage /> },
+          { path: "activos/:id", element: <ActivoDetallePage /> },
+          {
+            element: <RoleRoute roles={[ROL_ADMINISTRADOR]} />,
+            children: [{
+              path: "usuarios",
+              lazy: async () => ({ Component: (await import("@/features/usuarios/pages/UsuariosPage")).default }),
+            }],
+          },
+        ],
+      },
     ],
   },
   { path: "*", element: <NotFound /> },

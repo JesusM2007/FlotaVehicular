@@ -15,7 +15,13 @@ export const authService = {
     }
 
     tokenStorage.set(auth.token)
-    return auth
+    const { idUsuario, nombreCompleto, rol } = auth
+    return { idUsuario, nombreCompleto, rol, login: auth.login }
+  },
+
+  async me(options) {
+    const result = await httpClient.get("Auth/me", options)
+    return result.data
   },
 
   logout() {

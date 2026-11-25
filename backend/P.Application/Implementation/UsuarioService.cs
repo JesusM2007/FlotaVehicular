@@ -35,6 +35,12 @@ public class UsuarioService : IUsuarioService
         return Result<IReadOnlyList<UsuarioDto>>.Success(data);
     }
 
+    public async Task<Result<IReadOnlyList<RolDto>>> GetRolesAsync(CancellationToken cancellationToken = default)
+    {
+        var roles = await _repository.GetRolesAsync(cancellationToken);
+        return Result<IReadOnlyList<RolDto>>.Success(roles.Select(rol => new RolDto(rol.IdRol, rol.Nombre)).ToArray());
+    }
+
     public async Task<Result<UsuarioDto>> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
         var entity = await _repository.GetByIdAsync(id, cancellationToken);

@@ -1,14 +1,13 @@
 import { RouterProvider } from "react-router"
 import { Toaster } from "@/components/ui/sonner"
 import { router } from "@/routes/AppRouter"
+import { AuthProvider } from "@/context/AuthProvider"
 
-// Raíz de la aplicación. En la clase 11-1 aquí se envuelve el router
-// con <AuthProvider> para compartir el usuario autenticado.
 export default function App() {
   return (
-    <>
+    <AuthProvider>
       <RouterProvider router={router} />
       <Toaster richColors position="top-right" />
-    </>
+    </AuthProvider>
   )
 }

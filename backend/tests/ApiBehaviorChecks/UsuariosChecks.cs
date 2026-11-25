@@ -44,6 +44,7 @@ public static class UsuariosChecks
         var routes = new[]
         {
             (HttpMethod.Get, "api/Usuarios"), (HttpMethod.Get, "api/Usuarios/1"),
+            (HttpMethod.Get, "api/Usuarios/roles"),
             (HttpMethod.Post, "api/Usuarios"), (HttpMethod.Put, "api/Usuarios/1"),
             (HttpMethod.Put, "api/Usuarios/1/activar"), (HttpMethod.Put, "api/Usuarios/1/desactivar")
         };
@@ -54,6 +55,10 @@ public static class UsuariosChecks
                 await Send(method, path, 403, role);
         }
         await Send(HttpMethod.Get, "api/Usuarios", 401, token: "token-invalido");
+        var roles = (await Send(HttpMethod.Get, "api/Usuarios/roles", 200)).GetProperty("data");
+        check(roles.EnumerateArray().Select(rol => rol.GetProperty("nombre").GetString())
+            .SequenceEqual(new[] { "Administrador", "Coordinador/Técnico", "Solicitante/Consulta" }),
+            "El catálogo de roles no devolvió los roles esperados");
         await Send(HttpMethod.Get, "api/Usuarios/9999", 404);
         await Send(HttpMethod.Get, "api/Usuarios?idRol=0", 400);
         await Send(HttpMethod.Post, "api/Usuarios", 400, data: new { });

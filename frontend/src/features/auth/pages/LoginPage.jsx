@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router"
+import { Link, useLocation, useNavigate } from "react-router"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2 } from "lucide-react"
@@ -15,11 +15,13 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { loginSchema } from "@/schemas/authSchemas"
-import { authService } from "@/services/authService"
+import { useAuth } from "@/context/authSession"
 import { applyServerErrors, getErrorMessage } from "@/utils/apiError"
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const { login } = useAuth()
 
   const {
     control,
@@ -33,9 +35,10 @@ export default function LoginPage() {
 
   async function onSubmit(values) {
     try {
-      await authService.login(values.login, values.password)
+      await login(values.login, values.password)
       toast.success("Sesión iniciada correctamente.")
-      navigate("/activos")
+      const destino = state?.desde
+      navigate(destino ? destino.pathname + destino.search + destino.hash : "/activos", { replace: true })
     } catch (error) {
       const assigned = applyServerErrors(error, setError, ["login", "password"])
       if (!assigned) {

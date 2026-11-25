@@ -29,6 +29,9 @@ public class UsuarioRepository : IUsuarioRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Rol>> GetRolesAsync(CancellationToken cancellationToken = default)
+        => await _context.Rol.AsNoTracking().OrderBy(rol => rol.IdRol).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Usuario>> GetAllAsync(int? idRol = null, bool? activo = null, CancellationToken cancellationToken = default)
     {
         var query = _context.Usuario.AsNoTracking().Include(u => u.Rol).AsQueryable();

@@ -283,8 +283,8 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 92, $"Cambió el número de consultas: {getActions.Length}");
-    Check(actions.Length - getActions.Length == 43, "Cambió el número de operaciones de escritura");
+    Check(getActions.Length == 94, $"Cambió el número de consultas: {getActions.Length}");
+    Check(actions.Length - getActions.Length == 44, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
     foreach (var policy in actions.SelectMany(action => action.EndpointMetadata.OfType<IAuthorizeData>())
@@ -760,6 +760,16 @@ public class FakeRepository : DispatchProxy
         }
         if (method.DeclaringType == typeof(IOrdenMantenimientoRepository))
         {
+            if (method.Name == "BuscarAsync")
+            {
+                var orden = _createdOrder;
+                var coincide = orden is not null
+                    && (args![0] is not int estado || orden.IdEstadoOrden == estado)
+                    && (args[1] is not int activo || orden.IdActivo == activo)
+                    && (args[4] is not int solicitante || orden.IdUsuarioSolicitante == solicitante);
+                IReadOnlyList<OrdenMantenimiento> pagina = coincide && (int)args![2]! == 1 ? [orden!] : [];
+                value = (pagina, coincide ? 1 : 0);
+            }
             if (method.Name == "ActivoExistsAsync")
                 value = (int)args![0]! == 1;
             if (method.Name == "GetTipoMantenimientoAsync" && (int)args![0]! == 1)
@@ -1025,6 +1035,14 @@ public sealed class FakeUsuarioRepository : IUsuarioRepository
             3 => "Solicitante/Consulta",
             _ => null
         });
+
+    public async Task<IReadOnlyList<Rol>> GetRolesAsync(CancellationToken cancellationToken = default)
+    {
+        var roles = new List<Rol>();
+        foreach (var id in new[] { 1, 2, 3 })
+            roles.Add(new Rol { IdRol = id, Nombre = (await GetRoleNameAsync(id, cancellationToken))! });
+        return roles;
+    }
 
     public async Task<IReadOnlyList<Usuario>> GetAllAsync(int? idRol = null, bool? activo = null, CancellationToken cancellationToken = default)
     {

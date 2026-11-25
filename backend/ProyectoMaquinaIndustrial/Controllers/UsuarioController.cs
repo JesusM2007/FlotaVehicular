@@ -33,6 +33,15 @@ public class UsuarioController : ApiControllerBase<UsuarioController>
         return StatusCode(response.Status, response);
     }
 
+    [HttpGet("roles")]
+    [EndpointSummary("Listar roles para la administración de usuarios")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<RolDto>>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<Result<IReadOnlyList<RolDto>>>> GetRolesAsync(CancellationToken cancellationToken)
+    {
+        var response = await _service.GetRolesAsync(cancellationToken);
+        return StatusCode(response.Status, response);
+    }
+
     /// <summary>Consulta un usuario sin exponer su contraseña.</summary>
     [HttpGet("{id:int}", Name = "GetUsuarioById")]
     [EndpointSummary("Consultar usuario por identificador")]
