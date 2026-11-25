@@ -8,6 +8,9 @@ import ActivoDetallePage from "@/features/activos/pages/ActivoDetallePage"
 import ProtectedRoute from "@/routes/ProtectedRoute"
 import RoleRoute from "@/routes/RoleRoute"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
+import { ROLES_CATALOGOS } from "@/features/catalogos/catalogos"
+
+const cargarCatalogos = async () => ({ Component: (await import("@/features/catalogos/pages/CatalogosPage")).default })
 
 // Definición central de rutas.
 // - /login queda FUERA del layout (pantalla completa, sin menú).
@@ -24,6 +27,17 @@ export const router = createBrowserRouter([
         children: [
           { path: "activos", element: <ActivosPage /> },
           { path: "activos/:id", element: <ActivoDetallePage /> },
+          {
+            element: <RoleRoute roles={ROLES_CATALOGOS} />,
+            children: [
+              { path: "catalogos", lazy: cargarCatalogos },
+              { path: "catalogos/:catalogo", lazy: cargarCatalogos },
+              {
+                path: "catalogos/:catalogo/:id",
+                lazy: async () => ({ Component: (await import("@/features/catalogos/pages/CatalogoDetallePage")).default }),
+              },
+            ],
+          },
           {
             element: <RoleRoute roles={[ROL_ADMINISTRADOR]} />,
             children: [{

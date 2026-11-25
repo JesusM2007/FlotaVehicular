@@ -1,14 +1,16 @@
 import { NavLink, Outlet, useNavigate } from "react-router"
-import { Car, House, LogIn, LogOut, Users } from "lucide-react"
+import { Car, House, LogIn, LogOut, Package, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/authSession"
 import { cn } from "@/lib/utils"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
+import { ROLES_CATALOGOS } from "@/features/catalogos/catalogos"
 
 const menu = [
   { to: "/", label: "Inicio", icon: House, end: true },
   { to: "/activos", label: "Vehículos", icon: Car },
-  { to: "/usuarios", label: "Usuarios", icon: Users, rol: ROL_ADMINISTRADOR },
+  { to: "/catalogos", label: "Catálogos", icon: Package, roles: ROLES_CATALOGOS },
+  { to: "/usuarios", label: "Usuarios", icon: Users, roles: [ROL_ADMINISTRADOR] },
 ]
 
 export default function AppLayout() {
@@ -26,7 +28,7 @@ export default function AppLayout() {
           </span>
 
           <nav className="flex flex-1 items-center gap-1">
-            {menu.filter(({ rol }) => !rol || rol === usuario?.rol).map(({ to, label, icon: Icon, end }) => (
+            {menu.filter(({ roles }) => !roles || roles.includes(usuario?.rol)).map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
