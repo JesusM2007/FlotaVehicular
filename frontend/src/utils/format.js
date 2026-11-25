@@ -6,7 +6,7 @@ const moneda = new Intl.NumberFormat("es-CR", {
 })
 
 const numero = new Intl.NumberFormat("es-CR", {
-  maximumFractionDigits: 0,
+  maximumFractionDigits: 2,
 })
 
 const fecha = new Intl.DateTimeFormat("es-CR", {

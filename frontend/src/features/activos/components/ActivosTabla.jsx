@@ -11,7 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { formatKilometraje, resolveImageUrl } from "@/utils/format"
+import { resolveImageUrl } from "@/utils/format"
+import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
 
 // Componente de presentación: recibe los activos y los dibuja.
 export default function ActivosTabla({ activos, loading, rows = 5 }) {
@@ -28,7 +29,7 @@ export default function ActivosTabla({ activos, loading, rows = 5 }) {
             <TableHead className="hidden md:table-cell">Marca y modelo</TableHead>
             <TableHead className="hidden lg:table-cell">Categoría</TableHead>
             <TableHead className="hidden text-right lg:table-cell">
-              Último preventivo
+              Preventivo
             </TableHead>
             <TableHead>Estado</TableHead>
             <TableHead className="w-12" />
@@ -72,7 +73,7 @@ export default function ActivosTabla({ activos, loading, rows = 5 }) {
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">{activo.nombreCategoria}</TableCell>
                   <TableCell className="hidden text-right lg:table-cell">
-                    {formatKilometraje(activo.kilometrajeUltimoPreventivo)}
+                    <EstadoPreventivoBadge estado={activo.estadoPreventivo} />
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary">{activo.nombreEstado}</Badge>

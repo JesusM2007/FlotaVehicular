@@ -3,28 +3,33 @@ import { activoService } from "@/services/activoService"
 
 // Hook para consultar el detalle de un vehículo por su identificador.
 export function useActivo(id) {
-  const [result, setResult] = useState({ id: null, activo: null, error: null })
+  const [result, setResult] = useState(null)
+  const [revision, setRevision] = useState(0)
+  const clave = `${id}/${revision}`
 
   useEffect(() => {
     const controller = new AbortController()
 
     activoService
       .getById(id, { signal: controller.signal })
-      .then((activo) => setResult({ id, activo, error: null }))
+      .then((activo) => {
+        if (!controller.signal.aborted) setResult({ clave, activo })
+      })
       .catch((error) => {
-        if (error.name !== "AbortError") {
-          setResult({ id, activo: null, error })
+        if (!controller.signal.aborted) {
+          setResult({ clave, error })
         }
       })
 
     return () => controller.abort()
-  }, [id])
+  }, [id, clave])
 
-  const loading = result.id !== id
+  const loading = result?.clave !== clave
 
   return {
     activo: loading ? null : result.activo,
     error: loading ? null : result.error,
     loading,
+    reload: () => setRevision((actual) => actual + 1),
   }
 }
