@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { Link, NavLink, Navigate, useParams, useSearchParams } from "react-router"
 import { Plus } from "lucide-react"
 import { toast } from "sonner"
@@ -15,6 +15,7 @@ import CatalogoConfirmar from "@/features/catalogos/components/CatalogoConfirmar
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import StockBadge from "@/features/catalogos/components/StockBadge"
 import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useAlertasStock } from "@/hooks/useAlertasStock"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
 import { catalogoService } from "@/services/catalogoService"
 
@@ -51,7 +52,8 @@ function Listado({ tipo }) {
   const lista = stockBajo ? datos.slice((page - 1) * TAMANO, page * TAMANO) : datos
   const total = stockBajo ? datos.length : consulta.result?.totalRecords ?? 0
   const paginas = stockBajo ? Math.ceil(total / TAMANO) : consulta.result?.totalPages ?? 0
-  const recargar = () => setRevision((prev) => prev + 1)
+  const recargar = useCallback(() => setRevision((prev) => prev + 1), [])
+  const alertasStock = useAlertasStock(admin && tipo === "repuestos", recargar)
 
   function cambiarParametro(campo, valor) {
     const siguiente = new URLSearchParams(params)
@@ -87,8 +89,11 @@ function Listado({ tipo }) {
         </div>
       )}
       {tipo === "repuestos" && (
-        <Filtro id="stock" label="Estado del stock" value={stockBajo ? "bajo" : ""} onChange={cambiarParametro}
-          opciones={[["bajo", "Stock bajo el mínimo"]]} />
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <Filtro id="stock" label="Estado del stock" value={stockBajo ? "bajo" : ""} onChange={cambiarParametro}
+            opciones={[["bajo", "Stock bajo el mínimo"]]} />
+          {alertasStock && <p role="status" className="text-sm text-muted-foreground">{alertasStock}</p>}
+        </div>
       )}
       {consulta.loading ? <p role="status">Cargando {config.titulo.toLowerCase()}…</p>
         : consulta.error ? <EstadoError error={consulta.error} onRetry={recargar} />

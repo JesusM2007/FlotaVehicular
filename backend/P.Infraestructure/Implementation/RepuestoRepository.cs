@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
+using P.Domain.DTO;
 using P.Infraestructure.Data;
 using P.Infraestructure.Interfaces;
 
@@ -28,6 +29,26 @@ public class RepuestoRepository : Repository<Repuesto, int>, IRepuestoRepository
     }
 
     protected override int GetKey(Repuesto entity) => entity.IdRepuesto;
+
+    public async Task<CambioStock?> ActualizarConStockAsync(Repuesto entity, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        var actual = await _context.Repuesto.FromSqlInterpolated(
+            $"SELECT * FROM [Repuesto] WITH (UPDLOCK) WHERE [IdRepuesto] = {entity.IdRepuesto}")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (actual is null) return null;
+
+        var stockAnterior = actual.StockActual;
+        var minimoAnterior = actual.StockMinimo;
+        _context.Entry(actual).CurrentValues.SetValues(entity);
+        await _context.SaveChangesAsync(cancellationToken);
+        var cambio = await _context.Repuesto.AsNoTracking().Where(r => r.IdRepuesto == entity.IdRepuesto)
+            .Select(r => new CambioStock(r.IdRepuesto, r.Codigo, r.Nombre,
+                stockAnterior, r.StockActual, minimoAnterior, r.StockMinimo))
+            .SingleAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return cambio;
+    }
 
     public Task<bool> CodigoExisteAsync(string codigo, int? excluirId = null, CancellationToken cancellationToken = default)
         => _context.Repuesto.AnyAsync(r => r.IdRepuesto != excluirId && r.Codigo == codigo, cancellationToken);

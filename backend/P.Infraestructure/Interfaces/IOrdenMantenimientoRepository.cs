@@ -1,4 +1,5 @@
 using P.Domain.Entities;
+using P.Domain.DTO;
 
 namespace P.Infraestructure.Interfaces;
 
@@ -96,7 +97,7 @@ public interface IOrdenMantenimientoRepository
 
     Task<OrdenTecnico?> RegistrarHorasAsync(int idOrden, int idTecnico, decimal horas, CancellationToken cancellationToken = default);
 
-    Task<DetalleRepuestoOrden> RegistrarRepuestoConsumidoAsync(
+    Task<(DetalleRepuestoOrden Detalle, CambioStock Stock)> RegistrarRepuestoConsumidoAsync(
         int idOrden, int idRepuesto, decimal cantidad, decimal costoUnitario,
         CancellationToken cancellationToken = default);
 
@@ -106,7 +107,7 @@ public interface IOrdenMantenimientoRepository
         HistorialEstadoOrden historial,
         CancellationToken cancellationToken = default);
 
-    Task<OrdenMantenimiento> ReanudarConPendientesAsync(
+    Task<IReadOnlyList<CambioStock>> ReanudarConPendientesAsync(
         OrdenMantenimiento orden,
         IReadOnlyDictionary<int, decimal> costosUnitarios,
         HistorialEstadoOrden historial,

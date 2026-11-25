@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
+using P.Domain.DTO;
 using P.Domain.Exceptions;
 using P.Infraestructure.Data;
 using P.Infraestructure.Interfaces;
@@ -399,7 +400,7 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
         }
     }
 
-    public async Task<DetalleRepuestoOrden> RegistrarRepuestoConsumidoAsync(
+    public async Task<(DetalleRepuestoOrden Detalle, CambioStock Stock)> RegistrarRepuestoConsumidoAsync(
         int idOrden,
         int idRepuesto,
         decimal cantidad,
@@ -416,6 +417,10 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
                 cancellationToken);
             if (!ordenEnEjecucion)
                 throw new ConflictException("La orden debe estar En Ejecución para registrar repuestos.");
+
+            var anterior = await _context.Repuesto.FromSqlInterpolated(
+                $"SELECT * FROM [Repuesto] WITH (UPDLOCK) WHERE [IdRepuesto] = {idRepuesto}")
+                .AsNoTracking().Select(r => r.StockActual).SingleAsync(cancellationToken);
 
             var actualizado = await _context.Repuesto
                 .Where(repuesto => repuesto.IdRepuesto == idRepuesto
@@ -460,8 +465,12 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             };
             await _context.DetalleRepuestoOrden.AddAsync(detalle, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
+            var stock = await _context.Repuesto.AsNoTracking().Where(r => r.IdRepuesto == idRepuesto)
+                .Select(r => new CambioStock(r.IdRepuesto, r.Codigo, r.Nombre,
+                    anterior, r.StockActual, r.StockMinimo, r.StockMinimo))
+                .SingleAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return detalle;
+            return (detalle, stock);
         }
         catch
         {
@@ -505,7 +514,7 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
         }
     }
 
-    public async Task<OrdenMantenimiento> ReanudarConPendientesAsync(
+    public async Task<IReadOnlyList<CambioStock>> ReanudarConPendientesAsync(
         OrdenMantenimiento orden,
         IReadOnlyDictionary<int, decimal> costosUnitarios,
         HistorialEstadoOrden historial,
@@ -575,15 +584,22 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
                 await _context.DetalleRepuestoOrden.AddAsync(detalle, cancellationToken);
             }
 
+            var cambios = new List<CambioStock>();
             foreach (var grupo in pendientes.GroupBy(item => item.IdRepuesto))
-                grupo.First().Repuesto.StockActual -= grupo.Sum(item => item.CantidadPendiente);
+            {
+                var repuesto = grupo.First().Repuesto;
+                var anterior = repuesto.StockActual;
+                repuesto.StockActual -= grupo.Sum(item => item.CantidadPendiente);
+                cambios.Add(new CambioStock(repuesto.IdRepuesto, repuesto.Codigo, repuesto.Nombre,
+                    anterior, repuesto.StockActual, repuesto.StockMinimo, repuesto.StockMinimo));
+            }
 
             historial.IdHistorialEstadoOrden = await _context.HistorialEstadoOrden.MaxAsync(
                 item => (int?)item.IdHistorialEstadoOrden, cancellationToken) + 1 ?? 1;
             await _context.HistorialEstadoOrden.AddAsync(historial, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return orden;
+            return cambios;
         }
         catch
         {

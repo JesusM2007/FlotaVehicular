@@ -1,10 +1,12 @@
 using P.Domain.Entities;
+using P.Domain.DTO;
 
 namespace P.Infraestructure.Interfaces;
 
 public interface IRepuestoRepository : IRepository<Repuesto, int>
 {
     new Task<Repuesto> AddAsync(Repuesto entity, CancellationToken cancellationToken = default);
+    Task<CambioStock?> ActualizarConStockAsync(Repuesto entity, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<Repuesto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 

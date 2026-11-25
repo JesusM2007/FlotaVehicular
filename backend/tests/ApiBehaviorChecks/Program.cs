@@ -54,6 +54,7 @@ builder.Services.AddProblemDetails();
 MapsterConfig.Configure();
 builder.Services.AddSingleton(TypeAdapterConfig.GlobalSettings);
 builder.Services.AddScoped<IMapper, ServiceMapper>();
+builder.Services.AddSingleton<INotificadorStock, NotificadorStockPrueba>();
 foreach (var contract in typeof(IActivoRepository).Assembly.GetTypes()
     .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Repository")))
     builder.Services.AddSingleton(contract, DispatchProxy.Create(contract, typeof(FakeRepository)));
@@ -874,7 +875,9 @@ public class FakeRepository : DispatchProxy
                 if (RepuestoParaUso is null || RepuestoParaUso.StockActual < cantidad)
                     throw new P.Domain.Exceptions.StockInsuficienteException(
                         RepuestoParaUso?.StockActual ?? 0m, cantidad);
-                RepuestoParaUso.StockActual -= cantidad;
+                var repuesto = RepuestoParaUso;
+                var anterior = repuesto.StockActual;
+                repuesto.StockActual -= cantidad;
                 _createdOrder!.RepuestosUtilizados ??= new RepuestosUtilizados
                 {
                     IdRepuestosUtilizados = 1,
@@ -892,7 +895,8 @@ public class FakeRepository : DispatchProxy
                 };
                 _createdOrder.RepuestosUtilizados.DetallesRepuestoOrden.Add(detalle);
                 RepuestosConsumidos.Add(detalle);
-                value = detalle;
+                value = (detalle, new CambioStock(repuesto.IdRepuesto, repuesto.Codigo, repuesto.Nombre,
+                    anterior, repuesto.StockActual, repuesto.StockMinimo, repuesto.StockMinimo));
             }
             if (method.Name == "RegistrarRepuestoPendienteAsync")
             {
@@ -947,8 +951,15 @@ public class FakeRepository : DispatchProxy
                     RepuestosConsumidos.Add(detalle);
                     pendiente.Estado = "Atendido";
                 }
+                var cambios = new List<CambioStock>();
                 foreach (var grupo in pendientes.GroupBy(item => item.IdRepuesto))
-                    grupo.First().Repuesto.StockActual -= grupo.Sum(item => item.CantidadPendiente);
+                {
+                    var repuesto = grupo.First().Repuesto;
+                    var anterior = repuesto.StockActual;
+                    repuesto.StockActual -= grupo.Sum(item => item.CantidadPendiente);
+                    cambios.Add(new CambioStock(repuesto.IdRepuesto, repuesto.Codigo, repuesto.Nombre,
+                        anterior, repuesto.StockActual, repuesto.StockMinimo, repuesto.StockMinimo));
+                }
                 historial.IdHistorialEstadoOrden = HistorialOrdenes.Count + 1;
                 HistorialOrdenes.Add(historial);
                 orden.EstadoOrden = new EstadoOrden
@@ -956,7 +967,7 @@ public class FakeRepository : DispatchProxy
                     IdEstadoOrden = orden.IdEstadoOrden,
                     Nombre = EstadosOrden.EnEjecucion
                 };
-                value = orden;
+                value = cambios;
             }
             if (method.Name == "GetTecnicosElegiblesAsync")
             {

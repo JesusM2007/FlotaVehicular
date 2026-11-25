@@ -3,12 +3,24 @@ using P.Domain.DTO.PatternResult;
 using ProyectoMaquinaIndustrial.Filters;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using ProyectoMaquinaIndustrial.Realtime;
 
 namespace ProyectoMaquinaIndustrial.Configuration;
 
 public static class ApiConfiguration
 {
     public const string FrontendCorsPolicy = "Frontend";
+    public const string StockHubCorsPolicy = "StockHubFrontend";
+
+    public static Task LeerTokenStockHub(MessageReceivedContext context)
+    {
+        if (context.Request.Path == StockHub.Ruta
+            && (context.HttpContext.WebSockets.IsWebSocketRequest
+                || context.Request.Headers.Accept.ToString().Contains("text/event-stream", StringComparison.OrdinalIgnoreCase))
+            && context.Request.Query.TryGetValue("access_token", out var token))
+            context.Token = token.ToString();
+        return Task.CompletedTask;
+    }
 
     public static Task ValidateJwtUser(TokenValidatedContext context)
     {
@@ -21,12 +33,17 @@ public static class ApiConfiguration
     {
         var allowedOrigins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 
-        services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy => policy
+        services.AddCors(options =>
+        {
+            options.AddPolicy(StockHubCorsPolicy, policy => policy.WithOrigins(allowedOrigins)
+                .WithMethods("GET", "POST", "DELETE").AllowAnyHeader());
+            options.AddPolicy(FrontendCorsPolicy, policy => policy
             .WithOrigins(allowedOrigins)
             .WithMethods("GET", "POST", "PUT", "DELETE")
             .WithHeaders("Content-Type", "Authorization")
             .WithExposedHeaders("Location")
-            .SetPreflightMaxAge(TimeSpan.FromMinutes(10))));
+            .SetPreflightMaxAge(TimeSpan.FromMinutes(10)));
+        });
 
         return services;
     }

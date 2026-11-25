@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using P.Domain.DTO.PatternResult;
 using ProyectoMaquinaIndustrial;
+using ProyectoMaquinaIndustrial.Realtime;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,8 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 builder.Services.AddApiControllers();
 builder.Services.AddApiCors(builder.Configuration);
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<INotificadorStock, NotificadorStockSignalR>();
 var isDevelopment = builder.Environment.IsDevelopment();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
@@ -114,6 +117,7 @@ builder.Services
 
         options.Events = new JwtBearerEvents
         {
+            OnMessageReceived = ApiConfiguration.LeerTokenStockHub,
             OnTokenValidated = ApiConfiguration.ValidateJwtUser,
             OnChallenge = async context =>
             {
@@ -247,6 +251,11 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/imagenes/activos"
 });
 
+var origenesStock = new WebSocketOptions();
+foreach (var origen in app.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    origenesStock.AllowedOrigins.Add(origen);
+app.UseWhen(context => context.Request.Path == StockHub.Ruta,
+    branch => branch.UseWebSockets(origenesStock));
 app.UseCors(ApiConfiguration.FrontendCorsPolicy);
 
 app.UseHttpsRedirection();
@@ -255,5 +264,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<StockHub>(StockHub.Ruta, opciones => opciones.CloseOnAuthenticationExpiration = true)
+    .RequireCors(ApiConfiguration.StockHubCorsPolicy);
 
 app.Run();

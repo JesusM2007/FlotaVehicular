@@ -20,13 +20,16 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
     private readonly ITecnicoRepository _tecnicos;
     private readonly IMapper _mapper;
     private readonly ILogger<OrdenMantenimientoService> _logger;
+    private readonly INotificadorStock _notificadorStock;
 
-    public OrdenMantenimientoService(IOrdenMantenimientoRepository repository, ITecnicoRepository tecnicos, IMapper mapper, ILogger<OrdenMantenimientoService> logger)
+    public OrdenMantenimientoService(IOrdenMantenimientoRepository repository, ITecnicoRepository tecnicos, IMapper mapper,
+        ILogger<OrdenMantenimientoService> logger, INotificadorStock notificadorStock)
     {
         _repository = repository;
         _tecnicos = tecnicos;
         _mapper = mapper;
         _logger = logger;
+        _notificadorStock = notificadorStock;
     }
 
     public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -401,10 +404,12 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
                 return Result<OrdenRepuestoResultadoDto>.Failure(
                     409, "Conflict", "El repuesto debe tener al menos un proveedor para determinar su costo de uso.", "PROVEEDOR_REQUERIDO");
 
-            var detalle = await _repository.RegistrarRepuestoConsumidoAsync(
+            var (detalle, stock) = await _repository.RegistrarRepuestoConsumidoAsync(
                 id, repuesto.IdRepuesto, dto.Cantidad, costoUnitario.Value, cancellationToken);
+            if (stock.CruzoElMinimo)
+                await _notificadorStock.PublicarAsync(stock);
             var consumido = CrearResultadoRepuesto(
-                orden, repuesto, dto.Cantidad, stockAntes - dto.Cantidad,
+                orden, repuesto, dto.Cantidad, stock.Actual,
                 "Consumido", costoUnitario, detalle.Subtotal, rol);
 
             _logger.LogInformation(
@@ -510,13 +515,15 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         var fecha = DateTime.UtcNow;
         var idEstadoAnterior = orden.IdEstadoOrden;
         orden.IdEstadoOrden = idEstadoEjecucion.Value;
-        await _repository.ReanudarConPendientesAsync(
+        var cambios = await _repository.ReanudarConPendientesAsync(
             orden,
             costosUnitarios,
             CrearHistorialOrden(
                 orden, idEstadoAnterior, idEstadoEjecucion.Value, idUsuario, fecha,
                 "Todos los repuestos pendientes fueron consumidos."),
             cancellationToken);
+        foreach (var cambio in cambios.Where(cambio => cambio.CruzoElMinimo))
+            await _notificadorStock.PublicarAsync(cambio);
 
         _logger.LogInformation(
             "Orden {IdOrden} reanudada por {IdUsuario}; {CantidadPendientes} pendientes consumidos",

@@ -51,6 +51,8 @@ public static class RepuestosOrdenChecks
 
         try
         {
+            var alertas = ((NotificadorStockPrueba)services.GetRequiredService<INotificadorStock>()).Alertas;
+            alertas.Clear();
             fixture.HistorialOrdenes.Clear();
             fixture.RepuestosConsumidos.Clear();
             fixture.RepuestosPendientes.Clear();
@@ -63,7 +65,7 @@ public static class RepuestosOrdenChecks
                 Descripcion = "Juego delantero",
                 UnidadMedida = "Juego",
                 StockActual = 10m,
-                StockMinimo = 2m,
+                StockMinimo = 8m,
                 RepuestoProveedores =
                 [
                     new RepuestoProveedor { IdRepuesto = 10, IdProveedor = 1, PrecioOfrecido = 100m, TiempoEntregaDias = 5 },
@@ -98,6 +100,7 @@ public static class RepuestosOrdenChecks
             check(fixture.HistorialOrdenes.Count == 0
                 && orden.EstadoOrden.Nombre == EstadosOrden.EnEjecucion,
                 "Un consumo con stock cambió indebidamente el estado de la orden.");
+            check(alertas.IsEmpty, "Llegar exactamente al mínimo no debe publicar una alerta.");
 
             var stockAntes = fixture.RepuestoParaUso.StockActual;
             var pendiente = (await Post(agregar, new { IdRepuesto = 10, Cantidad = 20m }, 201, coordinador))
@@ -121,8 +124,14 @@ public static class RepuestosOrdenChecks
                 && fixture.HistorialOrdenes[0].IdUsuario == 2
                 && fixture.HistorialOrdenes[0].FechaCambio.Kind == DateTimeKind.Utc,
                 "La espera automática no registró correctamente el historial.");
+            check(alertas.IsEmpty, "Registrar un pendiente no modificó el stock y no debe publicar.");
 
             EstadoOrden(orden, 3, EstadosOrden.EnEjecucion);
+            await Post(agregar, new { IdRepuesto = 10, Cantidad = 1m }, 201, coordinador);
+            await Post(agregar, new { IdRepuesto = 10, Cantidad = 1m }, 201, coordinador);
+            var alerta = alertas.Single();
+            check(alerta.Anterior == 8m && alerta.Actual == 7m && alerta.Minimo == 8m,
+                "El cruce debe emitir una sola alerta con los valores del consumo confirmado.");
             fixture.RepuestoParaUso.StockActual = 5m;
             fixture.RepuestoParaUso.RepuestoProveedores.Clear();
             await Post(agregar, new { IdRepuesto = 10, Cantidad = 1m }, 409, coordinador, "PROVEEDOR_REQUERIDO");

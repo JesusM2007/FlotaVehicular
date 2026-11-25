@@ -15,13 +15,16 @@ public class RepuestoService : IRepuestoService
     private readonly IMapper _mapper;
     private readonly IProveedorRepository _proveedores;
     private readonly ILogger<RepuestoService> _logger;
+    private readonly INotificadorStock _notificadorStock;
 
-    public RepuestoService(IRepuestoRepository repository, IMapper mapper, IProveedorRepository proveedores, ILogger<RepuestoService> logger)
+    public RepuestoService(IRepuestoRepository repository, IMapper mapper, IProveedorRepository proveedores,
+        ILogger<RepuestoService> logger, INotificadorStock notificadorStock)
     {
         _repository = repository;
         _mapper = mapper;
         _proveedores = proveedores;
         _logger = logger;
+        _notificadorStock = notificadorStock;
     }
 
     public async Task<Result<IReadOnlyList<RepuestoListDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -112,8 +115,11 @@ public class RepuestoService : IRepuestoService
 
         var entity = _mapper.Map<Repuesto>(dto);
         entity.IdRepuesto = id;
-        if (!await _repository.UpdateAsync(entity, cancellationToken))
+        var cambio = await _repository.ActualizarConStockAsync(entity, cancellationToken);
+        if (cambio is null)
             return Result<RepuestoDetailDto>.Failure(404, "Not Found", "No se encontró el repuesto.", "NO_ENCONTRADO");
+        if (cambio.CruzoElMinimo)
+            await _notificadorStock.PublicarAsync(cambio);
         return await GetByIdAsync(id, cancellationToken);
     }
 

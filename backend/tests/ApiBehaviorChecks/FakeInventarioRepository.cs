@@ -1,4 +1,5 @@
 using P.Domain.Entities;
+using P.Domain.DTO;
 using P.Infraestructure.Interfaces;
 
 public sealed class FakeInventarioData
@@ -74,6 +75,13 @@ public sealed class FakeRepuestoRepository(FakeInventarioData data) : IRepuestoR
         data.Repuestos[entity.IdRepuesto] = entity;
         data.Writes++;
         return Task.FromResult(true);
+    }
+    public async Task<CambioStock?> ActualizarConStockAsync(Repuesto entity, CancellationToken cancellationToken = default)
+    {
+        if (!data.Repuestos.TryGetValue(entity.IdRepuesto, out var anterior)) return null;
+        await UpdateAsync(entity, cancellationToken);
+        return new CambioStock(entity.IdRepuesto, entity.Codigo, entity.Nombre,
+            anterior.StockActual, entity.StockActual, anterior.StockMinimo, entity.StockMinimo);
     }
     public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
