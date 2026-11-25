@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react"
 import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr"
-import { toast } from "sonner"
 import { tokenStorage } from "@/utils/tokenStorage"
 
 export function useAlertasStock(habilitado, recargar) {
   const [estado, setEstado] = useState("Conectando…")
+  const [avisos, setAvisos] = useState([])
 
   useEffect(() => {
     if (!habilitado) return
@@ -19,11 +19,9 @@ export function useAlertasStock(habilitado, recargar) {
     let cerrada = false
     let reintento
 
-    conexion.on("StockBajo", ({ codigo, nombre, actual, minimo }) => {
+    conexion.on("StockBajo", (aviso) => {
       if (cerrada) return
-      toast.warning(`Stock bajo: ${codigo} · ${nombre}`, {
-        description: `Existencias: ${actual}. Mínimo: ${minimo}.`,
-      })
+      setAvisos((previos) => [aviso, ...previos.filter((previo) => previo.codigo !== aviso.codigo)])
       recargar()
     })
     conexion.onreconnecting(() => {
@@ -64,5 +62,5 @@ export function useAlertasStock(habilitado, recargar) {
     }
   }, [habilitado, recargar])
 
-  return habilitado ? estado : null
+  return { estado: habilitado ? estado : null, avisos, cerrarAvisos: () => setAvisos([]) }
 }

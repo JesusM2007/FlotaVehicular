@@ -53,7 +53,7 @@ function Listado({ tipo }) {
   const total = stockBajo ? datos.length : consulta.result?.totalRecords ?? 0
   const paginas = stockBajo ? Math.ceil(total / TAMANO) : consulta.result?.totalPages ?? 0
   const recargar = useCallback(() => setRevision((prev) => prev + 1), [])
-  const alertasStock = useAlertasStock(admin && tipo === "repuestos", recargar)
+  const { estado: estadoAlertas, avisos, cerrarAvisos } = useAlertasStock(admin && tipo === "repuestos", recargar)
 
   function cambiarParametro(campo, valor) {
     const siguiente = new URLSearchParams(params)
@@ -92,7 +92,20 @@ function Listado({ tipo }) {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <Filtro id="stock" label="Estado del stock" value={stockBajo ? "bajo" : ""} onChange={cambiarParametro}
             opciones={[["bajo", "Stock bajo el mínimo"]]} />
-          {alertasStock && <p role="status" className="text-sm text-muted-foreground">{alertasStock}</p>}
+          {estadoAlertas && <p role="status" className="text-sm text-muted-foreground">{estadoAlertas}</p>}
+        </div>
+      )}
+      {estadoAlertas && avisos.length > 0 && (
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+          <div role="alert">
+            <h2 className="font-semibold">Alertas de stock bajo</h2>
+            <ul className="mt-1 grid gap-1">
+              {avisos.map(({ codigo, nombre, actual, minimo }) => (
+                <li key={codigo}>{codigo} · {nombre}. Existencias: {actual}. Mínimo: {minimo}.</li>
+              ))}
+            </ul>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={cerrarAvisos}>Cerrar alertas</Button>
         </div>
       )}
       {consulta.loading ? <p role="status">Cargando {config.titulo.toLowerCase()}…</p>
