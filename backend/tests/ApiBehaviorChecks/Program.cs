@@ -69,6 +69,7 @@ builder.Services.AddSingleton<IRepuestoRepository>(new FakeRepuestoRepository(in
 builder.Services.AddSingleton<IProveedorRepository>(new FakeProveedorRepository(inventario));
 builder.Services.AddSingleton<IActivoRepository>(DispatchProxy.Create<IActivoRepository, FakeActivoRepository>());
 builder.Services.AddSingleton<IOrdenMantenimientoRepository>(DispatchProxy.Create<IOrdenMantenimientoRepository, FakePreventivaRepository>());
+builder.Services.AddSingleton<IReporteRepository>(new FakeReporteRepository());
 var imageDirectory = Path.Combine(Path.GetTempPath(), "ActivoChecks-" + Guid.NewGuid());
 builder.Services.AddSingleton<IFileStorageService>(new LocalFileStorageService(imageDirectory));
 var testTokenService = new JwtTokenService(testJwtKey, testJwtIssuer, testJwtAudience, 60);
@@ -177,6 +178,13 @@ try
         Console.WriteLine($"OK: {checks} comprobaciones preventivas. Sin base de datos.");
         return;
     }
+    if (args.Contains("--reporte-historial"))
+    {
+        await ReporteHistorialChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+        await SeguridadChecks.CheckReporteHistorialSqlAsync(Check);
+        Console.WriteLine($"OK: {checks} comprobaciones del reporte B2. Sin base de datos.");
+        return;
+    }
     if (args.Contains("--usuarios"))
     {
         await UsuariosChecks.RunAsync(anonymousClient, app.Services, usuarios, testTokenService, Check);
@@ -254,7 +262,7 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 90, $"Cambió el número de consultas: {getActions.Length}");
+    Check(getActions.Length == 91, $"Cambió el número de consultas: {getActions.Length}");
     Check(actions.Length - getActions.Length == 43, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
@@ -351,7 +359,7 @@ try
             match.Groups[1].Value switch { "pageNumber" => "1", "pageSize" => "10", "price" => "0", var id when id.StartsWith("id") => "999", _ => "prueba" });
         var status = action.MethodInfo.Name == "GetMisSolicitudesAsync" ? 403
             : action.MethodInfo.Name is "GetByIdAsync" or "GetHistorialAsync" or "CompararProveedoresAsync" or "GetTecnicosElegiblesAsync"
-                or "GetTecnicosAsignadosAsync" or "GetRepuestosAsync" or "GetLecturasAsync" ? 404 : 200;
+                or "GetTecnicosAsignadosAsync" or "GetRepuestosAsync" or "GetLecturasAsync" or "GetHistorialActivoAsync" ? 404 : 200;
         var body = await Get(path, status);
         if (status == 404)
             Check(body.GetProperty("codigo").GetString() == "NO_ENCONTRADO", "Código de recurso ausente");
@@ -679,6 +687,7 @@ try
     MaquinaEstadosOrdenChecks.Run(Check);
     await PreventivoChecks.RunAsync(anonymousClient, testTokenService, Check);
     await CicloPreventivoChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    await ReporteHistorialChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
         && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Técnico ")

@@ -1,0 +1,71 @@
+using Microsoft.EntityFrameworkCore;
+using P.Domain.DTO;
+using P.Domain.Entities;
+using P.Domain.MaintenanceOrders;
+using P.Infraestructure.Data;
+using P.Infraestructure.Interfaces;
+
+namespace P.Infraestructure.Implementation;
+
+public class ReporteRepository(AppDbContext context) : IReporteRepository
+{
+    // Un reporte histórico también permite consultar vehículos dados de baja lógica.
+    public Task<VehiculoHistorialDto?> GetVehiculoAsync(int idActivo, CancellationToken cancellationToken = default)
+        => context.Activo.AsNoTracking().Where(a => a.IdActivo == idActivo)
+            .Select(a => new VehiculoHistorialDto
+            {
+                IdActivo = a.IdActivo, Codigo = a.Codigo, Nombre = a.Nombre,
+                Categoria = a.CategoriaActivo.Nombre, EstadoActual = a.EstadoActivo.Nombre,
+                FechaAdquisicion = a.FechaAdquisicion
+            }).SingleOrDefaultAsync(cancellationToken);
+
+    // El permiso depende de la relación con el vehículo, independientemente del período.
+    public Task<bool> TieneAccesoAsync(int idActivo, int idUsuario, CancellationToken cancellationToken = default)
+        => context.OrdenMantenimiento.AnyAsync(o => o.IdActivo == idActivo
+            && o.IdUsuarioSolicitante == idUsuario, cancellationToken);
+
+    private IQueryable<OrdenMantenimiento> OrdenesPeriodo(int idActivo, DateTime? desde,
+        DateTime? hastaExclusiva, int? idUsuario)
+        => context.OrdenMantenimiento.AsNoTracking().Where(o => o.IdActivo == idActivo
+            && (!idUsuario.HasValue || o.IdUsuarioSolicitante == idUsuario.Value)
+            && (!desde.HasValue || o.FechaSolicitud >= desde.Value)
+            && (!hastaExclusiva.HasValue || o.FechaSolicitud < hastaExclusiva.Value));
+
+    public async Task<IReadOnlyList<OrdenesPorTipoHistorialDto>> GetResumenPorTipoAsync(int idActivo,
+        DateTime? desde, DateTime? hastaExclusiva, int? idUsuario, CancellationToken cancellationToken = default)
+        => await OrdenesPeriodo(idActivo, desde, hastaExclusiva, idUsuario)
+            .GroupBy(o => new { o.IdTipoMantenimiento, o.TipoMantenimiento.Nombre })
+            .Select(g => new OrdenesPorTipoHistorialDto
+            {
+                IdTipoMantenimiento = g.Key.IdTipoMantenimiento, TipoMantenimiento = g.Key.Nombre,
+                TotalOrdenes = g.Count(), OrdenesCompletadas = g.Count(o => o.EstadoOrden.Nombre == EstadosOrden.Completada)
+            }).OrderBy(g => g.TipoMantenimiento).ThenBy(g => g.IdTipoMantenimiento).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<EventoHistorialActivoDto>> GetEventosAsync(int idActivo,
+        DateTime? desde, DateTime? hastaExclusiva, int? idUsuario, CancellationToken cancellationToken = default)
+    {
+        var ordenes = await OrdenesPeriodo(idActivo, desde, hastaExclusiva, idUsuario)
+            .Select(o => new EventoHistorialActivoDto
+            {
+                TipoEvento = "OrdenMantenimiento", FechaEvento = o.FechaSolicitud, IdActivo = o.IdActivo,
+                IdOrdenMantenimiento = o.IdOrdenMantenimiento, CodigoOrden = o.Codigo,
+                TipoMantenimiento = o.TipoMantenimiento.Nombre, EstadoOrden = o.EstadoOrden.Nombre,
+                FechaSolicitud = o.FechaSolicitud, FechaCierre = o.FechaCierre
+            }).ToListAsync(cancellationToken);
+        var cambios = await context.HistorialEstadoActivo.AsNoTracking()
+            .Where(h => h.IdActivo == idActivo
+                && (!idUsuario.HasValue || (h.OrdenMantenimiento != null
+                    && h.OrdenMantenimiento.IdUsuarioSolicitante == idUsuario.Value))
+                && (!desde.HasValue || h.FechaCambio >= desde.Value)
+                && (!hastaExclusiva.HasValue || h.FechaCambio < hastaExclusiva.Value))
+            .Select(h => new EventoHistorialActivoDto
+            {
+                TipoEvento = "CambioEstado", FechaEvento = h.FechaCambio, IdActivo = h.IdActivo,
+                IdHistorialEstadoActivo = h.IdHistorialEstadoActivo, IdOrdenMantenimiento = h.IdOrdenMantenimiento,
+                CodigoOrden = h.OrdenMantenimiento == null ? null : h.OrdenMantenimiento.Codigo,
+                EstadoAnterior = h.EstadoAnterior.Nombre, EstadoNuevo = h.EstadoNuevo.Nombre,
+                IdUsuario = h.IdUsuario, Usuario = h.Usuario.NombreCompleto, Observacion = h.Observacion
+            }).ToListAsync(cancellationToken);
+        return ordenes.Concat(cambios).ToArray();
+    }
+}

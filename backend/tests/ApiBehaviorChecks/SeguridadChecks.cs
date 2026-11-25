@@ -193,6 +193,63 @@ public static class SeguridadChecks
         await CheckAsignacionTecnicoSqlAsync(context, capture, check);
         await CheckHorasTecnicoSqlAsync(context, capture, check);
         await CheckCostosTecnicosSqlAsync(context, capture, check);
+        await CheckReporteHistorialSqlAsync(context, capture, check);
+    }
+
+    public static async Task CheckReporteHistorialSqlAsync(Action<bool, string> check)
+    {
+        var capture = new CaptureCommand();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer("Server=unused;Database=unused;Integrated Security=true;TrustServerCertificate=true")
+            .AddInterceptors(new SuppressConnection(), capture).Options;
+        await using var context = new AppDbContext(options);
+        await CheckReporteHistorialSqlAsync(context, capture, check);
+    }
+
+    private static async Task CheckReporteHistorialSqlAsync(AppDbContext context, CaptureCommand capture, Action<bool, string> check)
+    {
+        var repository = new ReporteRepository(context);
+        var desde = new DateTime(2026, 11, 24);
+        var hasta = new DateTime(2026, 11, 25);
+        foreach (var owner in new int?[] { null, 3 })
+        {
+            capture.Sql = null;
+            try { await repository.GetResumenPorTipoAsync(41, desde, hasta, owner); }
+            catch (CapturedCommandException) { }
+            var sql = capture.Sql ?? "";
+            check(sql.Contains("GROUP BY") && Regex.Matches(sql, @"COUNT\(").Count >= 2
+                && sql.Contains("[OrdenesCompletadas]") && sql.Contains("Completada"),
+                "Reporte B2: totales y completadas deben agregarse por tipo en SQL.");
+            check(capture.Values.Contains(41) && capture.Values.Contains(desde) && capture.Values.Contains(hasta)
+                && Regex.IsMatch(sql, @"\[FechaSolicitud\]\s*>=\s*@") && Regex.IsMatch(sql, @"\[FechaSolicitud\]\s*<\s*@"),
+                "Reporte B2: estadísticas sin límites de fecha de solicitud o vehículo.");
+            check(Regex.IsMatch(sql, @"\[IdUsuarioSolicitante\]\s*=\s*@") == owner.HasValue,
+                "Reporte B2: estadísticas sin alcance de propietario.");
+            foreach (var cambios in new[] { false, true })
+            {
+                capture.Sql = null;
+                // Devuelve cero órdenes para alcanzar también la consulta real de cambios de estado.
+                capture.EmptyReads = cambios ? 1 : 0;
+                try { await repository.GetEventosAsync(41, desde, hasta, owner); }
+                catch (CapturedCommandException) { }
+                sql = capture.Sql ?? "";
+                var fecha = cambios ? "FechaCambio" : "FechaSolicitud";
+                check(sql.Contains(cambios ? "[HistorialEstadoActivo]" : "[OrdenMantenimiento]")
+                    && Regex.IsMatch(sql, @"\[" + fecha + @"\]\s*>=\s*@")
+                    && Regex.IsMatch(sql, @"\[" + fecha + @"\]\s*<\s*@")
+                    && capture.Values.Contains(41) && capture.Values.Contains(desde) && capture.Values.Contains(hasta),
+                    "Reporte B2: eventos sin filtros del período o del vehículo.");
+                check(Regex.IsMatch(sql, @"\[IdUsuarioSolicitante\]\s*=\s*@") == owner.HasValue,
+                    "Reporte B2: eventos exponen información de otro solicitante.");
+                if (cambios) check(sql.Contains("[Usuario]") && sql.Contains("[Observacion]"), "Reporte B2: faltan usuario u observación.");
+            }
+        }
+        capture.Sql = null;
+        try { await repository.TieneAccesoAsync(41, 3); }
+        catch (CapturedCommandException) { }
+        check(capture.Sql is not null && capture.Sql.Contains("EXISTS") && capture.Values.Contains(41)
+            && capture.Values.Contains(3), "Reporte B2: permiso sin comprobar vehículo y solicitante.");
+        check(!context.ChangeTracker.Entries().Any(), "Reporte B2: las consultas rastrean entidades.");
     }
 
     private static async Task CheckCostosTecnicosSqlAsync(AppDbContext context, CaptureCommand capture, Action<bool, string> check)
@@ -313,6 +370,7 @@ public static class SeguridadChecks
         public string? Sql;
         public object?[] Values = [];
         public int? NonQueryResult;
+        public int EmptyReads;
         public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData,
             InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
@@ -327,6 +385,11 @@ public static class SeguridadChecks
         {
             Sql = command.CommandText;
             Values = command.Parameters.Cast<DbParameter>().Select(p => p.Value).ToArray();
+            if (EmptyReads > 0)
+            {
+                EmptyReads--;
+                return ValueTask.FromResult(InterceptionResult<DbDataReader>.SuppressWithResult(new System.Data.DataTable().CreateDataReader()));
+            }
             throw new CapturedCommandException();
         }
     }

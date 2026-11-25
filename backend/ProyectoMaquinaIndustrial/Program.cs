@@ -61,6 +61,8 @@ builder.Services.AddTransient<ICategoriaActivoRepository, CategoriaActivoReposit
 builder.Services.AddTransient<ICategoriaActivoService, CategoriaActivoService>();
 builder.Services.AddTransient<IActivoRepository, ActivoRepository>();
 builder.Services.AddTransient<IActivoService, ActivoService>();
+builder.Services.AddTransient<IReporteRepository, ReporteRepository>();
+builder.Services.AddTransient<IReporteService, ReporteService>();
 builder.Services.AddTransient<IEstadoActivoRepository, EstadoActivoRepository>();
 builder.Services.AddTransient<IEstadoActivoService, EstadoActivoService>();
 builder.Services.AddTransient<ITecnicoRepository, TecnicoRepository>();
