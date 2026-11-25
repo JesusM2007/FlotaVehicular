@@ -4,6 +4,20 @@ using P.Infraestructure.Interfaces;
 
 public class FakeReporteRepository : IReporteRepository
 {
+    public IReadOnlyList<string> Estados { get; } = [EstadosOrden.Solicitada, EstadosOrden.Diagnosticada,
+        EstadosOrden.Aprobada, EstadosOrden.Rechazada, EstadosOrden.EnEjecucion,
+        EstadosOrden.EnEsperaDeRepuesto, EstadosOrden.Completada, EstadosOrden.Cancelada];
+    public Task<IReadOnlyList<OrdenesPorEstadoDashboardDto>> GetOrdenesPorEstadoAsync(
+        DateTime? desde, DateTime? hastaExclusiva, CancellationToken cancellationToken = default)
+    {
+        Calls++;
+        var conteos = Eventos.Where(e => e.TipoEvento == "OrdenMantenimiento"
+            && (!desde.HasValue || e.FechaEvento >= desde) && (!hastaExclusiva.HasValue || e.FechaEvento < hastaExclusiva))
+            .GroupBy(e => e.EstadoOrden!).ToDictionary(g => g.Key, g => g.Count());
+        return Task.FromResult<IReadOnlyList<OrdenesPorEstadoDashboardDto>>(Estados.Select((nombre, i) =>
+            new OrdenesPorEstadoDashboardDto { IdEstadoOrden = 101 + i, Nombre = nombre, Cantidad = conteos.GetValueOrDefault(nombre) }).ToArray());
+    }
+
     public Dictionary<int, VehiculoHistorialDto> Vehiculos { get; } = [];
     public Dictionary<int, (int Tipo, int Usuario)> Ordenes { get; } = [];
     public List<EventoHistorialActivoDto> Eventos { get; } = [];

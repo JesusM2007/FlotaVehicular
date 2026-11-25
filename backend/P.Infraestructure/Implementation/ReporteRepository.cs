@@ -9,6 +9,26 @@ namespace P.Infraestructure.Implementation;
 
 public class ReporteRepository(AppDbContext context) : IReporteRepository
 {
+    public async Task<IReadOnlyList<OrdenesPorEstadoDashboardDto>> GetOrdenesPorEstadoAsync(
+        DateTime? desde, DateTime? hastaExclusiva, CancellationToken cancellationToken = default)
+    {
+        var conteos = context.OrdenMantenimiento.AsNoTracking()
+            .Where(o => (!desde.HasValue || o.FechaSolicitud >= desde.Value)
+                && (!hastaExclusiva.HasValue || o.FechaSolicitud < hastaExclusiva.Value))
+            .GroupBy(o => o.IdEstadoOrden)
+            .Select(g => new { IdEstadoOrden = g.Key, Cantidad = g.Count() });
+        // El catálogo es el lado izquierdo para conservar los ocho estados con cantidad cero.
+        return await (from estado in context.EstadoOrden.AsNoTracking()
+                      join conteo in conteos on estado.IdEstadoOrden equals conteo.IdEstadoOrden into grupo
+                      from conteo in grupo.DefaultIfEmpty()
+                      orderby estado.IdEstadoOrden
+                      select new OrdenesPorEstadoDashboardDto
+                      {
+                          IdEstadoOrden = estado.IdEstadoOrden, Nombre = estado.Nombre,
+                          Cantidad = conteo == null ? 0 : conteo.Cantidad
+                      }).ToListAsync(cancellationToken);
+    }
+
     // Un reporte histórico también permite consultar vehículos dados de baja lógica.
     public Task<VehiculoHistorialDto?> GetVehiculoAsync(int idActivo, CancellationToken cancellationToken = default)
         => context.Activo.AsNoTracking().Where(a => a.IdActivo == idActivo)

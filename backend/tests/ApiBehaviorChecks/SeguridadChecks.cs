@@ -194,6 +194,35 @@ public static class SeguridadChecks
         await CheckHorasTecnicoSqlAsync(context, capture, check);
         await CheckCostosTecnicosSqlAsync(context, capture, check);
         await CheckReporteHistorialSqlAsync(context, capture, check);
+        await CheckDashboardSqlAsync(check);
+    }
+
+    public static async Task CheckDashboardSqlAsync(Action<bool, string> check)
+    {
+        var capture = new CaptureCommand();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer("Server=unused;Database=unused;Integrated Security=true;TrustServerCertificate=true")
+            .AddInterceptors(new SuppressConnection(), capture).Options;
+        await using var context = new AppDbContext(options);
+        var repository = new ReporteRepository(context);
+        foreach (var filtrar in new[] { false, true })
+        {
+            capture.Sql = null;
+            var desde = new DateTime(2026, 11, 24);
+            var hasta = new DateTime(2026, 11, 25);
+            try { await repository.GetOrdenesPorEstadoAsync(filtrar ? desde : null, filtrar ? hasta : null); }
+            catch (CapturedCommandException) { }
+            var sql = capture.Sql ?? "";
+            check(sql.Contains("[EstadoOrden]") && sql.Contains("[OrdenMantenimiento]")
+                && sql.Contains("LEFT JOIN") && sql.Contains("GROUP BY") && sql.Contains("COUNT(*)"),
+                "Dashboard: debe agrupar órdenes en SQL y conservar los estados sin órdenes mediante LEFT JOIN.");
+            check(Regex.IsMatch(sql, @"\[FechaSolicitud\]\s*>=\s*@") == filtrar
+                && Regex.IsMatch(sql, @"\[FechaSolicitud\]\s*<\s*@") == filtrar,
+                "Dashboard: límites de fecha de solicitud incorrectos en SQL.");
+            if (filtrar) check(capture.Values.Contains(desde) && capture.Values.Contains(hasta), "Dashboard: parámetros de período incorrectos.");
+            check(!sql.Contains("UPDATE ") && !sql.Contains("INSERT ") && !sql.Contains("DELETE ")
+                && !context.ChangeTracker.Entries().Any(), "Dashboard: el reporte debe ser de solo lectura.");
+        }
     }
 
     public static async Task CheckReporteHistorialSqlAsync(Action<bool, string> check)

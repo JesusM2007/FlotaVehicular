@@ -185,6 +185,13 @@ try
         Console.WriteLine($"OK: {checks} comprobaciones del reporte B2. Sin base de datos.");
         return;
     }
+    if (args.Contains("--dashboard"))
+    {
+        await DashboardChecks.RunAsync(anonymousClient, app.Services, inventario, testTokenService, Check);
+        await SeguridadChecks.CheckDashboardSqlAsync(Check);
+        Console.WriteLine($"OK: {checks} comprobaciones del dashboard A1. Sin base de datos.");
+        return;
+    }
     if (args.Contains("--usuarios"))
     {
         await UsuariosChecks.RunAsync(anonymousClient, app.Services, usuarios, testTokenService, Check);
@@ -262,7 +269,7 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 91, $"Cambió el número de consultas: {getActions.Length}");
+    Check(getActions.Length == 92, $"Cambió el número de consultas: {getActions.Length}");
     Check(actions.Length - getActions.Length == 43, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();
@@ -688,6 +695,7 @@ try
     await PreventivoChecks.RunAsync(anonymousClient, testTokenService, Check);
     await CicloPreventivoChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
     await ReporteHistorialChecks.RunAsync(anonymousClient, app.Services, testTokenService, Check);
+    await DashboardChecks.RunAsync(anonymousClient, app.Services, inventario, testTokenService, Check);
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Registradas ")
         && log.Message.Contains("horas del técnico")), "Registro de horas sin log de éxito.");
     Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Técnico ")

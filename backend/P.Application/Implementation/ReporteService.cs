@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using MapsterMapper;
 using P.Application.Interfaces;
 using P.Domain.DTO;
 using P.Domain.DTO.PatternResult;
@@ -6,8 +7,47 @@ using P.Infraestructure.Interfaces;
 
 namespace P.Application.Implementation;
 
-public class ReporteService(IReporteRepository repository, ILogger<ReporteService> logger) : IReporteService
+public class ReporteService(IReporteRepository repository, ILogger<ReporteService> logger,
+    IActivoService activos, IRepuestoService repuestos, IMapper mapper) : IReporteService
 {
+    public async Task<Result<DashboardDto>> GetDashboardAsync(DateOnly? fechaDesde, DateOnly? fechaHasta,
+        CancellationToken cancellationToken = default)
+    {
+        if (fechaDesde > fechaHasta)
+            return Result<DashboardDto>.Failure(400, "Bad Request", "Revise los filtros del dashboard.", "VALIDACION",
+                new Dictionary<string, string[]> { ["FechaHasta"] = ["La fecha final no puede ser anterior a la inicial."] });
+        var desde = fechaDesde?.ToDateTime(TimeOnly.MinValue);
+        var hasta = fechaHasta.HasValue && fechaHasta.Value != DateOnly.MaxValue
+            ? fechaHasta.Value.AddDays(1).ToDateTime(TimeOnly.MinValue) : (DateTime?)null;
+        var estados = await repository.GetOrdenesPorEstadoAsync(desde, hasta, cancellationToken);
+        var preventivo = await activos.EvaluarPreventivoAsync(true, cancellationToken);
+        if (!preventivo.IsSuccess)
+            return Result<DashboardDto>.Failure(preventivo.Status, preventivo.Title, preventivo.Detail, preventivo.Codigo, preventivo.Errores);
+        var stock = await repuestos.GetStockBajoAsync(cancellationToken);
+        if (!stock.IsSuccess)
+            return Result<DashboardDto>.Failure(stock.Status, stock.Title, stock.Detail, stock.Codigo, stock.Errores);
+        var alertasStock = new List<AlertaStockDashboardDto>();
+        foreach (var repuesto in stock.Data!)
+        {
+            var comparacion = await repuestos.CompararProveedoresAsync(repuesto.IdRepuesto, cancellationToken);
+            if (!comparacion.IsSuccess)
+                return Result<DashboardDto>.Failure(comparacion.Status, comparacion.Title, comparacion.Detail, comparacion.Codigo, comparacion.Errores);
+            var alerta = mapper.Map<AlertaStockDashboardDto>(repuesto);
+            var recomendado = comparacion.Data!.FirstOrDefault();
+            alerta.ProveedorRecomendado = recomendado is null ? null : mapper.Map<ProveedorRecomendadoDashboardDto>(recomendado);
+            alertasStock.Add(alerta);
+        }
+        var dashboard = new DashboardDto
+        {
+            FechaDesde = fechaDesde, FechaHasta = fechaHasta, OrdenesPorEstado = estados,
+            AlertasPreventivo = mapper.Map<List<AlertaPreventivaDashboardDto>>(preventivo.Data!.Take(10).ToArray()),
+            AlertasStockBajo = alertasStock
+        };
+        logger.LogInformation("Dashboard A1: {Ordenes} órdenes, {Preventivos} alertas preventivas, {Stock} repuestos con stock bajo",
+            dashboard.TotalOrdenes, dashboard.AlertasPreventivo.Count, dashboard.AlertasStockBajo.Count);
+        return Result<DashboardDto>.Success(dashboard);
+    }
+
     public async Task<Result<ReporteHistorialActivoDto>> GetHistorialActivoAsync(int idActivo, DateOnly? fechaDesde,
         DateOnly? fechaHasta, int? idUsuarioSolicitante, CancellationToken cancellationToken = default)
     {
