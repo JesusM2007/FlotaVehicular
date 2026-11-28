@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 export const ROL_ADMINISTRADOR = "Administrador"
+export const ROL_COORDINADOR_TECNICO = "Coordinador/Técnico"
 export const ROL_SOLICITANTE = "Solicitante/Consulta"
 
 export function usuarioSchema(esEdicion) {

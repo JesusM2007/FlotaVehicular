@@ -8,10 +8,14 @@ import Paginacion from "@/components/shared/Paginacion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useAuth } from "@/context/authSession"
+import { cantidad } from "@/features/catalogos/catalogos"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import { accionesOrden } from "@/features/ordenes/accionesOrden"
+import OperacionOrdenDialog from "@/features/ordenes/components/OperacionOrdenDialog"
 import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { ROL_COORDINADOR_TECNICO } from "@/schemas/usuarioSchema"
 import { ordenService } from "@/services/ordenService"
 import { formatCurrency, formatDate } from "@/utils/format"
 
@@ -28,19 +32,36 @@ export default function OrdenDetallePage() {
 }
 
 function Detalle({ id, volver }) {
+  const { usuario } = useAuth()
   const [revision, setRevision] = useState(0)
   const [accion, setAccion] = useState(null)
+  const [operacion, setOperacion] = useState(null)
   const ruta = `OrdenesMantenimiento/${id}`
   const consulta = useConsultaCatalogo(ruta, null, revision)
   const orden = consulta.result?.data
   const disponibles = (orden?.accionesDisponibles ?? []).filter((nombre) => accionesOrden.has(nombre))
+  const puedeEjecutar = usuario.rol === ROL_COORDINADOR_TECNICO && orden?.nombreEstadoOrden === "En Ejecución"
+  const recargar = () => setRevision((n) => n + 1)
+
+  function alGuardarOperacion(resultado) {
+    if (operacion.tipo === "repuesto" && resultado.estado === "Pendiente") {
+      toast.warning(`Stock insuficiente de ${resultado.codigoRepuesto}`, {
+        description: `Disponible: ${cantidad(resultado.stockDisponible)}. Requerido: ${cantidad(resultado.cantidad)}. La orden pasó a ${resultado.nombreEstadoOrden}.`,
+      })
+    } else {
+      const mensajes = { tecnico: "Técnico asignado.", horas: "Horas registradas.", repuesto: "Repuesto consumido." }
+      toast.success(mensajes[operacion.tipo])
+    }
+    setOperacion(null)
+    recargar()
+  }
 
   return (
     <section className="grid grid-cols-1 gap-5">
       <Button asChild variant="outline" className="justify-self-start"><Link to={volver}>Volver al listado</Link></Button>
       {consulta.loading && <p role="status">Cargando orden…</p>}
       {consulta.error && <EstadoError error={consulta.error}
-        onRetry={consulta.error.status === 404 || consulta.error.status === 403 ? undefined : () => setRevision((n) => n + 1)} />}
+        onRetry={consulta.error.status === 404 || consulta.error.status === 403 ? undefined : recargar} />}
       {orden && (
         <>
           <div className="flex flex-wrap items-center gap-3">
@@ -71,20 +92,29 @@ function Detalle({ id, volver }) {
             </DatosOrden>
           </div>
           <DatosOrden titulo="Motivo y diagnóstico" datos={[["Motivo", orden.motivo], ["Diagnóstico", orden.diagnostico]]} />
-          <TablaDetalle titulo="Técnicos y horas" columnas={["Técnico", "Especialidad", "Horas", "Tarifa por hora", "Mano de obra"]}
+          <TablaDetalle titulo="Técnicos y horas"
+            columnas={["Técnico", "Especialidad", "Horas", "Tarifa por hora", "Mano de obra", ...(puedeEjecutar ? ["Acciones"] : [])]}
+            accion={puedeEjecutar && <Button size="sm" onClick={() => setOperacion({ tipo: "tecnico" })}>Asignar técnico</Button>}
             filas={(orden.tecnicos ?? []).map((item) => ({ id: item.idTecnico, celdas: [
-              item.nombreCompleto, item.nombreEspecialidad, item.horasTrabajadas,
+              item.nombreCompleto, item.nombreEspecialidad, cantidad(item.horasTrabajadas),
               formatCurrency(item.tarifaHoraAplicada), formatCurrency(item.costoManoObra),
-            ] }))} vacio="No hay técnicos asignados." />
-          <TablaDetalle titulo="Repuestos utilizados" columnas={["Código", "Repuesto", "Cantidad", "Costo unitario", "Subtotal"]}
-            filas={(orden.repuestosConsumidos ?? []).map((item, indice) => ({ id: `${item.idRepuesto}-${indice}`, celdas: [
-              item.codigo, item.nombre, item.cantidad, item.costoUnitarioAplicado == null ? "—" : formatCurrency(item.costoUnitarioAplicado),
-              formatCurrency(item.subtotal),
-            ] }))} vacio="No hay repuestos consumidos." />
-          <TablaDetalle titulo="Repuestos pendientes" columnas={["Código", "Repuesto", "Cantidad", "Stock disponible"]}
-            filas={(orden.repuestosPendientes ?? []).map((item, indice) => ({ id: `${item.idRepuesto}-${indice}`, celdas: [
-              item.codigo, item.nombre, item.cantidad, item.stockDisponible,
-            ] }))} vacio="No hay repuestos pendientes." />
+              ...(puedeEjecutar ? [<Button key="horas" variant="outline" size="sm" aria-label={`Registrar horas de ${item.nombreCompleto}`}
+                onClick={() => setOperacion({ tipo: "horas", tecnico: item })}>Registrar horas</Button>] : []),
+            ] }))} vacio="No hay técnicos asignados."
+            resumen={{ etiqueta: "Total", colSpan: 2, valores: [cantidad(orden.totalHoras), "", formatCurrency(orden.costoManoObra)] }} />
+          <TablaDetalle titulo="Repuestos" columnas={["Código", "Repuesto", "Cantidad", "Stock disponible", "Costo unitario", "Subtotal", "Estado"]}
+            accion={puedeEjecutar && <Button size="sm" onClick={() => setOperacion({ tipo: "repuesto" })}>Agregar repuesto</Button>}
+            filas={[...(orden.repuestosPendientes ?? []), ...(orden.repuestosConsumidos ?? [])].map((item, indice) => {
+              const pendiente = item.estado === "Pendiente"
+              return { id: `${item.idRepuesto}-${indice}`, celdas: [
+                item.codigo, item.nombre, cantidad(item.cantidad), cantidad(item.stockDisponible),
+                item.costoUnitarioAplicado == null ? "—" : formatCurrency(item.costoUnitarioAplicado),
+                pendiente ? "—" : formatCurrency(item.subtotal),
+                <Badge key="estado" variant={pendiente ? "outline" : "secondary"}
+                  className={pendiente ? "border-amber-300 bg-amber-50 text-amber-950" : undefined}>{item.estado}</Badge>,
+              ] }
+            })} vacio="No hay repuestos en esta orden."
+            resumen={{ etiqueta: "Subtotal de repuestos", colSpan: 5, valores: [formatCurrency(orden.subtotalRepuestos)] }} />
           <DatosOrden titulo="Costos" datos={[
             ["Subtotal de repuestos", formatCurrency(orden.subtotalRepuestos)],
             ["Mano de obra", formatCurrency(orden.costoManoObra)], ["Costo total", formatCurrency(orden.costoTotal)],
@@ -94,8 +124,9 @@ function Detalle({ id, volver }) {
             onSaved={(actualizada) => {
               setAccion(null)
               toast.success(`${orden.codigo} · ${actualizada.nombreEstadoOrden}`)
-              setRevision((n) => n + 1)
+              recargar()
             }} />}
+          {operacion && <OperacionOrdenDialog id={id} operacion={operacion} onClose={() => setOperacion(null)} onSaved={alGuardarOperacion} />}
         </>
       )}
     </section>
@@ -156,10 +187,10 @@ function DatosOrden({ titulo, datos, children }) {
   )
 }
 
-function TablaDetalle({ titulo, columnas, filas, vacio }) {
+function TablaDetalle({ titulo, columnas, filas, vacio, accion, resumen }) {
   return (
     <Card>
-      <CardHeader><CardTitle>{titulo}</CardTitle></CardHeader>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2"><CardTitle>{titulo}</CardTitle>{accion}</CardHeader>
       <CardContent>
         {filas.length === 0 ? <p className="text-sm text-muted-foreground">{vacio}</p> : (
           <Table>
@@ -167,6 +198,12 @@ function TablaDetalle({ titulo, columnas, filas, vacio }) {
             <TableBody>{filas.map(({ id, celdas }) => (
               <TableRow key={id}>{columnas.map((nombre, indice) => <TableCell key={nombre}>{celdas[indice] ?? "—"}</TableCell>)}</TableRow>
             ))}</TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell colSpan={resumen.colSpan} className="font-medium">{resumen.etiqueta}</TableCell>
+                {columnas.slice(resumen.colSpan).map((nombre, indice) => <TableCell key={nombre}>{resumen.valores[indice]}</TableCell>)}
+              </TableRow>
+            </TableFooter>
           </Table>
         )}
       </CardContent>
