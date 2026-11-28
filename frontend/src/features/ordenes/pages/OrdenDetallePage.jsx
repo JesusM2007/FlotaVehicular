@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Link, useLocation, useParams } from "react-router"
+import { toast } from "sonner"
 import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"
 import NotFound from "@/components/shared/NotFound"
@@ -8,10 +9,14 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
+import { accionesOrden } from "@/features/ordenes/accionesOrden"
 import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { ordenService } from "@/services/ordenService"
 import { formatCurrency, formatDate } from "@/utils/format"
 
 const fechaHora = new Intl.DateTimeFormat("es-CR", { dateStyle: "medium", timeStyle: "short" })
+const pasosOrden = ["Solicitada", "Diagnosticada", "Aprobada", "En Ejecución", "Completada"]
 
 export default function OrdenDetallePage() {
   const { id } = useParams()
@@ -24,9 +29,11 @@ export default function OrdenDetallePage() {
 
 function Detalle({ id, volver }) {
   const [revision, setRevision] = useState(0)
+  const [accion, setAccion] = useState(null)
   const ruta = `OrdenesMantenimiento/${id}`
   const consulta = useConsultaCatalogo(ruta, null, revision)
   const orden = consulta.result?.data
+  const disponibles = (orden?.accionesDisponibles ?? []).filter((nombre) => accionesOrden.has(nombre))
 
   return (
     <section className="grid grid-cols-1 gap-5">
@@ -40,6 +47,15 @@ function Detalle({ id, volver }) {
             <h1 className="text-2xl font-semibold">{orden.codigo}</h1>
             <Badge variant="secondary">{orden.nombreEstadoOrden}</Badge>
           </div>
+          <ProgresoOrden estado={orden.nombreEstadoOrden} />
+          {disponibles.length > 0 && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Acciones de la orden">
+              {disponibles.map((nombre) => (
+                <Button key={nombre} variant={nombre === "Cancelar" || nombre === "Rechazar" ? "destructive" : "default"}
+                  onClick={() => setAccion(nombre)}>{nombre}</Button>
+              ))}
+            </div>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
             <DatosOrden titulo="Datos de la orden" datos={[
               ["Tipo", orden.nombreTipoMantenimiento], ["Prioridad", orden.prioridad],
@@ -74,10 +90,51 @@ function Detalle({ id, volver }) {
             ["Mano de obra", formatCurrency(orden.costoManoObra)], ["Costo total", formatCurrency(orden.costoTotal)],
           ]} />
           <HistorialOrden ruta={`${ruta}/historial`} />
+          {accion && <AccionOrdenDialog orden={orden} accion={accion} onClose={() => setAccion(null)}
+            onSaved={(actualizada) => {
+              setAccion(null)
+              toast.success(`${orden.codigo} · ${actualizada.nombreEstadoOrden}`)
+              setRevision((n) => n + 1)
+            }} />}
         </>
       )}
     </section>
   )
+}
+
+function ProgresoOrden({ estado }) {
+  const actual = pasosOrden.indexOf(estado)
+  const requiereRepuesto = estado === "En Espera de Repuesto"
+  return (
+    <div className="grid gap-2 rounded-lg border bg-card p-3">
+      <ol aria-label="Progreso de la orden" className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+        {pasosOrden.map((paso, indice) => (
+          <li key={paso} aria-current={paso === estado ? "step" : undefined}
+            className={indice <= actual ? "rounded-md bg-primary/10 px-2 py-1 font-medium" : "rounded-md bg-muted px-2 py-1 text-muted-foreground"}>
+            {paso}
+          </li>
+        ))}
+      </ol>
+      {actual < 0 && estado && <Badge variant={requiereRepuesto ? "outline" : "destructive"}
+        className={requiereRepuesto ? "border-amber-300 bg-amber-50 text-amber-950" : undefined}>{estado}</Badge>}
+    </div>
+  )
+}
+
+function AccionOrdenDialog({ orden, accion, onClose, onSaved }) {
+  const [fechaMinima] = useState(() => new Date().toISOString().slice(0, 10))
+  const configuracion = accionesOrden.get(accion)
+  const campos = accion === "Aprobar"
+    ? configuracion.campos.map((campo) => ({ ...campo, min: fechaMinima }))
+    : configuracion.campos
+  const descripcion = accion === "Completar"
+    ? `Confirme el cierre de la orden ${orden.codigo}. El costo total es ${formatCurrency(orden.costoTotal)}.`
+    : `Confirme la acción para la orden ${orden.codigo}.`
+
+  return <CatalogoDialog titulo={`${accion} · ${orden.codigo}`} descripcion={descripcion} campos={campos}
+    inicial={{ prioridad: orden.prioridad }}
+    guardar={(datos) => ordenService.ejecutar(orden.idOrdenMantenimiento, configuracion.ruta, campos.length ? datos : undefined)}
+    onClose={onClose} onSaved={onSaved} textoGuardar="Confirmar" />
 }
 
 function DatosOrden({ titulo, datos, children }) {

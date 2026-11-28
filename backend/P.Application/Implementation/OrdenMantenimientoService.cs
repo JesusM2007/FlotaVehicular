@@ -1104,7 +1104,8 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
                 400, "Bad Request", "La solicitud no cumple las validaciones de formato.", "VALIDACION", errors);
 
         // 2. Reglas de negocio: la orden debe apuntar a un activo real (G9 -> 404)
-        if (!await _repository.ActivoExistsAsync(solicitud.IdActivo, cancellationToken))
+        var estadoActivo = await _repository.GetEstadoActivoParaSolicitudAsync(solicitud.IdActivo, cancellationToken);
+        if (estadoActivo is null or "Dado de Baja")
             return Result<OrdenMantenimientoDetailDto>.Failure(
                 404, "Not Found", $"El activo {solicitud.IdActivo} no existe o está dado de baja.", "ACTIVO_NO_EXISTE");
 
@@ -1112,6 +1113,9 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
         if (tipo is null)
             return Result<OrdenMantenimientoDetailDto>.Failure(
                 404, "Not Found", $"El tipo de mantenimiento {solicitud.IdTipoMantenimiento} no existe.", "TIPO_NO_EXISTE");
+        if (estadoActivo == "En Mantenimiento" && tipo.Modalidad != "Emergencia")
+            return Result<OrdenMantenimientoDetailDto>.Failure(409, "Conflict",
+                "Este activo está en mantenimiento; solo se permiten órdenes de emergencia.", "ACTIVO_EN_MANTENIMIENTO");
         if (tipo.Modalidad == "Preventivo" && !generadaDesdePreventivo)
             return Result<OrdenMantenimientoDetailDto>.Failure(409, "Conflict",
                 "Use la acción de mantenimiento preventivo para generar esta orden.", "USE_FLUJO_PREVENTIVO");

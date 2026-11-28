@@ -262,8 +262,9 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
     // =====================================================================
 
     // Un activo dado de baja logica (Eliminado = 1) no admite nuevas solicitudes.
-    public Task<bool> ActivoExistsAsync(int idActivo, CancellationToken cancellationToken = default)
-        => _context.Activo.AnyAsync(activo => activo.IdActivo == idActivo && !activo.Eliminado, cancellationToken);
+    public Task<string?> GetEstadoActivoParaSolicitudAsync(int idActivo, CancellationToken cancellationToken = default)
+        => _context.Activo.Where(activo => activo.IdActivo == idActivo && !activo.Eliminado)
+            .Select(activo => (string?)activo.EstadoActivo.Nombre).SingleOrDefaultAsync(cancellationToken);
 
     public Task<bool> UsuarioExistsAsync(int idUsuario, CancellationToken cancellationToken = default)
         => _context.Usuario.AnyAsync(usuario => usuario.IdUsuario == idUsuario && usuario.Activo, cancellationToken);

@@ -60,7 +60,7 @@ public interface IOrdenMantenimientoRepository
     Task<IReadOnlyList<OrdenMantenimiento>> GetByEstadoOrdenAsync(int idEstadoOrden, CancellationToken cancellationToken = default);
 
     // ----- Verificaciones de relaciones: las necesita el servicio al crear la solicitud -----
-    Task<bool> ActivoExistsAsync(int idActivo, CancellationToken cancellationToken = default);
+    Task<string?> GetEstadoActivoParaSolicitudAsync(int idActivo, CancellationToken cancellationToken = default);
 
     Task<bool> UsuarioExistsAsync(int idUsuario, CancellationToken cancellationToken = default);
 

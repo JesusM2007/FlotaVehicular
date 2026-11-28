@@ -529,6 +529,12 @@ try
     await Write(HttpMethod.Post, "api/OrdenesMantenimiento", new { IdActivo = 0, Motivo = "corto" }, 400);
     await Write(HttpMethod.Post, "api/OrdenesMantenimiento", new {
         IdActivo = 999, IdTipoMantenimiento = 1, Motivo = "Solicitud de prueba", Prioridad = "Alta" }, 404);
+    await Write(HttpMethod.Post, "api/OrdenesMantenimiento", new {
+        IdActivo = 3, IdTipoMantenimiento = 2, Motivo = "Solicitud de prueba", Prioridad = "Alta" }, 404);
+    await Write(HttpMethod.Post, "api/OrdenesMantenimiento", new {
+        IdActivo = 2, IdTipoMantenimiento = 1, Motivo = "Solicitud de prueba", Prioridad = "Alta" }, 409);
+    await Write(HttpMethod.Post, "api/OrdenesMantenimiento", new {
+        IdActivo = 2, IdTipoMantenimiento = 2, Motivo = "Solicitud de emergencia", Prioridad = "Critica" }, 201);
     var order = await Write(HttpMethod.Post, "api/OrdenesMantenimiento", new {
         IdActivo = 1, IdTipoMantenimiento = 1, Motivo = "Solicitud de prueba", Prioridad = "Alta",
         IdEstadoOrden = 99, IdUsuarioSolicitante = 999 }, 201);
@@ -771,10 +777,19 @@ public class FakeRepository : DispatchProxy
                 IReadOnlyList<OrdenMantenimiento> pagina = coincide && (int)args![2]! == 1 ? [orden!] : [];
                 value = (pagina, coincide ? 1 : 0);
             }
-            if (method.Name == "ActivoExistsAsync")
-                value = (int)args![0]! == 1;
-            if (method.Name == "GetTipoMantenimientoAsync" && (int)args![0]! == 1)
-                value = new TipoMantenimiento { IdTipoMantenimiento = 1, Modalidad = "Correctivo" };
+            if (method.Name == "GetEstadoActivoParaSolicitudAsync")
+                value = (int)args![0]! switch
+                {
+                    1 => "Operativo",
+                    2 => "En Mantenimiento",
+                    3 => "Dado de Baja",
+                    _ => null
+                };
+            if (method.Name == "GetTipoMantenimientoAsync" && (int)args![0]! is 1 or 2)
+            {
+                var tipo = (int)args[0]!;
+                value = new TipoMantenimiento { IdTipoMantenimiento = tipo, Modalidad = tipo == 1 ? "Correctivo" : "Emergencia" };
+            }
             if (method.Name == "UsuarioExistsAsync")
                 value = (int)args![0]! is 1 or 2 or 3;
             if (method.Name == "GetIdEstadoPorNombreAsync")

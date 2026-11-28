@@ -7,17 +7,19 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { getErrorMessage, getFieldError } from "@/utils/apiError"
 
-export default function CatalogoDialog({ titulo, descripcion, campos, inicial, guardar, onClose, onSaved }) {
+export default function CatalogoDialog({ titulo, descripcion, campos, inicial, guardar, onClose, onSaved,
+  children, deshabilitado = false, textoGuardar = "Guardar" }) {
   const [error, setError] = useState(null)
   const [enviando, setEnviando] = useState(false)
 
   async function enviar(event) {
     event.preventDefault()
+    if (enviando || deshabilitado) return
     const form = new FormData(event.currentTarget)
-    const datos = Object.fromEntries(campos.map(({ key, type }) => {
+    const datos = Object.fromEntries(campos.map(({ key, type, valorTexto }) => {
       const valor = form.get(key)
       return [key, type === "checkbox" ? form.has(key)
-        : type === "number" || type === "select" ? Number(valor) : String(valor ?? "").trim()]
+        : type === "number" || (type === "select" && !valorTexto) ? Number(valor) : String(valor ?? "").trim()]
     }))
     setError(null)
     setEnviando(true)
@@ -39,7 +41,7 @@ export default function CatalogoDialog({ titulo, descripcion, campos, inicial, g
           <DialogDescription>{descripcion}</DialogDescription>
         </DialogHeader>
         <form onSubmit={enviar} className="grid gap-4">
-          {campos.map(({ key, label, type, opciones, inicial: defecto, opcional, ...restricciones }) => {
+          {campos.map(({ key, label, type, opciones, inicial: defecto, opcional, valorTexto: _valorTexto, ...restricciones }) => {
             const id = `campo-${key}`
             const valor = inicial?.[key] ?? defecto
             const errorCampo = error && getFieldError(error, key)
@@ -66,10 +68,11 @@ export default function CatalogoDialog({ titulo, descripcion, campos, inicial, g
               </Field>
             )
           })}
+          {children}
           {error && <p role="alert" className="text-sm text-destructive">{getErrorMessage(error)}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={enviando} onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={enviando}>{enviando ? "Guardando…" : "Guardar"}</Button>
+            <Button type="submit" disabled={enviando || deshabilitado}>{enviando ? "Guardando…" : textoGuardar}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -1,5 +1,7 @@
 import { useState } from "react"
-import { Link, useSearchParams } from "react-router"
+import { Link, useNavigate, useSearchParams } from "react-router"
+import { Plus } from "lucide-react"
+import { toast } from "sonner"
 import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"
 import Paginacion from "@/components/shared/Paginacion"
@@ -7,8 +9,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useAuth } from "@/context/authSession"
+import NuevaOrdenDialog from "@/features/ordenes/components/NuevaOrdenDialog"
 import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
-import { ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
+import { ROL_ADMINISTRADOR, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
 import { formatDate } from "@/utils/format"
 
 const PAGE_SIZE = 10
@@ -21,8 +24,12 @@ function parametroPositivo(valor, maximo = 2147483647) {
 
 export default function OrdenesPage() {
   const { usuario } = useAuth()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [revision, setRevision] = useState(0)
+  const [nuevaOrden, setNuevaOrden] = useState(false)
+  const solicitante = usuario.rol === ROL_SOLICITANTE
+  const puedeCrear = solicitante || usuario.rol === ROL_ADMINISTRADOR
   const page = parametroPositivo(params.get("page"), 214748365) ?? 1
   const estado = parametroPositivo(params.get("estado"))
   const activo = parametroPositivo(params.get("activo"))
@@ -44,7 +51,10 @@ export default function OrdenesPage() {
 
   return (
     <section className="grid grid-cols-1 gap-5">
-      <h1 className="text-2xl font-semibold">{usuario.rol === ROL_SOLICITANTE ? "Mis solicitudes" : "Órdenes de mantenimiento"}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">{solicitante ? "Mis solicitudes" : "Órdenes de mantenimiento"}</h1>
+        {puedeCrear && <Button onClick={() => setNuevaOrden(true)}><Plus /> Nueva solicitud</Button>}
+      </div>
       <div className="flex flex-wrap items-end gap-3">
         <Filtro id="estado" etiqueta="Estado" valor={estado} consulta={estados} cambiar={actualizar}
           opciones={(estados.result?.data ?? []).map((item) => [item.idEstadoOrden, item.nombre])} />
@@ -87,6 +97,12 @@ export default function OrdenesPage() {
             onPageChange={(valor) => actualizar("page", valor === 1 ? "" : String(valor))} />
         </>
       ))}
+      {puedeCrear && nuevaOrden && <NuevaOrdenDialog activos={activos} reintentarActivos={reintentar}
+        onClose={() => setNuevaOrden(false)} onSaved={(orden) => {
+          setNuevaOrden(false)
+          toast.success(`Solicitud ${orden.codigo} registrada.`)
+          navigate(`/ordenes/${orden.idOrdenMantenimiento}`, { state: { filtros: params.toString() } })
+        }} />}
     </section>
   )
 }
