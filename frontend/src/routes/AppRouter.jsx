@@ -3,8 +3,6 @@ import AppLayout from "@/components/layout/AppLayout"
 import NotFound from "@/components/shared/NotFound"
 import HomePage from "@/features/home/pages/HomePage"
 import LoginPage from "@/features/auth/pages/LoginPage"
-import ActivosPage from "@/features/activos/pages/ActivosPage"
-import ActivoDetallePage from "@/features/activos/pages/ActivoDetallePage"
 import ProtectedRoute from "@/routes/ProtectedRoute"
 import RoleRoute from "@/routes/RoleRoute"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
@@ -20,13 +18,28 @@ export const router = createBrowserRouter([
   {
     path: "/",
     element: <AppLayout />,
+    hydrateFallbackElement: <p role="status" className="p-4">Cargando página…</p>,
     children: [
       { index: true, element: <HomePage /> },
       {
         element: <ProtectedRoute />,
         children: [
-          { path: "activos", element: <ActivosPage /> },
-          { path: "activos/:id", element: <ActivoDetallePage /> },
+          {
+            path: "activos",
+            lazy: async () => ({ Component: (await import("@/features/activos/pages/ActivosPage")).default }),
+          },
+          {
+            path: "activos/:id",
+            lazy: async () => ({ Component: (await import("@/features/activos/pages/ActivoDetallePage")).default }),
+          },
+          {
+            path: "ordenes",
+            lazy: async () => ({ Component: (await import("@/features/ordenes/pages/OrdenesPage")).default }),
+          },
+          {
+            path: "ordenes/:id",
+            lazy: async () => ({ Component: (await import("@/features/ordenes/pages/OrdenDetallePage")).default }),
+          },
           {
             element: <RoleRoute roles={ROLES_CATALOGOS} />,
             children: [
