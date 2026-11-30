@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react"
 import { Link, useLocation, useParams } from "react-router"
-import { ArrowLeft, Car, Gauge, Pencil } from "lucide-react"
+import { ArrowLeft, Car, Gauge, History, Pencil } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,7 +20,7 @@ import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventiv
 import { useAuth } from "@/context/authSession"
 import { useActivo } from "@/hooks/useActivo"
 import { useCatalogosActivo } from "@/hooks/useCatalogosActivo"
-import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
+import { ROL_ADMINISTRADOR, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
 import {
   formatCurrency,
   formatDate,
@@ -82,6 +82,11 @@ export default function ActivoDetallePage() {
             <CardDescription>
               {activo.codigo} · Placa {activo.placa}
             </CardDescription>
+            {(usuario.rol !== ROL_SOLICITANTE || activo.cantidadOrdenes > 0) && (
+              <Button asChild variant="outline" size="sm" className="w-fit">
+                <Link to={`/activos/${activo.idActivo}/historial`} state={{ from: location.state?.from }}><History /> Historial completo</Link>
+              </Button>
+            )}
           </CardHeader>
 
           <CardContent className="grid gap-6 md:grid-cols-[260px_1fr]">

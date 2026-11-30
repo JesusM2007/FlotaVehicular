@@ -33,6 +33,10 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import("@/features/activos/pages/ActivoDetallePage")).default }),
           },
           {
+            path: "activos/:id/historial",
+            lazy: async () => ({ Component: (await import("@/features/reportes/pages/HistorialVehiculoPage")).default }),
+          },
+          {
             path: "ordenes",
             lazy: async () => ({ Component: (await import("@/features/ordenes/pages/OrdenesPage")).default }),
           },

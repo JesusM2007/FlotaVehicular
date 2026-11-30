@@ -28,10 +28,15 @@ export default function OrdenDetallePage() {
   if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647) return <NotFound />
 
   const filtros = typeof state?.filtros === "string" ? state.filtros : ""
-  return <Detalle key={id} id={id} volver={filtros ? `/ordenes?${filtros}` : "/ordenes"} />
+  const historial = state?.historialVehiculo
+  const vieneDelHistorial = /^[1-9]\d*$/.test(historial?.idActivo)
+  const volver = vieneDelHistorial
+    ? { pathname: `/activos/${historial.idActivo}/historial`, search: historial.search }
+    : filtros ? `/ordenes?${filtros}` : "/ordenes"
+  return <Detalle key={id} id={id} volver={volver} historial={vieneDelHistorial ? historial : null} />
 }
 
-function Detalle({ id, volver }) {
+function Detalle({ id, volver, historial }) {
   const { usuario } = useAuth()
   const [revision, setRevision] = useState(0)
   const [accion, setAccion] = useState(null)
@@ -58,7 +63,11 @@ function Detalle({ id, volver }) {
 
   return (
     <section className="grid grid-cols-1 gap-5">
-      <Button asChild variant="outline" className="justify-self-start"><Link to={volver}>Volver al listado</Link></Button>
+      <Button asChild variant="outline" className="justify-self-start">
+        <Link to={volver} state={historial ? { from: historial.desdeActivos } : undefined}>
+          {historial ? "Volver al historial" : "Volver al listado"}
+        </Link>
+      </Button>
       {consulta.loading && <p role="status">Cargando orden…</p>}
       {consulta.error && <EstadoError error={consulta.error}
         onRetry={consulta.error.status === 404 || consulta.error.status === 403 ? undefined : recargar} />}

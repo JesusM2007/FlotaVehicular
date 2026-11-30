@@ -4,9 +4,9 @@ import { ArrowRight } from "lucide-react"
 import EstadoError from "@/components/shared/EstadoError"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
 import { cantidad } from "@/features/catalogos/catalogos"
+import FiltroPeriodo from "@/features/reportes/components/FiltroPeriodo"
 import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
 import { cn } from "@/lib/utils"
 
@@ -34,7 +34,8 @@ export default function DashboardPage() {
   return (
     <section className="grid grid-cols-1 gap-5">
       <h1 className="text-2xl font-semibold">Dashboard general</h1>
-      <FiltroPeriodo key={`${fechaDesde}/${fechaHasta}`} fechaDesde={fechaDesde} fechaHasta={fechaHasta} onAplicar={aplicar} />
+      <FiltroPeriodo key={`${fechaDesde}/${fechaHasta}`} fechaDesde={fechaDesde} fechaHasta={fechaHasta} onAplicar={aplicar}
+        nota="El período filtra las órdenes por fecha de solicitud. Las alertas muestran la situación actual." />
       {loading && <p role="status">Cargando dashboard…</p>}
       {error && <EstadoError error={error} onRetry={() => setRevision((n) => n + 1)} />}
       {dashboard && <>
@@ -64,45 +65,6 @@ export default function DashboardPage() {
       </>}
     </section>
   )
-}
-
-function FiltroPeriodo({ fechaDesde, fechaHasta, onAplicar }) {
-  const [error, setError] = useState("")
-
-  function enviar(event) {
-    event.preventDefault()
-    const datos = new FormData(event.currentTarget)
-    const desde = datos.get("desde")
-    const hasta = datos.get("hasta")
-    if (desde && hasta && desde > hasta) {
-      setError("La fecha final no puede ser anterior a la inicial.")
-      return
-    }
-    setError("")
-    onAplicar(desde, hasta)
-  }
-
-  return <form onSubmit={enviar} className="grid gap-2 rounded-lg border bg-card p-3">
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="grid gap-1 text-sm">
-        <label htmlFor="dashboard-desde">Fecha inicial</label>
-        <Input id="dashboard-desde" name="desde" type="date" defaultValue={fechaDesde} />
-      </div>
-      <div className="grid gap-1 text-sm">
-        <label htmlFor="dashboard-hasta">Fecha final</label>
-        <Input id="dashboard-hasta" name="hasta" type="date" defaultValue={fechaHasta}
-          aria-invalid={Boolean(error)} aria-describedby={error ? "dashboard-error-fecha" : undefined} />
-      </div>
-      <Button type="submit">Aplicar período</Button>
-      <Button type="button" variant="outline" onClick={(event) => {
-        event.currentTarget.form.reset()
-        setError("")
-        onAplicar("", "")
-      }}>Limpiar</Button>
-    </div>
-    {error && <p id="dashboard-error-fecha" role="alert" className="text-sm text-destructive">{error}</p>}
-    <p className="text-xs text-muted-foreground">El período filtra las órdenes por fecha de solicitud. Las alertas muestran la situación actual.</p>
-  </form>
 }
 
 function AlertasPreventivo({ alertas }) {
