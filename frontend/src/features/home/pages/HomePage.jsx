@@ -1,8 +1,10 @@
-import { Link } from "react-router"
+import { Link, Navigate } from "react-router"
 import { ArrowRight, Car, ClipboardList, Gauge, ShieldCheck, Wrench } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { useAuth } from "@/context/authSession"
+import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
 
 const features = [
   {
@@ -23,6 +25,10 @@ const features = [
 ]
 
 export default function HomePage() {
+  const { usuario, cargando } = useAuth()
+  if (cargando) return <p role="status">Verificando sesión…</p>
+  if (usuario?.rol === ROL_ADMINISTRADOR) return <Navigate to="/dashboard" replace />
+
   return (
     <div className="grid gap-8">
       <section className="relative overflow-hidden rounded-2xl bg-primary px-6 py-10 text-primary-foreground shadow-sm md:px-10 md:py-14">

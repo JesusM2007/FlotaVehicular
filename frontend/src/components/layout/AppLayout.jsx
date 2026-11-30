@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router"
-import { Car, ClipboardList, House, LogIn, LogOut, Package, Users, Wrench } from "lucide-react"
+import { Car, ClipboardList, House, LayoutDashboard, LogIn, LogOut, Package, Users, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/authSession"
 import { cn } from "@/lib/utils"
@@ -8,6 +8,7 @@ import { ROLES_CATALOGOS } from "@/features/catalogos/catalogos"
 
 const menu = [
   { to: "/", label: "Inicio", icon: House, end: true },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: [ROL_ADMINISTRADOR] },
   { to: "/activos", label: "Vehículos", icon: Car },
   { to: "/ordenes", label: "Órdenes", icon: ClipboardList, roles: [...ROLES_CATALOGOS, ROL_SOLICITANTE] },
   { to: "/preventivo", label: "Preventivo", icon: Wrench, roles: ROLES_CATALOGOS },
@@ -18,6 +19,8 @@ const menu = [
 export default function AppLayout() {
   const { usuario, cargando, logout } = useAuth()
   const navigate = useNavigate()
+  const opciones = menu.filter(({ to, roles }) => to === "/" ? usuario?.rol !== ROL_ADMINISTRADOR
+    : !roles || roles.includes(usuario?.rol))
   return (
     <div className="flex min-h-svh flex-col bg-muted/40">
       <header className="sticky top-0 z-10 border-b border-primary-foreground/10 bg-primary text-primary-foreground shadow-sm">
@@ -30,7 +33,7 @@ export default function AppLayout() {
           </span>
 
           <nav className="flex flex-1 items-center gap-1">
-            {menu.filter(({ roles }) => !roles || roles.includes(usuario?.rol)).map(({ to, label, icon: Icon, end }) => {
+            {opciones.map(({ to, label, icon: Icon, end }) => {
               const nombre = to === "/ordenes" && usuario?.rol === ROL_SOLICITANTE ? "Mis solicitudes" : label
               return (
                 <NavLink
@@ -58,12 +61,12 @@ export default function AppLayout() {
                 <p className="truncate font-medium">{usuario.nombreCompleto}</p>
                 <p className="truncate text-primary-foreground/80">{usuario.rol}</p>
               </div>
-              <Button variant="secondary" size="sm" onClick={() => {
+              <Button variant="secondary" size="sm" aria-label="Cerrar sesión" onClick={() => {
                 logout()
                 navigate("/login", { replace: true })
               }}>
                 <LogOut />
-                <span>Cerrar sesión</span>
+                <span className="hidden lg:inline">Cerrar sesión</span>
               </Button>
             </div>
           ) : !cargando && <Button asChild variant="secondary" size="sm">

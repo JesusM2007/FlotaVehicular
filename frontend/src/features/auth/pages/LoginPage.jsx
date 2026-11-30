@@ -15,6 +15,7 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { loginSchema } from "@/schemas/authSchemas"
+import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
 import { useAuth } from "@/context/authSession"
 import { applyServerErrors, getErrorMessage } from "@/utils/apiError"
 
@@ -35,10 +36,11 @@ export default function LoginPage() {
 
   async function onSubmit(values) {
     try {
-      await login(values.login, values.password)
+      const perfil = await login(values.login, values.password)
       toast.success("Sesión iniciada correctamente.")
       const destino = state?.desde
-      navigate(destino ? destino.pathname + destino.search + destino.hash : "/activos", { replace: true })
+      const inicio = perfil.rol === ROL_ADMINISTRADOR ? "/dashboard" : "/activos"
+      navigate(destino ? destino.pathname + destino.search + destino.hash : inicio, { replace: true })
     } catch (error) {
       const assigned = applyServerErrors(error, setError, ["login", "password"])
       if (!assigned) {

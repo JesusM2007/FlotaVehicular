@@ -57,10 +57,16 @@ export const router = createBrowserRouter([
           },
           {
             element: <RoleRoute roles={[ROL_ADMINISTRADOR]} />,
-            children: [{
-              path: "usuarios",
-              lazy: async () => ({ Component: (await import("@/features/usuarios/pages/UsuariosPage")).default }),
-            }],
+            children: [
+              {
+                path: "dashboard",
+                lazy: async () => ({ Component: (await import("@/features/reportes/pages/DashboardPage")).default }),
+              },
+              {
+                path: "usuarios",
+                lazy: async () => ({ Component: (await import("@/features/usuarios/pages/UsuariosPage")).default }),
+              },
+            ],
           },
         ],
       },
