@@ -8,7 +8,6 @@ Los vehículos manejan código interno, placa, VIN, año, combustible, ubicació
 
 - Esteban Guillermo Bogantes Quesada
 - Jesús Madrigal
-- Joshua Calero Jiménez
 
 ## Organización del proyecto
 
