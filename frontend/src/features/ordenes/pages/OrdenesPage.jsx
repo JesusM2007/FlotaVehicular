@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useAuth } from "@/context/authSession"
 import NuevaOrdenDialog from "@/features/ordenes/components/NuevaOrdenDialog"
 import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
-import { ROL_ADMINISTRADOR, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
+import { ROL_ADMINISTRADOR, ROL_COORDINADOR_TECNICO, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
 import { formatDate } from "@/utils/format"
 
 const PAGE_SIZE = 10
@@ -29,12 +29,16 @@ export default function OrdenesPage() {
   const [revision, setRevision] = useState(0)
   const [nuevaOrden, setNuevaOrden] = useState(false)
   const solicitante = usuario.rol === ROL_SOLICITANTE
+  const coordinador = usuario.rol === ROL_COORDINADOR_TECNICO
   const puedeCrear = solicitante || usuario.rol === ROL_ADMINISTRADOR
   const page = parametroPositivo(params.get("page"), 214748365) ?? 1
-  const estado = parametroPositivo(params.get("estado"))
+  const filtroEstado = params.get("estado")
+  const pendientesGestion = coordinador && filtroEstado === "pendientes"
+  const estado = parametroPositivo(filtroEstado)
   const activo = parametroPositivo(params.get("activo"))
   const ordenes = useConsultaCatalogo("OrdenesMantenimiento/buscar", {
     pageNumber: page, pageSize: PAGE_SIZE, idEstadoOrden: estado, idActivo: activo,
+    pendientesGestion: pendientesGestion || undefined,
   }, revision)
   const estados = useConsultaCatalogo("EstadosOrden", null, revision)
   const activos = useConsultaCatalogo("Activos", null, revision)
@@ -56,11 +60,12 @@ export default function OrdenesPage() {
         {puedeCrear && <Button onClick={() => setNuevaOrden(true)}><Plus /> Nueva solicitud</Button>}
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <Filtro id="estado" etiqueta="Estado" valor={estado} consulta={estados} cambiar={actualizar}
+        <Filtro id="estado" etiqueta="Estado" valor={pendientesGestion ? "pendientes" : estado} consulta={estados} cambiar={actualizar}
+          opcionInicial={coordinador ? ["pendientes", "Pendientes de gestión"] : undefined}
           opciones={(estados.result?.data ?? []).map((item) => [item.idEstadoOrden, item.nombre])} />
         <Filtro id="activo" etiqueta="Vehículo" valor={activo} consulta={activos} cambiar={actualizar}
           opciones={(activos.result?.data ?? []).map((item) => [item.idActivo, `${item.codigo} · ${item.nombre}`])} />
-        {(estado || activo) && <Button variant="outline" onClick={() => setParams({})}>Limpiar filtros</Button>}
+        {(pendientesGestion || estado || activo) && <Button variant="outline" onClick={() => setParams({})}>Limpiar filtros</Button>}
       </div>
       {(estados.error || activos.error) && <EstadoError error={estados.error ?? activos.error} onRetry={reintentar} />}
       {ordenes.loading && <p role="status">Cargando órdenes…</p>}
@@ -107,8 +112,8 @@ export default function OrdenesPage() {
   )
 }
 
-function Filtro({ id, etiqueta, valor, consulta, cambiar, opciones }) {
-  const seleccionado = valor && opciones.some(([clave]) => clave === valor)
+function Filtro({ id, etiqueta, valor, consulta, cambiar, opciones, opcionInicial }) {
+  const seleccionado = opcionInicial?.[0] === valor || opciones.some(([clave]) => clave === valor)
   return (
     <div className="grid gap-1 text-sm">
       <label htmlFor={`ordenes-${id}`}>{etiqueta}</label>
@@ -116,6 +121,7 @@ function Filtro({ id, etiqueta, valor, consulta, cambiar, opciones }) {
         onChange={(event) => cambiar(id, event.target.value)}
         className="h-9 max-w-72 rounded-md border border-input bg-background px-3 disabled:opacity-60">
         <option value="">{consulta.loading ? "Cargando…" : "Todos"}</option>
+        {opcionInicial && <option value={opcionInicial[0]}>{opcionInicial[1]}</option>}
         {valor && !seleccionado && <option value={valor}>ID {valor}</option>}
         {opciones.map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
       </select>

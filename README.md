@@ -7,7 +7,7 @@ Los vehículos manejan código interno, placa, VIN, año, combustible, ubicació
 ## Integrantes
 
 - Esteban Guillermo Bogantes Quesada
-- Jesús Madrigal
+- Jesús Adrian Gonzalez Madrigal
 
 ## Organización del proyecto
 

@@ -22,12 +22,12 @@ export const tokenStorage = {
     }
   },
 
-  clear() {
+  clear(sesionInvalida = false) {
     try {
       localStorage.removeItem(TOKEN_KEY)
     } catch {
       // Sin acción
     }
-    window.dispatchEvent(new Event(SESSION_ENDED))
+    window.dispatchEvent(new CustomEvent(SESSION_ENDED, { detail: sesionInvalida }))
   },
 }

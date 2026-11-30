@@ -15,14 +15,14 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { loginSchema } from "@/schemas/authSchemas"
-import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
+import { inicioPorRol } from "@/routes/inicioPorRol"
 import { useAuth } from "@/context/authSession"
 import { applyServerErrors, getErrorMessage } from "@/utils/apiError"
 
 export default function LoginPage() {
   const navigate = useNavigate()
   const { state } = useLocation()
-  const { login } = useAuth()
+  const { login, sesionFinalizada } = useAuth()
 
   const {
     control,
@@ -39,8 +39,7 @@ export default function LoginPage() {
       const perfil = await login(values.login, values.password)
       toast.success("Sesión iniciada correctamente.")
       const destino = state?.desde
-      const inicio = perfil.rol === ROL_ADMINISTRADOR ? "/dashboard" : "/activos"
-      navigate(destino ? destino.pathname + destino.search + destino.hash : inicio, { replace: true })
+      navigate(destino ? destino.pathname + destino.search + destino.hash : inicioPorRol(perfil.rol), { replace: true })
     } catch (error) {
       const assigned = applyServerErrors(error, setError, ["login", "password"])
       if (!assigned) {
@@ -57,6 +56,11 @@ export default function LoginPage() {
           <CardDescription>Ingrese sus credenciales para continuar.</CardDescription>
         </CardHeader>
         <CardContent>
+          {sesionFinalizada && (
+            <p role="status" className="mb-4 text-sm text-muted-foreground">
+              La sesión venció o dejó de ser válida. Ingrese de nuevo para continuar.
+            </p>
+          )}
           <form onSubmit={handleSubmit(onSubmit)} noValidate>
             <FieldGroup>
               <Controller

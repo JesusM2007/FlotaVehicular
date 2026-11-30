@@ -41,7 +41,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
 
     public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> BuscarAsync(
         int? idEstadoOrden, int? idActivo, int pageNumber, int pageSize,
-        int? idUsuarioSolicitante, CancellationToken cancellationToken = default)
+        int? idUsuarioSolicitante, CancellationToken cancellationToken = default, bool pendientesGestion = false)
     {
         var errors = DtoValidator.Validate(new PaginationDto
         {
@@ -58,7 +58,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
                 400, "Bad Request", "Los filtros o la paginación no son válidos.", "VALIDACION", errors);
 
         var (ordenes, total) = await _repository.BuscarAsync(
-            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken);
+            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken, pendientesGestion);
         var dto = _mapper.Map<List<OrdenMantenimientoListDto>>(ordenes);
         return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Paged(dto, pageNumber, pageSize, total);
     }

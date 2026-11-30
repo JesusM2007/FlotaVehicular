@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
 using P.Domain.DTO;
 using P.Domain.Exceptions;
+using P.Domain.MaintenanceOrders;
 using P.Infraestructure.Data;
 using P.Infraestructure.Interfaces;
 
@@ -81,13 +82,18 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
 
     public async Task<(IReadOnlyList<OrdenMantenimiento> Ordenes, int Total)> BuscarAsync(
         int? idEstadoOrden, int? idActivo, int pageNumber, int pageSize,
-        int? idUsuarioSolicitante, CancellationToken cancellationToken = default)
+        int? idUsuarioSolicitante, CancellationToken cancellationToken = default, bool pendientesGestion = false)
     {
         var query = ReadQuery;
         if (idUsuarioSolicitante.HasValue)
             query = query.Where(orden => orden.IdUsuarioSolicitante == idUsuarioSolicitante.Value);
         if (idEstadoOrden.HasValue)
             query = query.Where(orden => orden.IdEstadoOrden == idEstadoOrden.Value);
+        if (pendientesGestion)
+            query = query.Where(orden => orden.EstadoOrden.Nombre == EstadosOrden.Solicitada
+                || orden.EstadoOrden.Nombre == EstadosOrden.Aprobada
+                || orden.EstadoOrden.Nombre == EstadosOrden.EnEjecucion
+                || orden.EstadoOrden.Nombre == EstadosOrden.EnEsperaDeRepuesto);
         if (idActivo.HasValue)
             query = query.Where(orden => orden.IdActivo == idActivo.Value);
 

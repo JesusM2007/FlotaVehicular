@@ -43,13 +43,14 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
     [EndpointSummary("Buscar ordenes con filtros y paginacion")]
-    [EndpointDescription("Filtra por estado y activo antes de paginar. Solicitante/Consulta solo recibe sus órdenes. Tamaño de página entre 1 y 50.")]
+    [EndpointDescription("Filtra por estado y activo antes de paginar. pendientesGestion agrupa Solicitada, Aprobada, En Ejecución y En Espera de Repuesto. Solicitante/Consulta solo recibe sus órdenes. Tamaño de página entre 1 y 50.")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> BuscarAsync(
         [FromQuery, Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int? idEstadoOrden = null,
         [FromQuery, Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int? idActivo = null,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] bool pendientesGestion = false)
     {
         if (!int.TryParse(User.FindFirst("sub")?.Value, out var idUsuario) || idUsuario <= 0)
             return Unauthorized(Result<IReadOnlyList<OrdenMantenimientoListDto>>.Failure(
@@ -57,7 +58,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
 
         int? idUsuarioSolicitante = User.IsInRole("Solicitante/Consulta") ? idUsuario : null;
         var response = await _service.BuscarAsync(
-            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken);
+            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken, pendientesGestion);
         return StatusCode(response.Status, response);
     }
 

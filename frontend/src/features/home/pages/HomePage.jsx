@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/context/authSession"
-import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
+import { inicioPorRol } from "@/routes/inicioPorRol"
 
 const features = [
   {
@@ -27,7 +27,7 @@ const features = [
 export default function HomePage() {
   const { usuario, cargando } = useAuth()
   if (cargando) return <p role="status">Verificando sesión…</p>
-  if (usuario?.rol === ROL_ADMINISTRADOR) return <Navigate to="/dashboard" replace />
+  if (usuario) return <Navigate to={inicioPorRol(usuario.rol)} replace />
 
   return (
     <div className="grid gap-8">
