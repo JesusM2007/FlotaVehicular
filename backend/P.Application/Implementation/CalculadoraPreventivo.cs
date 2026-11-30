@@ -20,21 +20,24 @@ public static class CalculadoraPreventivo
             : acumulado < 0 ? "Lectura inconsistente"
             : acumulado >= intervalo ? "Vencido"
             : acumulado >= intervalo - margen ? "Próximo" : "Al día";
+        var ordenAbierta = activo.OrdenesMantenimiento
+            .Where(o => o.TipoMantenimiento.Modalidad == "Preventivo"
+                && o.EstadoOrden.Nombre != EstadosOrden.Completada
+                && o.EstadoOrden.Nombre != EstadosOrden.Rechazada
+                && o.EstadoOrden.Nombre != EstadosOrden.Cancelada)
+            .OrderByDescending(o => o.FechaSolicitud).ThenByDescending(o => o.IdOrdenMantenimiento)
+            .FirstOrDefault();
 
         return new EvaluacionPreventivaDto
         {
             IdActivo = activo.IdActivo, Codigo = activo.Codigo, Nombre = activo.Nombre,
-            Categoria = activo.CategoriaActivo.Nombre, LecturaBase = activo.KilometrajeUltimoPreventivo,
+            Categoria = activo.CategoriaActivo.Nombre, EstadoActivo = activo.EstadoActivo?.Nombre ?? "",
+            LecturaBase = activo.KilometrajeUltimoPreventivo,
             LecturaActual = actual, KilometrajeAcumulado = acumulado,
             IntervaloMantenimientoKilometros = intervalo, PorcentajeConsumido = porcentaje,
             EstadoPreventivo = estado,
-            CodigoOrdenPreventivaAbierta = activo.OrdenesMantenimiento
-                .Where(o => o.TipoMantenimiento.Modalidad == "Preventivo"
-                    && o.EstadoOrden.Nombre != EstadosOrden.Completada
-                    && o.EstadoOrden.Nombre != EstadosOrden.Rechazada
-                    && o.EstadoOrden.Nombre != EstadosOrden.Cancelada)
-                .OrderByDescending(o => o.FechaSolicitud).ThenByDescending(o => o.IdOrdenMantenimiento)
-                .Select(o => o.Codigo).FirstOrDefault()
+            IdOrdenPreventivaAbierta = ordenAbierta?.IdOrdenMantenimiento,
+            CodigoOrdenPreventivaAbierta = ordenAbierta?.Codigo
         };
     }
 }

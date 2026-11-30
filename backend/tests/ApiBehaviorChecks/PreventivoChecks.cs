@@ -90,6 +90,9 @@ public static class PreventivoChecks
                 check(data[0].GetProperty("idActivo").GetInt32() == 2 && data[1].GetProperty("idActivo").GetInt32() == 1,
                     "Preventivo: orden descendente por porcentaje.");
                 check(data[1].GetProperty("codigoOrdenPreventivaAbierta").GetString() == "OM-7", "Preventivo: contrato de orden abierta.");
+                check(data[1].GetProperty("idOrdenPreventivaAbierta").GetInt32() == 7
+                    && data[0].GetProperty("estadoActivo").GetString() == "En Mantenimiento",
+                    "Preventivo: detalle de orden abierta y estado del vehículo.");
             }
             check(activo.KilometrajeUltimoPreventivo == 1000 && activo.OrdenesMantenimiento.Count == 8,
                 "Preventivo: evaluar modificó el vehículo o sus órdenes.");

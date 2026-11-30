@@ -14,6 +14,7 @@ import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import EstadoError from "@/components/shared/EstadoError"
 import ActivoHistorial from "@/features/activos/components/ActivoHistorial"
+import ActivoLecturas from "@/features/activos/components/ActivoLecturas"
 import ActivoOperacionDialog from "@/features/activos/components/ActivoOperacionDialog"
 import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
 import { useAuth } from "@/context/authSession"
@@ -147,6 +148,7 @@ export default function ActivoDetallePage() {
             </dl>
           </CardContent>
         </Card>
+        <ActivoLecturas key={`lecturas-${id}`} id={id} />
         <ActivoHistorial key={id} id={id} />
         {esAdmin && accion === "editar" && (
           <EditarActivo activo={activo} rol={usuario.rol} onClose={() => setAccion(null)} onSaved={alGuardar} />

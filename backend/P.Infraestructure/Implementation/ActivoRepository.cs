@@ -16,6 +16,7 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
         => await _context.Activo.AsNoTracking()
             .Where(a => !a.Eliminado && (a.EstadoActivo.Nombre == "Operativo"
                 || a.EstadoActivo.Nombre == "En Mantenimiento"))
+            .Include(a => a.EstadoActivo)
             .Include(a => a.CategoriaActivo)
             .Include(a => a.LecturasUsoActivo.OrderByDescending(l => l.FechaLectura.Date)
                 .ThenByDescending(l => l.IdLecturaUsoActivo).Take(1))

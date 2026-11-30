@@ -6,6 +6,7 @@ public record EvaluacionPreventivaDto
     public string Codigo { get; init; } = "";
     public string Nombre { get; init; } = "";
     public string Categoria { get; init; } = "";
+    public string EstadoActivo { get; init; } = "";
     public string VariableControl { get; init; } = "Kilometraje";
     public string Unidad { get; init; } = "km";
     public decimal LecturaBase { get; init; }
@@ -14,6 +15,7 @@ public record EvaluacionPreventivaDto
     public decimal IntervaloMantenimientoKilometros { get; init; }
     public decimal? PorcentajeConsumido { get; init; }
     public string EstadoPreventivo { get; init; } = "";
+    public int? IdOrdenPreventivaAbierta { get; init; }
     public string? CodigoOrdenPreventivaAbierta { get; init; }
     public bool TieneOrdenPreventivaAbierta => CodigoOrdenPreventivaAbierta is not null;
 }

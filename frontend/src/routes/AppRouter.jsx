@@ -43,6 +43,10 @@ export const router = createBrowserRouter([
           {
             element: <RoleRoute roles={ROLES_CATALOGOS} />,
             children: [
+              {
+                path: "preventivo",
+                lazy: async () => ({ Component: (await import("@/features/preventivo/pages/PreventivoPage")).default }),
+              },
               { path: "catalogos", lazy: cargarCatalogos },
               { path: "catalogos/:catalogo", lazy: cargarCatalogos },
               {
