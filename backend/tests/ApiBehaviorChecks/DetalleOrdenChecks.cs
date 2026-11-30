@@ -87,6 +87,14 @@ public static class DetalleOrdenChecks
             check(data.GetProperty("accionesDisponibles").EnumerateArray().Select(a => a.GetString())
                 .SequenceEqual(MaquinaEstadosOrden.ObtenerAccionesDisponibles(EstadosOrden.EnEjecucion, rol)), "Detalle: acciones incorrectas.");
         }
+        const string buscar = "api/OrdenesMantenimiento/buscar";
+        var pendientesGestion = (await Get(coordinador, path: $"{buscar}?pendientesGestion=true")).GetProperty("data");
+        check(pendientesGestion.GetArrayLength() == 1
+            && pendientesGestion[0].GetProperty("diasEnEstadoActual").GetInt32() == 4
+            && pendientesGestion[0].GetProperty("diasTranscurridos").GetInt32() == 20,
+            "Listado: debe mostrar los días en el estado actual sin alterar los días desde la solicitud.");
+        check((await Get(ajeno, path: buscar)).GetProperty("data").GetArrayLength() == 0,
+            "Listado: expuso solicitudes de otro usuario.");
         check(orden.HistorialesEstadoOrden.Count == 3 && repuesto.StockActual == 4m, "Detalle: la lectura modificó historial o inventario.");
         orden.HistorialesEstadoOrden.Clear();
         var fallback = (await Get(admin)).GetProperty("data");
@@ -99,6 +107,9 @@ public static class DetalleOrdenChecks
             == MapsterConfig.DiasTranscurridos(orden.HistorialesEstadoOrden.Single().FechaCambio), "Detalle: fecha UTC inconsistente.");
         orden.IdEstadoOrden = 4;
         orden.EstadoOrden.Nombre = EstadosOrden.Completada;
+        check((await Get(coordinador, path: $"{buscar}?pendientesGestion=true")).GetProperty("data").GetArrayLength() == 0
+            && (await Get(coordinador, path: $"{buscar}?idEstadoOrden=4")).GetProperty("data").GetArrayLength() == 1,
+            "Listado: la bandeja debe omitir completadas y permitir consultarlas con el filtro explícito.");
         orden.CostoTotal = 1234m;
         check((await Get(admin)).GetProperty("data").GetProperty("costoTotal").GetDecimal() == 1234m, "Detalle: ignoró costo final persistido.");
         await Get(null, 401);

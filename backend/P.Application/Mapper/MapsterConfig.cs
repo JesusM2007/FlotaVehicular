@@ -36,6 +36,14 @@ namespace P.Application.Mapper
             return Math.Max(dias, 0);
         }
 
+        private static int DiasEnEstadoActual(OrdenMantenimiento orden)
+        {
+            var fechaEstadoActual = orden.HistorialesEstadoOrden
+                .Where(historial => historial.IdEstadoNuevo == orden.IdEstadoOrden)
+                .Max(historial => (DateTime?)historial.FechaCambio) ?? orden.FechaSolicitud;
+            return DiasTranscurridos(fechaEstadoActual);
+        }
+
         public static void Configure()
         {
             TypeAdapterConfig<Usuario, UsuarioDto>.NewConfig()
@@ -212,7 +220,8 @@ namespace P.Application.Mapper
                 .Map(dest => dest.NombreEstadoOrden, src => src.EstadoOrden.Nombre)
                 .Map(dest => dest.NombreUsuarioSolicitante, src => src.UsuarioSolicitante.NombreCompleto)
                 // Campo calculado (G7): no es columna, se deriva al mapear.
-                .Map(dest => dest.DiasTranscurridos, src => DiasTranscurridos(src.FechaSolicitud));
+                .Map(dest => dest.DiasTranscurridos, src => DiasTranscurridos(src.FechaSolicitud))
+                .Map(dest => dest.DiasEnEstadoActual, src => DiasEnEstadoActual(src));
 
             TypeAdapterConfig<OrdenMantenimiento, OrdenMantenimientoDetailDto>.NewConfig()
                 .Map(dest => dest.IdOrdenMantenimiento, src => src.IdOrdenMantenimiento)
@@ -235,7 +244,7 @@ namespace P.Application.Mapper
                 .Ignore(dest => dest.Tecnicos)
                 .Ignore(dest => dest.RepuestosConsumidos)
                 .Ignore(dest => dest.RepuestosPendientes)
-                .Ignore(dest => dest.DiasEnEstadoActual)
+                .Map(dest => dest.DiasEnEstadoActual, src => DiasEnEstadoActual(src))
                 // Rubro G6: el activo con id, codigo, nombre, estado actual y categoria.
                 .Map(dest => dest.CodigoActivo, src => src.Activo.Codigo)
                 .Map(dest => dest.NombreActivo, src => src.Activo.Nombre)

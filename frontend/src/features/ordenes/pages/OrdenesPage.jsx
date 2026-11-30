@@ -11,11 +11,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useAuth } from "@/context/authSession"
 import NuevaOrdenDialog from "@/features/ordenes/components/NuevaOrdenDialog"
 import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
-import { ROL_ADMINISTRADOR, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
+import { ROL_ADMINISTRADOR, ROL_COORDINADOR_TECNICO, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
 import { formatDate } from "@/utils/format"
 
 const PAGE_SIZE = 10
-const columnas = ["Código", "Vehículo", "Tipo", "Prioridad", "Solicitud", "Estado", "Días desde solicitud", "Acciones"]
+const columnas = ["Código", "Vehículo", "Tipo", "Prioridad", "Solicitud", "Estado", "Días en el estado actual", "Acciones"]
 
 function parametroPositivo(valor, maximo = 2147483647) {
   const numero = Number(valor)
@@ -29,17 +29,22 @@ export default function OrdenesPage() {
   const [revision, setRevision] = useState(0)
   const [nuevaOrden, setNuevaOrden] = useState(false)
   const solicitante = usuario.rol === ROL_SOLICITANTE
+  const coordinador = usuario.rol === ROL_COORDINADOR_TECNICO
   const puedeCrear = solicitante || usuario.rol === ROL_ADMINISTRADOR
   const page = parametroPositivo(params.get("page"), 214748365) ?? 1
-  const estado = parametroPositivo(params.get("estado"))
+  const filtroEstado = params.get("estado")
+  const estado = parametroPositivo(filtroEstado)
+  const pendientesGestion = coordinador && !estado && filtroEstado !== "todos"
   const activo = parametroPositivo(params.get("activo"))
   const ordenes = useConsultaCatalogo("OrdenesMantenimiento/buscar", {
     pageNumber: page, pageSize: PAGE_SIZE, idEstadoOrden: estado, idActivo: activo,
+    pendientesGestion: pendientesGestion || undefined,
   }, revision)
   const estados = useConsultaCatalogo("EstadosOrden", null, revision)
   const activos = useConsultaCatalogo("Activos", null, revision)
   const reintentar = () => setRevision((anterior) => anterior + 1)
   const filas = ordenes.result?.data ?? []
+  const opcionesEstado = (estados.result?.data ?? []).map((item) => [String(item.idEstadoOrden), item.nombre])
 
   function actualizar(campo, valor) {
     const siguientes = new URLSearchParams(params)
@@ -49,6 +54,11 @@ export default function OrdenesPage() {
     setParams(siguientes)
   }
 
+  function cambiarEstado(campo, valor) {
+    if (coordinador && valor === "") valor = "todos"
+    actualizar(campo, valor === "pendientes" ? "" : valor)
+  }
+
   return (
     <section className="grid grid-cols-1 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -56,11 +66,13 @@ export default function OrdenesPage() {
         {puedeCrear && <Button onClick={() => setNuevaOrden(true)}><Plus /> Nueva solicitud</Button>}
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <Filtro id="estado" etiqueta="Estado" valor={estado} consulta={estados} cambiar={actualizar}
-          opciones={(estados.result?.data ?? []).map((item) => [item.idEstadoOrden, item.nombre])} />
+        <Filtro id="estado" etiqueta="Estado" valor={pendientesGestion ? "pendientes" : estado ? String(estado) : ""}
+          consulta={estados} cambiar={cambiarEstado}
+          opciones={coordinador ? [["pendientes", "Pendientes de gestión"], ...opcionesEstado] : opcionesEstado} />
         <Filtro id="activo" etiqueta="Vehículo" valor={activo} consulta={activos} cambiar={actualizar}
           opciones={(activos.result?.data ?? []).map((item) => [item.idActivo, `${item.codigo} · ${item.nombre}`])} />
-        {(estado || activo) && <Button variant="outline" onClick={() => setParams({})}>Limpiar filtros</Button>}
+        {(estado || activo || (coordinador && filtroEstado === "todos")) &&
+          <Button variant="outline" onClick={() => setParams({})}>Restablecer filtros</Button>}
       </div>
       {(estados.error || activos.error) && <EstadoError error={estados.error ?? activos.error} onRetry={reintentar} />}
       {ordenes.loading && <p role="status">Cargando órdenes…</p>}
@@ -83,7 +95,7 @@ export default function OrdenesPage() {
                     <TableCell>{orden.prioridad}</TableCell>
                     <TableCell>{formatDate(orden.fechaSolicitud)}</TableCell>
                     <TableCell><Badge variant="secondary">{orden.nombreEstadoOrden}</Badge></TableCell>
-                    <TableCell>{orden.diasTranscurridos}</TableCell>
+                    <TableCell>{orden.diasEnEstadoActual}</TableCell>
                     <TableCell><Button variant="outline" size="sm" asChild>
                       <Link to={`/ordenes/${orden.idOrdenMantenimiento}`} state={{ filtros: params.toString() }}
                         aria-label={`Ver detalle de ${orden.codigo}`}>Ver detalle</Link>

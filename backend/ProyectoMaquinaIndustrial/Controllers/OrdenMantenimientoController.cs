@@ -28,7 +28,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     [Authorize(Policy = AuthorizationPolicies.FleetManagers)]
     [ProducesResponseType(typeof(Result<IReadOnlyList<OrdenMantenimientoListDto>>), StatusCodes.Status200OK)]
     [EndpointSummary("Listar ordenes de mantenimiento")]
-    [EndpointDescription("Devuelve el listado con el codigo y nombre del activo, su estado y categoria, el estado de la orden y los dias transcurridos desde la solicitud.")]
+    [EndpointDescription("Devuelve el activo, el estado de la orden y los días transcurridos desde la solicitud y en el estado actual.")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var response = await _service.GetAllAsync(cancellationToken);
@@ -43,12 +43,13 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(Result<object>), StatusCodes.Status403Forbidden)]
     [EndpointSummary("Buscar ordenes con filtros y paginacion")]
-    [EndpointDescription("Filtra por estado y activo antes de paginar. Solicitante/Consulta solo recibe sus órdenes. Tamaño de página entre 1 y 50.")]
+    [EndpointDescription("Filtra por estado y activo antes de paginar. pendientesGestion limita a Solicitada, Aprobada, En Ejecución y En Espera de Repuesto. Incluye días en el estado actual. Solicitante/Consulta solo recibe sus órdenes. Tamaño de página entre 1 y 50.")]
     public async Task<ActionResult<Result<IReadOnlyList<OrdenMantenimientoListDto>>>> BuscarAsync(
         [FromQuery, Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int? idEstadoOrden = null,
         [FromQuery, Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int? idActivo = null,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10,
+        [FromQuery] bool pendientesGestion = false,
         CancellationToken cancellationToken = default)
     {
         if (!int.TryParse(User.FindFirst("sub")?.Value, out var idUsuario) || idUsuario <= 0)
@@ -57,7 +58,7 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
 
         int? idUsuarioSolicitante = User.IsInRole("Solicitante/Consulta") ? idUsuario : null;
         var response = await _service.BuscarAsync(
-            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken);
+            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken, pendientesGestion);
         return StatusCode(response.Status, response);
     }
 

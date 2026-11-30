@@ -15,9 +15,15 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { loginSchema } from "@/schemas/authSchemas"
-import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
+import { ROL_ADMINISTRADOR, ROL_COORDINADOR_TECNICO, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
 import { useAuth } from "@/context/authSession"
 import { applyServerErrors, getErrorMessage } from "@/utils/apiError"
+
+const inicioPorRol = {
+  [ROL_ADMINISTRADOR]: "/dashboard",
+  [ROL_COORDINADOR_TECNICO]: "/ordenes",
+  [ROL_SOLICITANTE]: "/ordenes",
+}
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -39,7 +45,7 @@ export default function LoginPage() {
       const perfil = await login(values.login, values.password)
       toast.success("Sesión iniciada correctamente.")
       const destino = state?.desde
-      const inicio = perfil.rol === ROL_ADMINISTRADOR ? "/dashboard" : "/activos"
+      const inicio = inicioPorRol[perfil.rol] ?? "/activos"
       navigate(destino ? destino.pathname + destino.search + destino.hash : inicio, { replace: true })
     } catch (error) {
       const assigned = applyServerErrors(error, setError, ["login", "password"])

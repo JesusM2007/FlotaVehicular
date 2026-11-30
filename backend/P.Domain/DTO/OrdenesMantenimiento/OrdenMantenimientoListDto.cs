@@ -32,4 +32,5 @@ public record class OrdenMantenimientoListDto
 
     // Campo calculado, no persistido (G7).
     public int DiasTranscurridos { get; set; }
+    public int DiasEnEstadoActual { get; set; }
 }

@@ -773,7 +773,9 @@ public class FakeRepository : DispatchProxy
                 var coincide = orden is not null
                     && (args![0] is not int estado || orden.IdEstadoOrden == estado)
                     && (args[1] is not int activo || orden.IdActivo == activo)
-                    && (args[4] is not int solicitante || orden.IdUsuarioSolicitante == solicitante);
+                    && (args[4] is not int solicitante || orden.IdUsuarioSolicitante == solicitante)
+                    && (args[6] is not true || orden.EstadoOrden.Nombre is EstadosOrden.Solicitada
+                        or EstadosOrden.Aprobada or EstadosOrden.EnEjecucion or EstadosOrden.EnEsperaDeRepuesto);
                 IReadOnlyList<OrdenMantenimiento> pagina = coincide && (int)args![2]! == 1 ? [orden!] : [];
                 value = (pagina, coincide ? 1 : 0);
             }

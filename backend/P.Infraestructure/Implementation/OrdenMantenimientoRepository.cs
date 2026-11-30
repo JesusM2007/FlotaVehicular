@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using P.Domain.Entities;
 using P.Domain.DTO;
 using P.Domain.Exceptions;
+using P.Domain.MaintenanceOrders;
 using P.Infraestructure.Data;
 using P.Infraestructure.Interfaces;
 
@@ -72,6 +73,11 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
             .Include(orden => orden.Activo).ThenInclude(activo => activo.EstadoActivo)
             .Include(orden => orden.TipoMantenimiento)
             .Include(orden => orden.EstadoOrden)
+            .Include(orden => orden.HistorialesEstadoOrden
+                .Where(historial => historial.IdEstadoNuevo == historial.OrdenMantenimiento.IdEstadoOrden)
+                .OrderByDescending(historial => historial.FechaCambio)
+                .ThenByDescending(historial => historial.IdHistorialEstadoOrden)
+                .Take(1))
             .Include(orden => orden.UsuarioSolicitante);
 
     public async Task<IReadOnlyList<OrdenMantenimiento>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -81,13 +87,18 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
 
     public async Task<(IReadOnlyList<OrdenMantenimiento> Ordenes, int Total)> BuscarAsync(
         int? idEstadoOrden, int? idActivo, int pageNumber, int pageSize,
-        int? idUsuarioSolicitante, CancellationToken cancellationToken = default)
+        int? idUsuarioSolicitante, CancellationToken cancellationToken = default, bool pendientesGestion = false)
     {
         var query = ReadQuery;
         if (idUsuarioSolicitante.HasValue)
             query = query.Where(orden => orden.IdUsuarioSolicitante == idUsuarioSolicitante.Value);
         if (idEstadoOrden.HasValue)
             query = query.Where(orden => orden.IdEstadoOrden == idEstadoOrden.Value);
+        if (pendientesGestion)
+            query = query.Where(orden => orden.EstadoOrden.Nombre == EstadosOrden.Solicitada
+                || orden.EstadoOrden.Nombre == EstadosOrden.Aprobada
+                || orden.EstadoOrden.Nombre == EstadosOrden.EnEjecucion
+                || orden.EstadoOrden.Nombre == EstadosOrden.EnEsperaDeRepuesto);
         if (idActivo.HasValue)
             query = query.Where(orden => orden.IdActivo == idActivo.Value);
 
@@ -144,11 +155,6 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
                 .ThenInclude(asignacion => asignacion.Tecnico)
             .Include(orden => orden.TipoMantenimiento)
                 .ThenInclude(tipo => tipo.EspecialidadRequerida)
-            .Include(orden => orden.HistorialesEstadoOrden
-                .Where(historial => historial.IdEstadoNuevo == historial.OrdenMantenimiento.IdEstadoOrden)
-                .OrderByDescending(historial => historial.FechaCambio)
-                .ThenByDescending(historial => historial.IdHistorialEstadoOrden)
-                .Take(1))
             .Include(orden => orden.RepuestosUtilizados)
                 .ThenInclude(usados => usados.DetallesRepuestoOrden)
                     .ThenInclude(detalle => detalle.Repuesto)

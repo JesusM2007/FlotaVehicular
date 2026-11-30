@@ -23,7 +23,7 @@ public interface IOrdenMantenimientoRepository
 
     Task<(IReadOnlyList<OrdenMantenimiento> Ordenes, int Total)> BuscarAsync(
         int? idEstadoOrden, int? idActivo, int pageNumber, int pageSize,
-        int? idUsuarioSolicitante, CancellationToken cancellationToken = default);
+        int? idUsuarioSolicitante, CancellationToken cancellationToken = default, bool pendientesGestion = false);
 
     Task<IReadOnlyList<OrdenMantenimiento>> GetByUsuarioAsync(int idUsuario, int pageNumber, int pageSize, CancellationToken cancellationToken = default);
 
