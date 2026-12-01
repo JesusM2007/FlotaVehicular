@@ -86,7 +86,7 @@ async function request(method, path, { params, body, headers, signal } = {}) {
   }
 
   if (response.status === 401 && path !== "Auth/login" && token && tokenStorage.get() === token) {
-    tokenStorage.clear()
+    tokenStorage.clear(true)
   }
 
   const data = await parseBody(response)

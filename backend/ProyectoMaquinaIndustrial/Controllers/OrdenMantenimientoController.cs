@@ -49,8 +49,8 @@ public class OrdenMantenimientoController : ApiControllerBase<OrdenMantenimiento
         [FromQuery, Range(1, int.MaxValue, ErrorMessage = "El identificador debe ser mayor que cero.")] int? idActivo = null,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 10,
-        [FromQuery] bool pendientesGestion = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] bool pendientesGestion = false)
     {
         if (!int.TryParse(User.FindFirst("sub")?.Value, out var idUsuario) || idUsuario <= 0)
             return Unauthorized(Result<IReadOnlyList<OrdenMantenimientoListDto>>.Failure(

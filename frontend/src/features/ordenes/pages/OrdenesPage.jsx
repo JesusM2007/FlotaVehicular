@@ -44,7 +44,6 @@ export default function OrdenesPage() {
   const activos = useConsultaCatalogo("Activos", null, revision)
   const reintentar = () => setRevision((anterior) => anterior + 1)
   const filas = ordenes.result?.data ?? []
-  const opcionesEstado = (estados.result?.data ?? []).map((item) => [String(item.idEstadoOrden), item.nombre])
 
   function actualizar(campo, valor) {
     const siguientes = new URLSearchParams(params)
@@ -55,8 +54,7 @@ export default function OrdenesPage() {
   }
 
   function cambiarEstado(campo, valor) {
-    if (coordinador && valor === "") valor = "todos"
-    actualizar(campo, valor === "pendientes" ? "" : valor)
+    actualizar(campo, coordinador && valor === "" ? "todos" : valor)
   }
 
   return (
@@ -66,9 +64,10 @@ export default function OrdenesPage() {
         {puedeCrear && <Button onClick={() => setNuevaOrden(true)}><Plus /> Nueva solicitud</Button>}
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <Filtro id="estado" etiqueta="Estado" valor={pendientesGestion ? "pendientes" : estado ? String(estado) : ""}
+        <Filtro id="estado" etiqueta="Estado" valor={pendientesGestion ? "pendientes" : estado}
           consulta={estados} cambiar={cambiarEstado}
-          opciones={coordinador ? [["pendientes", "Pendientes de gestión"], ...opcionesEstado] : opcionesEstado} />
+          opcionInicial={coordinador ? ["pendientes", "Pendientes de gestión"] : undefined}
+          opciones={(estados.result?.data ?? []).map((item) => [item.idEstadoOrden, item.nombre])} />
         <Filtro id="activo" etiqueta="Vehículo" valor={activo} consulta={activos} cambiar={actualizar}
           opciones={(activos.result?.data ?? []).map((item) => [item.idActivo, `${item.codigo} · ${item.nombre}`])} />
         {(estado || activo || (coordinador && filtroEstado === "todos")) &&
@@ -119,8 +118,8 @@ export default function OrdenesPage() {
   )
 }
 
-function Filtro({ id, etiqueta, valor, consulta, cambiar, opciones }) {
-  const seleccionado = valor && opciones.some(([clave]) => clave === valor)
+function Filtro({ id, etiqueta, valor, consulta, cambiar, opciones, opcionInicial }) {
+  const seleccionado = opcionInicial?.[0] === valor || opciones.some(([clave]) => clave === valor)
   return (
     <div className="grid gap-1 text-sm">
       <label htmlFor={`ordenes-${id}`}>{etiqueta}</label>
@@ -128,6 +127,7 @@ function Filtro({ id, etiqueta, valor, consulta, cambiar, opciones }) {
         onChange={(event) => cambiar(id, event.target.value)}
         className="h-9 max-w-72 rounded-md border border-input bg-background px-3 disabled:opacity-60">
         <option value="">{consulta.loading ? "Cargando…" : "Todos"}</option>
+        {opcionInicial && <option value={opcionInicial[0]}>{opcionInicial[1]}</option>}
         {valor && !seleccionado && <option value={valor}>ID {valor}</option>}
         {opciones.map(([clave, nombre]) => <option key={clave} value={clave}>{nombre}</option>)}
       </select>

@@ -7,13 +7,15 @@ export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null)
   const [cargando, setCargando] = useState(() => Boolean(tokenStorage.get()))
   const [error, setError] = useState(null)
+  const [sesionFinalizada, setSesionFinalizada] = useState(false)
   const [intento, setIntento] = useState(0)
 
   useEffect(() => {
-    function terminarSesion() {
+    function terminarSesion(event) {
       setUsuario(null)
       setCargando(false)
       setError(null)
+      setSesionFinalizada(event.detail === true)
     }
     window.addEventListener(SESSION_ENDED, terminarSesion)
     return () => window.removeEventListener(SESSION_ENDED, terminarSesion)
@@ -42,6 +44,7 @@ export function AuthProvider({ children }) {
     setUsuario(perfil)
     setError(null)
     setCargando(false)
+    setSesionFinalizada(false)
     return perfil
   }
 
@@ -52,7 +55,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ usuario, cargando, error, login, logout: authService.logout, reintentar }}>
+    <AuthContext.Provider value={{ usuario, cargando, error, sesionFinalizada, login, logout: authService.logout, reintentar }}>
       {children}
     </AuthContext.Provider>
   )
