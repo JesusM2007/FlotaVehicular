@@ -110,6 +110,23 @@ public static class DetalleOrdenChecks
         check((await Get(coordinador, path: $"{buscar}?pendientesGestion=true")).GetProperty("data").GetArrayLength() == 0
             && (await Get(coordinador, path: $"{buscar}?idEstadoOrden=4")).GetProperty("data").GetArrayLength() == 1,
             "Listado: la bandeja debe omitir completadas y permitir consultarlas con el filtro explícito.");
+        // Una orden solicitada al final del día debe aparecer en ese mismo período.
+        var fechaOriginal = orden.FechaSolicitud;
+        orden.FechaSolicitud = new DateTime(2026, 11, 24, 23, 59, 59, DateTimeKind.Utc);
+        const string periodo = "fechaDesde=2026-11-24&fechaHasta=2026-11-24";
+        var filtradas = await Get(admin, path: $"{buscar}?idEstadoOrden=4&{periodo}");
+        check(filtradas.GetProperty("totalRecords").GetInt32() == 1
+            && filtradas.GetProperty("data").GetArrayLength() == 1, "Listado: debe incluir el último día del período.");
+        foreach (var consulta in new[] { "idEstadoOrden=3&" + periodo, "fechaHasta=2026-11-23", "fechaDesde=2026-11-25" })
+            check((await Get(admin, path: $"{buscar}?{consulta}")).GetProperty("totalRecords").GetInt32() == 0,
+                $"Listado: el filtro {consulta} incluyó una orden fuera del estado o período.");
+        check((await Get(ajeno, path: $"{buscar}?{periodo}")).GetProperty("totalRecords").GetInt32() == 0,
+            "Listado: el filtro por período expuso una orden ajena.");
+        check((await Get(admin, path: $"{buscar}?fechaHasta=9999-12-31")).GetProperty("totalRecords").GetInt32() == 1,
+            "Listado: no admite la última fecha del calendario.");
+        await Get(admin, 400, $"{buscar}?fechaHasta=2026-02-30");
+        await Get(admin, 400, $"{buscar}?fechaDesde=2026-11-25&fechaHasta=2026-11-24");
+        orden.FechaSolicitud = fechaOriginal;
         orden.CostoTotal = 1234m;
         check((await Get(admin)).GetProperty("data").GetProperty("costoTotal").GetDecimal() == 1234m, "Detalle: ignoró costo final persistido.");
         await Get(null, 401);

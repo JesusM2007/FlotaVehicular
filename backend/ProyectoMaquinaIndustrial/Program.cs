@@ -19,7 +19,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using P.Domain.DTO.PatternResult;
 using ProyectoMaquinaIndustrial;
-using ProyectoMaquinaIndustrial.Realtime;
 
 var builder = WebApplication.CreateBuilder(args);
 

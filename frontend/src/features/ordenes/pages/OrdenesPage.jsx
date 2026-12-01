@@ -5,6 +5,7 @@ import { Plus } from "lucide-react"
 import { toast } from "sonner"
 import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"
+import FiltroPeriodo from "@/components/shared/FiltroPeriodo"
 import Paginacion from "@/components/shared/Paginacion"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -40,8 +41,10 @@ export default function OrdenesPage() {
   const estado = parametroPositivo(filtroEstado)
   const pendientesGestion = coordinador && !estado && filtroEstado !== "todos"
   const activo = parametroPositivo(params.get("activo"))
+  const fechaDesde = params.get("fechaDesde") ?? ""
+  const fechaHasta = params.get("fechaHasta") ?? ""
   const ordenes = useConsulta(ordenService.buscar, {
-    pageNumber: page, pageSize: PAGE_SIZE, idEstadoOrden: estado, idActivo: activo,
+    pageNumber: page, pageSize: PAGE_SIZE, idEstadoOrden: estado, idActivo: activo, fechaDesde, fechaHasta,
     pendientesGestion: pendientesGestion || undefined,
   }, revision)
   const estados = useConsulta(catalogoService.estadosOrden, null, revision)
@@ -54,6 +57,16 @@ export default function OrdenesPage() {
     if (campo !== "page") siguientes.delete("page")
     if (valor) siguientes.set(campo, valor)
     else siguientes.delete(campo)
+    setParams(siguientes)
+  }
+
+  function aplicarPeriodo(desde, hasta) {
+    const siguientes = new URLSearchParams(params)
+    siguientes.delete("page")
+    if (desde) siguientes.set("fechaDesde", desde)
+    else siguientes.delete("fechaDesde")
+    if (hasta) siguientes.set("fechaHasta", hasta)
+    else siguientes.delete("fechaHasta")
     setParams(siguientes)
   }
 
@@ -74,9 +87,11 @@ export default function OrdenesPage() {
           opciones={(estados.result?.data ?? []).map((item) => [item.idEstadoOrden, item.nombre])} />
         <Filtro id="activo" etiqueta="Vehículo" valor={activo} consulta={activos} cambiar={actualizar}
           opciones={(activos.result?.data ?? []).map((item) => [item.idActivo, `${item.codigo} · ${item.nombre}`])} />
-        {(estado || activo || (coordinador && filtroEstado === "todos")) &&
+        {(estado || activo || fechaDesde || fechaHasta || (coordinador && filtroEstado === "todos")) &&
           <Button variant="outline" onClick={() => setParams({})}>Restablecer filtros</Button>}
       </div>
+      <FiltroPeriodo key={`${fechaDesde}/${fechaHasta}`} fechaDesde={fechaDesde} fechaHasta={fechaHasta}
+        onAplicar={aplicarPeriodo} nota="Período de la fecha de solicitud." />
       {(estados.error || activos.error) && <EstadoError error={estados.error ?? activos.error} onRetry={reintentar} />}
       {ordenes.loading && <Cargando>Cargando órdenes…</Cargando>}
       {ordenes.error && <EstadoError error={ordenes.error} onRetry={reintentar} />}

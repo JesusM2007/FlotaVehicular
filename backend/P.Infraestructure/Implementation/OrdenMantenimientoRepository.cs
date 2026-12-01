@@ -87,7 +87,8 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
 
     public async Task<(IReadOnlyList<OrdenMantenimiento> Ordenes, int Total)> BuscarAsync(
         int? idEstadoOrden, int? idActivo, int pageNumber, int pageSize,
-        int? idUsuarioSolicitante, CancellationToken cancellationToken = default, bool pendientesGestion = false)
+        int? idUsuarioSolicitante, CancellationToken cancellationToken = default, bool pendientesGestion = false,
+        DateTime? desde = null, DateTime? hastaExclusiva = null)
     {
         var query = ReadQuery;
         if (idUsuarioSolicitante.HasValue)
@@ -101,6 +102,10 @@ public class OrdenMantenimientoRepository : IOrdenMantenimientoRepository
                 || orden.EstadoOrden.Nombre == EstadosOrden.EnEsperaDeRepuesto);
         if (idActivo.HasValue)
             query = query.Where(orden => orden.IdActivo == idActivo.Value);
+        if (desde.HasValue)
+            query = query.Where(orden => orden.FechaSolicitud >= desde.Value);
+        if (hastaExclusiva.HasValue)
+            query = query.Where(orden => orden.FechaSolicitud < hastaExclusiva.Value);
 
         var total = await query.CountAsync(cancellationToken);
         var ordenes = await query

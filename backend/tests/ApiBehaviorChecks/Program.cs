@@ -773,6 +773,8 @@ public class FakeRepository : DispatchProxy
                     && (args![0] is not int estado || orden.IdEstadoOrden == estado)
                     && (args[1] is not int activo || orden.IdActivo == activo)
                     && (args[4] is not int solicitante || orden.IdUsuarioSolicitante == solicitante)
+                    && (args[7] is not DateTime desde || orden.FechaSolicitud >= desde)
+                    && (args[8] is not DateTime hastaExclusiva || orden.FechaSolicitud < hastaExclusiva)
                     && (args[6] is not true || orden.EstadoOrden.Nombre is EstadosOrden.Solicitada
                         or EstadosOrden.Aprobada or EstadosOrden.EnEjecucion or EstadosOrden.EnEsperaDeRepuesto);
                 IReadOnlyList<OrdenMantenimiento> pagina = coincide && (int)args![2]! == 1 ? [orden!] : [];

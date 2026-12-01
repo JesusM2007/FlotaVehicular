@@ -38,7 +38,8 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
 
     public async Task<Result<IReadOnlyList<OrdenMantenimientoListDto>>> BuscarAsync(
         int? idEstadoOrden, int? idActivo, int pageNumber, int pageSize,
-        int? idUsuarioSolicitante, CancellationToken cancellationToken = default, bool pendientesGestion = false)
+        int? idUsuarioSolicitante, CancellationToken cancellationToken = default, bool pendientesGestion = false,
+        DateOnly? fechaDesde = null, DateOnly? fechaHasta = null)
     {
         var errors = DtoValidator.Validate(new PaginationDto
         {
@@ -49,13 +50,19 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             errors[nameof(idEstadoOrden)] = ["El identificador debe ser mayor que cero."];
         if (idActivo <= 0)
             errors[nameof(idActivo)] = ["El identificador debe ser mayor que cero."];
+        if (fechaDesde > fechaHasta)
+            errors[nameof(fechaHasta)] = ["La fecha final no puede ser anterior a la inicial."];
 
         if (errors.Count > 0)
             return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Failure(
                 400, "Bad Request", "Los filtros o la paginación no son válidos.", "VALIDACION", errors);
 
+        var desde = fechaDesde?.ToDateTime(TimeOnly.MinValue);
+        var hastaExclusiva = fechaHasta.HasValue && fechaHasta.Value != DateOnly.MaxValue
+            ? fechaHasta.Value.AddDays(1).ToDateTime(TimeOnly.MinValue) : (DateTime?)null;
         var (ordenes, total) = await _repository.BuscarAsync(
-            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken, pendientesGestion);
+            idEstadoOrden, idActivo, pageNumber, pageSize, idUsuarioSolicitante, cancellationToken,
+            pendientesGestion, desde, hastaExclusiva);
         var dto = _mapper.Map<List<OrdenMantenimientoListDto>>(ordenes);
         return Result<IReadOnlyList<OrdenMantenimientoListDto>>.Paged(dto, pageNumber, pageSize, total);
     }
