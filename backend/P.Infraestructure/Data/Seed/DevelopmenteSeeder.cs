@@ -46,9 +46,8 @@ public static class DevelopmentSeeder
         context.Set<RepuestoProveedor>().AddRange(DemoData.RepuestoProveedores());
         await context.SaveChangesAsync(ct);
 
-        // 3. Entidades operativas: ordenes de mantenimiento.
-        //    Todas nacen en estado Solicitada y con el usuario solicitante ya sembrado.
         context.Set<OrdenMantenimiento>().AddRange(DemoData.Ordenes());
+        context.Set<LecturaUsoActivo>().AddRange(DemoData.Lecturas());
         await context.SaveChangesAsync(ct);
 
         if (transaction is not null)

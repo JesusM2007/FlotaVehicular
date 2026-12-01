@@ -30,13 +30,21 @@ export default function OrdenDetallePage() {
   const filtros = typeof state?.filtros === "string" ? state.filtros : ""
   const historial = state?.historialVehiculo
   const vieneDelHistorial = /^[1-9]\d*$/.test(historial?.idActivo)
-  const volver = vieneDelHistorial
-    ? { pathname: `/activos/${historial.idActivo}/historial`, search: historial.search }
-    : filtros ? `/ordenes?${filtros}` : "/ordenes"
-  return <Detalle key={id} id={id} volver={volver} historial={vieneDelHistorial ? historial : null} />
+  const vehiculo = vieneDelHistorial ? historial : state?.vehiculo
+  let regreso = { to: filtros ? `/ordenes?${filtros}` : "/ordenes", texto: "Volver al listado" }
+  if (/^[1-9]\d*$/.test(vehiculo?.idActivo)) {
+    regreso = {
+      to: vieneDelHistorial
+        ? { pathname: `/activos/${vehiculo.idActivo}/historial`, search: vehiculo.search }
+        : `/activos/${vehiculo.idActivo}`,
+      state: { from: vehiculo.desdeActivos },
+      texto: vieneDelHistorial ? "Volver al historial" : "Volver al vehículo",
+    }
+  }
+  return <Detalle key={id} id={id} regreso={regreso} />
 }
 
-function Detalle({ id, volver, historial }) {
+function Detalle({ id, regreso }) {
   const { usuario } = useAuth()
   const [revision, setRevision] = useState(0)
   const [accion, setAccion] = useState(null)
@@ -64,8 +72,8 @@ function Detalle({ id, volver, historial }) {
   return (
     <section className="grid grid-cols-1 gap-5">
       <Button asChild variant="outline" className="justify-self-start">
-        <Link to={volver} state={historial ? { from: historial.desdeActivos } : undefined}>
-          {historial ? "Volver al historial" : "Volver al listado"}
+        <Link to={regreso.to} state={regreso.state}>
+          {regreso.texto}
         </Link>
       </Button>
       {consulta.loading && <p role="status">Cargando orden…</p>}

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router"
-import { Car, Eye, ImageOff } from "lucide-react"
+import { Eye } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { resolveImageUrl } from "@/utils/format"
+import ImagenVehiculo from "@/features/activos/components/ImagenVehiculo"
 import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
 
 // Componente de presentación: recibe los activos y los dibuja.
@@ -47,21 +47,7 @@ export default function ActivosTabla({ activos, loading, rows = 5 }) {
             : activos.map((activo) => (
                 <TableRow key={activo.idActivo}>
                   <TableCell>
-                    {activo.imagenUrl ? (
-                      <img
-                        src={resolveImageUrl(activo.imagenUrl)}
-                        alt={activo.nombre}
-                        className="size-10 rounded-md border object-cover"
-                      />
-                    ) : (
-                      <div className="flex size-10 items-center justify-center rounded-md border bg-muted">
-                        {activo.tipoCombustible ? (
-                          <Car className="size-4 text-muted-foreground" />
-                        ) : (
-                          <ImageOff className="size-4 text-muted-foreground" />
-                        )}
-                      </div>
-                    )}
+                    <ImagenVehiculo activo={activo} miniatura />
                   </TableCell>
                   <TableCell>
                     <div className="font-medium">{activo.nombre}</div>

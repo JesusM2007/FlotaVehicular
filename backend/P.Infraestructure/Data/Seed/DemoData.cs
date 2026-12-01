@@ -1,4 +1,5 @@
 using P.Domain.Entities;
+using static P.Infraestructure.Data.Seed.SeedIds;
 
 namespace P.Infraestructure.Data.Seed;
 
@@ -51,7 +52,8 @@ internal static class DemoData
             Descripcion = descripcion,
             FechaAdquisicion = adquisicion,
             CostoReferencia = costo,
-            ImagenUrl = $"/imagenes/activos/{codigo.ToLowerInvariant()}.jpg",
+            FechaRegistro = new DateTime(2026, 1, 21),
+            ImagenUrl = string.Empty,
             Marca = marca,
             Modelo = modelo,
             Placa = placa,
@@ -140,31 +142,101 @@ internal static class DemoData
 
     public static List<OrdenMantenimiento> Ordenes() =>
     [
-        Orden(1, 1, 1, 2, "ORD-2026-0001", "Servicio preventivo por cumplimiento de kilometraje.", "Media", new DateTime(2026, 7, 20), new DateTime(2026, 7, 24)),
-        Orden(2, 4, 2, 2, "ORD-2026-0002", "Ruido y vibración al frenar; requiere revisión inmediata.", "Alta", new DateTime(2026, 8, 3), new DateTime(2026, 8, 5)),
-        Orden(3, 6, 6, 2, "ORD-2026-0003", "Pérdida de potencia y humo excesivo en aceleración.", "Critica", new DateTime(2026, 9, 1), null),
-        Orden(4, 8, 1, 3, "ORD-2026-0004", "Mantenimiento preventivo de motor y transmisión por kilometraje.", "Alta", new DateTime(2026, 9, 12), new DateTime(2026, 9, 16)),
-        Orden(5, 5, 9, 2, "ORD-2026-0005", "Dos llantas alcanzaron el límite de desgaste permitido.", "Alta", new DateTime(2026, 9, 22), new DateTime(2026, 9, 26)),
-        Orden(6, 9, 3, 3, "ORD-2026-0006", "Rotación y balanceo programados para la motocicleta.", "Baja", new DateTime(2026, 10, 2), null),
-        Orden(7, 7, 7, 2, "ORD-2026-0007", "El aire acondicionado no enfría durante recorridos urbanos.", "Media", new DateTime(2026, 10, 6), new DateTime(2026, 10, 20)),
-        Orden(8, 1, 4, 2, "ORD-2026-0008", "Testigo de batería encendido y dificultad de arranque.", "Alta", new DateTime(2026, 10, 9), new DateTime(2026, 10, 15)),
-        Orden(9, 2, 8, 3, "ORD-2026-0009", "Golpeteo en suspensión delantera al circular por irregularidades.", "Media", new DateTime(2026, 10, 13), null),
-        Orden(10, 11, 10, 2, "ORD-2026-0010", "Inspección técnica de seguridad previa a viaje regional.", "Baja", new DateTime(2026, 10, 15), new DateTime(2026, 10, 22))
+        Orden(1, 1, 1, 3, "Servicio preventivo por cumplimiento de kilometraje.", "Media", new DateTime(2026, 7, 20)),
+        Orden(2, 4, 2, 4, "Ruido y vibración al frenar; requiere revisión inmediata.", "Alta", new DateTime(2026, 8, 3),
+            "Pastillas delanteras desgastadas. Se requiere cambio y prueba de frenado.",
+            EstadoOrdenDiagnosticada, EstadoOrdenAprobada, EstadoOrdenEnEjecucion),
+        Orden(3, 6, 6, 3, "Pérdida de potencia y humo excesivo en aceleración.", "Critica", new DateTime(2026, 9, 1),
+            null, EstadoOrdenCancelada),
+        Orden(4, 8, 1, 3, "Mantenimiento preventivo de motor y transmisión por kilometraje.", "Alta", new DateTime(2026, 9, 12),
+            "Corresponde renovar lubricantes y filtros según el plan preventivo.",
+            EstadoOrdenDiagnosticada, EstadoOrdenAprobada, EstadoOrdenEnEjecucion, EstadoOrdenEnEsperaDeRepuesto),
+        Orden(5, 5, 9, 4, "Dos llantas alcanzaron el límite de desgaste permitido.", "Alta", new DateTime(2026, 9, 22),
+            "Las dos llantas del eje trasero requieren sustitución.",
+            EstadoOrdenDiagnosticada, EstadoOrdenAprobada),
+        Orden(6, 9, 3, 3, "Balanceo programado para la motocicleta.", "Baja", new DateTime(2026, 10, 2),
+            "La rueda delantera necesita ajuste de balanceo.",
+            EstadoOrdenDiagnosticada, EstadoOrdenAprobada, EstadoOrdenEnEjecucion, EstadoOrdenCompletada),
+        Orden(7, 7, 7, 4, "El aire acondicionado no enfría durante recorridos urbanos.", "Media", new DateTime(2026, 10, 6),
+            "Se detectó una fuga de refrigerante en una conexión.", EstadoOrdenDiagnosticada),
+        Orden(8, 1, 4, 4, "Testigo de batería encendido y dificultad de arranque.", "Alta", new DateTime(2026, 10, 9),
+            "El aviso no se reprodujo y la batería pasó la prueba de carga.",
+            EstadoOrdenDiagnosticada, EstadoOrdenRechazada),
+        Orden(9, 2, 8, 3, "Golpeteo en suspensión delantera al circular por irregularidades.", "Media", new DateTime(2026, 10, 13)),
+        Orden(10, 11, 10, 4, "Inspección técnica de seguridad previa a viaje regional.", "Baja", new DateTime(2026, 10, 15))
     ];
 
-    private static OrdenMantenimiento Orden(int id, int activo, int tipo, int usuario, string codigo, string motivo,
-        string prioridad, DateTime solicitud, DateTime? programada) =>
-        new()
+    public static List<LecturaUsoActivo> Lecturas() =>
+    [
+        Lectura(1, 2, new DateTime(2026, 10, 5), 68000m),
+        Lectura(2, 2, new DateTime(2026, 10, 18), 70000m),
+        Lectura(3, 9, new DateTime(2026, 10, 6), 12500m),
+        Lectura(4, 12, new DateTime(2026, 10, 18), 88500m)
+    ];
+
+    private static LecturaUsoActivo Lectura(int id, int activo, DateTime fecha, decimal kilometraje) =>
+        new() { IdLecturaUsoActivo = id, IdActivo = activo, IdUsuarioRegistro = 1, FechaLectura = fecha, KilometrajeAcumulado = kilometraje };
+
+    private static OrdenMantenimiento Orden(int id, int activo, int tipo, int usuario, string motivo,
+        string prioridad, DateTime solicitud, string? diagnostico = null, params int[] cambios)
+    {
+        var orden = new OrdenMantenimiento
         {
             IdOrdenMantenimiento = id,
             IdActivo = activo,
             IdTipoMantenimiento = tipo,
-            IdEstadoOrden = SeedIds.EstadoOrdenSolicitada,
+            IdEstadoOrden = EstadoOrdenSolicitada,
             IdUsuarioSolicitante = usuario,
-            Codigo = codigo,
+            Codigo = $"ORD-{solicitud.Year}-{id:D4}",
             Motivo = motivo,
             Prioridad = prioridad,
             FechaSolicitud = solicitud,
-            FechaProgramada = programada
+            Diagnostico = diagnostico
         };
+
+        for (var i = 0; i < cambios.Length; i++)
+        {
+            var estado = cambios[i];
+            var fecha = solicitud.AddDays(i + 1).AddHours(9);
+            var idHistorial = id * 10 + i + 1;
+            orden.HistorialesEstadoOrden.Add(new HistorialEstadoOrden
+            {
+                IdHistorialEstadoOrden = idHistorial,
+                IdEstadoAnterior = orden.IdEstadoOrden,
+                IdEstadoNuevo = estado,
+                IdUsuario = estado is EstadoOrdenAprobada or EstadoOrdenRechazada ? 1 : 2,
+                FechaCambio = fecha
+            });
+            orden.IdEstadoOrden = estado;
+
+            if (estado == EstadoOrdenAprobada)
+                orden.FechaProgramada = fecha.AddDays(1);
+            if (estado is EstadoOrdenCompletada or EstadoOrdenCancelada)
+                orden.FechaCierre = fecha;
+            if (estado is EstadoOrdenEnEjecucion or EstadoOrdenCompletada)
+            {
+                var inicio = estado == EstadoOrdenEnEjecucion;
+                orden.HistorialesEstadoActivoCausados.Add(new HistorialEstadoActivo
+                {
+                    IdHistorialEstadoActivo = idHistorial,
+                    IdActivo = activo,
+                    IdEstadoAnterior = inicio ? EstadoActivoOperativo : EstadoActivoEnMantenimiento,
+                    IdEstadoNuevo = inicio ? EstadoActivoEnMantenimiento : EstadoActivoOperativo,
+                    IdUsuario = 2,
+                    FechaCambio = fecha
+                });
+            }
+            if (estado == EstadoOrdenEnEsperaDeRepuesto)
+                orden.RepuestosPendientesOrden.Add(new RepuestoPendienteOrden
+                {
+                    IdRepuestoPendienteOrden = id,
+                    IdRepuesto = 2,
+                    CantidadPendiente = 8m,
+                    FechaSolicitud = fecha,
+                    Estado = "Pendiente"
+                });
+        }
+
+        return orden;
+    }
 }

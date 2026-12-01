@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react"
 import { Link, useLocation, useParams } from "react-router"
-import { ArrowLeft, Car, Gauge, History, Pencil } from "lucide-react"
+import { ArrowLeft, Gauge, History, Pencil } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +17,7 @@ import ActivoHistorial from "@/features/activos/components/ActivoHistorial"
 import ActivoLecturas from "@/features/activos/components/ActivoLecturas"
 import ActivoOperacionDialog from "@/features/activos/components/ActivoOperacionDialog"
 import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
+import ImagenVehiculo from "@/features/activos/components/ImagenVehiculo"
 import { useAuth } from "@/context/authSession"
 import { useActivo } from "@/hooks/useActivo"
 import { useCatalogosActivo } from "@/hooks/useCatalogosActivo"
@@ -25,7 +26,6 @@ import {
   formatCurrency,
   formatDate,
   formatKilometraje,
-  resolveImageUrl,
 } from "@/utils/format"
 
 const ActivoFormDialog = lazy(() => import("@/features/activos/components/ActivoFormDialog"))
@@ -90,17 +90,7 @@ export default function ActivoDetallePage() {
           </CardHeader>
 
           <CardContent className="grid gap-6 md:grid-cols-[260px_1fr]">
-            {activo.imagenUrl ? (
-              <img
-                src={resolveImageUrl(activo.imagenUrl)}
-                alt={activo.nombre}
-                className="aspect-square w-full rounded-lg border object-cover"
-              />
-            ) : (
-              <div className="flex aspect-square w-full items-center justify-center rounded-lg border bg-muted">
-                <Car className="size-16 text-muted-foreground" />
-              </div>
-            )}
+            <ImagenVehiculo activo={activo} />
 
             <div className="grid content-start gap-5">
               <p className="text-muted-foreground">{activo.descripcion}</p>
@@ -124,13 +114,21 @@ export default function ActivoDetallePage() {
                   <Separator />
                   <div className="grid gap-2 text-sm">
                     <p className="text-muted-foreground">Órdenes de mantenimiento</p>
-                    <div className="flex flex-wrap gap-2">
+                    <ul className="grid divide-y rounded-md border">
                       {activo.ordenes.map((orden) => (
-                        <Badge key={orden.codigo} variant="outline">
-                          {orden.codigo} · {orden.estado}
-                        </Badge>
+                        <li key={orden.idOrdenMantenimiento} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-2">
+                          <Link className="font-medium text-primary underline-offset-4 hover:underline"
+                            to={`/ordenes/${orden.idOrdenMantenimiento}`}
+                            state={{ vehiculo: { idActivo: id, desdeActivos: location.state?.from } }}>
+                            {orden.codigo}
+                          </Link>
+                          <span className="text-muted-foreground">{formatDate(orden.fechaSolicitud)}</span>
+                          <span>{orden.tipoMantenimiento}</span>
+                          <span>{orden.prioridad}</span>
+                          <Badge variant="outline">{orden.estado}</Badge>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   </div>
                 </>
               )}
