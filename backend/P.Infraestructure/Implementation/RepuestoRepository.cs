@@ -57,9 +57,11 @@ public class RepuestoRepository : Repository<Repuesto, int>, IRepuestoRepository
         => await _context.DetalleRepuestoOrden.AnyAsync(d => d.IdRepuesto == id, cancellationToken)
             || await _context.RepuestoPendienteOrden.AnyAsync(p => p.IdRepuesto == id, cancellationToken);
 
+    private IOrderedQueryable<Repuesto> StockBajoQuery => ReadQuery.Where(r => r.StockActual < r.StockMinimo)
+        .OrderBy(r => r.Codigo).ThenBy(r => r.IdRepuesto);
+
     public async Task<IReadOnlyList<Repuesto>> GetStockBajoAsync(CancellationToken cancellationToken = default)
-        => await ReadQuery.Where(r => r.StockActual < r.StockMinimo)
-            .OrderBy(r => r.Codigo).ThenBy(r => r.IdRepuesto).ToListAsync(cancellationToken);
+        => await StockBajoQuery.ToListAsync(cancellationToken);
 
     public async Task<bool> RegistrarEntradaStockAsync(int id, decimal cantidad, CancellationToken cancellationToken = default)
     {
@@ -133,19 +135,20 @@ public class RepuestoRepository : Repository<Repuesto, int>, IRepuestoRepository
         return response;
     }
 
-    public async Task<IReadOnlyList<Repuesto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<Repuesto> Repuestos, int Total)> GetPaginationAsync(int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, bool stockBajo = false)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
         ArgumentOutOfRangeException.ThrowIfGreaterThan((long)(pageNumber - 1) * pageSize, int.MaxValue);
 
-        var response = await ReadQuery
-            .OrderBy(entity => entity.IdRepuesto)
-            .Skip((pageNumber - 1) * pageSize)
+        var query = stockBajo ? StockBajoQuery : ReadQuery.OrderBy(r => r.IdRepuesto);
+        var total = await query.CountAsync(cancellationToken);
+        var repuestos = await query.Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
-        return response;
+        return (repuestos, total);
     }
 
     public async Task<int> CountAsync(CancellationToken cancellationToken = default)

@@ -10,7 +10,8 @@ public interface IRepuestoRepository : IRepository<Repuesto, int>
 
     Task<IReadOnlyList<Repuesto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<Repuesto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<Repuesto> Repuestos, int Total)> GetPaginationAsync(int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, bool stockBajo = false);
 
     Task<int> CountAsync(CancellationToken cancellationToken = default);
 

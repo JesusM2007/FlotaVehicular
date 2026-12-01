@@ -35,8 +35,13 @@ public sealed class FakeRepuestoRepository(FakeInventarioData data) : IRepuestoR
         => EntradaStockChecks.EjecutarActualizacionAsync(data, id, cantidad, cancellationToken);
     public Task<IReadOnlyList<Repuesto>> GetAllOrderDescAsync(CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Repuesto>>(data.Repuestos.Values.OrderByDescending(r => r.Nombre).ToList());
-    public Task<IReadOnlyList<Repuesto>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<Repuesto>>(data.Repuestos.Values.OrderBy(r => r.IdRepuesto).Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList());
+    public Task<(IReadOnlyList<Repuesto> Repuestos, int Total)> GetPaginationAsync(int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, bool stockBajo = false)
+    {
+        var filtrados = stockBajo ? StockBajo() : data.Repuestos.Values.OrderBy(r => r.IdRepuesto);
+        IReadOnlyList<Repuesto> pagina = filtrados.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
+        return Task.FromResult((pagina, filtrados.Count()));
+    }
     public Task<int> CountAsync(CancellationToken cancellationToken = default) => Task.FromResult(data.Repuestos.Count);
     public Task<IReadOnlyList<Repuesto>> FindByNameAsync(string name, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Repuesto>>(data.Repuestos.Values.Where(r => r.Nombre.Contains(name)).ToList());
@@ -46,8 +51,10 @@ public sealed class FakeRepuestoRepository(FakeInventarioData data) : IRepuestoR
         => Task.FromResult(data.Repuestos.Values.Any(r => r.IdRepuesto != excluirId && string.Equals(r.Codigo, codigo, StringComparison.OrdinalIgnoreCase)));
     public Task<bool> HasUsoEnOrdenesAsync(int id, CancellationToken cancellationToken = default)
         => Task.FromResult(data.ConUsos.Contains(id) || data.ConPendientes.Contains(id));
+    private IOrderedEnumerable<Repuesto> StockBajo() => data.Repuestos.Values.Where(r => r.StockActual < r.StockMinimo)
+        .OrderBy(r => r.Codigo).ThenBy(r => r.IdRepuesto);
     public Task<IReadOnlyList<Repuesto>> GetStockBajoAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<Repuesto>>(data.Repuestos.Values.Where(r => r.StockActual < r.StockMinimo).OrderBy(r => r.Codigo).ToList());
+        => Task.FromResult<IReadOnlyList<Repuesto>>(StockBajo().ToList());
     public Task AsociarProveedorAsync(RepuestoProveedor relacion, CancellationToken cancellationToken = default)
     {
         data.Relaciones.Add(relacion);

@@ -49,16 +49,18 @@ public class RepuestoService : IRepuestoService
         return Result<IReadOnlyList<RepuestoListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<RepuestoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<RepuestoListDto>>> GetPaginationAsync(int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, bool stockBajo = false)
     {
         var errors = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize });
         if (errors.Count > 0)
             return Result<IReadOnlyList<RepuestoListDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
 
-        var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken);
-        var totalRecords = await _repository.CountAsync(cancellationToken);
-        return Result<IReadOnlyList<RepuestoListDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
+        var (repuestos, total) = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken, stockBajo);
+        var dto = await MapListAsync(repuestos, cancellationToken);
+        _logger.LogInformation("Repuestos paginados: {Cantidad} de {Total} en página {Pagina}; solo stock bajo: {StockBajo}",
+            dto.Count, total, pageNumber, stockBajo);
+        return Result<IReadOnlyList<RepuestoListDto>>.Paged(dto, pageNumber, pageSize, total);
     }
 
     public async Task<Result<int>> CountAsync(CancellationToken cancellationToken = default)

@@ -57,11 +57,13 @@ public class RepuestoController : ApiControllerBase<RepuestoController>
     /// <summary>Lista repuestos de forma paginada.</summary>
     [EndpointSummary("Listar repuestos con paginación")]
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
+    [EndpointDescription("Con stockBajo=true, cuenta y pagina únicamente los repuestos cuya existencia es menor al mínimo.")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<RepuestoListDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<Result<IReadOnlyList<RepuestoListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<RepuestoListDto>>>> GetPaginationAsync(
+        [FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default, [FromQuery] bool stockBajo = false)
     {
-        var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken);
+        var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken, stockBajo);
         return StatusCode(response.Status, response);
     }
 

@@ -11,7 +11,8 @@ public interface IRepuestoService
 
     Task<Result<IReadOnlyList<RepuestoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 
-    Task<Result<IReadOnlyList<RepuestoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<RepuestoListDto>>> GetPaginationAsync(int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, bool stockBajo = false);
 
     Task<Result<int>> CountAsync(CancellationToken cancellationToken = default);
 

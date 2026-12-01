@@ -36,8 +36,11 @@ export const tecnicoService = {
 
 export const repuestoService = {
   ...recurso("Repuestos"),
-  stockBajo(_params, options) {
-    return httpClient.get("Repuestos/stock-bajo", options)
+  paginar({ page, pageSize, stockBajo }, options) {
+    return httpClient.get(`Repuestos/pagination/${page}/${pageSize}`, {
+      ...options,
+      params: { stockBajo: stockBajo || undefined },
+    })
   },
   proveedores({ id }, options) {
     return httpClient.get(`Repuestos/${id}/proveedores/comparacion`, options)

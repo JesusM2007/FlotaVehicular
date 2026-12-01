@@ -181,6 +181,13 @@ public static class SeguridadChecks
             && Regex.IsMatch(sqlActivos, @"\[IdEstadoActivo\]\s*=\s*@")
             && capture.Values.Contains(2) && capture.Values.Contains(3),
             "Activos: el total paginado debe contar en SQL solo los vehículos que cumplen ambos filtros.");
+        var repuestos = new RepuestoRepository(context);
+        capture.Sql = null;
+        try { await repuestos.GetPaginationAsync(2, 10, stockBajo: true); }
+        catch (CapturedCommandException) { }
+        var sqlRepuestos = capture.Sql ?? "";
+        check(sqlRepuestos.Contains("COUNT(*)") && Regex.IsMatch(sqlRepuestos, @"\[StockActual\]\s*<\s*\[[^]]+\]\.\[StockMinimo\]"),
+            "Repuestos: el total paginado debe contar en SQL únicamente las existencias menores al mínimo.");
         await CheckTecnicosElegiblesSqlAsync(context, capture, check);
         capture.Sql = null;
         try { await repository.GetParaEvaluacionPreventivaAsync(); }

@@ -46,6 +46,22 @@ public static class RepuestosChecks
         var low = (await Send(HttpMethod.Get, "api/Repuestos/stock-bajo", null, 200)).GetProperty("data");
         check(low.GetArrayLength() == 1 && low[0].GetProperty("idRepuesto").GetInt32() == rid, "Stock igual o mayor al mínimo apareció en stock bajo");
 
+        var extra = (await Send(HttpMethod.Post, "api/Repuestos", input with { Codigo = "REP-000" }, 201)).GetProperty("data");
+        var pagina = await Send(HttpMethod.Get, "api/Repuestos/pagination/2/1?stockBajo=true", null, 200);
+        check(pagina.GetProperty("totalRecords").GetInt32() == 2 && pagina.GetProperty("totalPages").GetInt32() == 2
+            && pagina.GetProperty("data")[0].GetProperty("idRepuesto").GetInt32() == rid,
+            "Stock bajo: el filtro debe aplicarse antes de contar y paginar por código.");
+        var fueraDeRango = await Send(HttpMethod.Get, "api/Repuestos/pagination/3/1?stockBajo=true", null, 200);
+        check(fueraDeRango.GetProperty("totalRecords").GetInt32() == 2 && fueraDeRango.GetProperty("data").GetArrayLength() == 0,
+            "Stock bajo: una página fuera de rango debe conservar el total filtrado.");
+        check((await Send(HttpMethod.Get, "api/Repuestos/stock-bajo", null, 200)).GetProperty("data").GetArrayLength() == 2,
+            "Stock bajo: la consulta de alertas debe devolver todos los resultados.");
+        check((await Send(HttpMethod.Get, "api/Repuestos/pagination/1/1", null, 200)).GetProperty("totalRecords").GetInt32() == 4,
+            "Repuestos: cambió el total cuando el filtro está desactivado.");
+        await Send(HttpMethod.Get, "api/Repuestos/pagination/1/10?stockBajo=invalido", null, 400);
+        await Send(HttpMethod.Get, "api/Repuestos/pagination/1/51?stockBajo=true", null, 400);
+        await Send(HttpMethod.Delete, $"api/Repuestos/{extra.GetProperty("idRepuesto").GetInt32()}", null, 200);
+
         var provider = new ProveedorCreateDto { Nombre = " Suministros ", Contacto = "Laura", Telefono = "8888-7777", Correo = "laura@example.com", Direccion = "Zona automotriz", CondicionesGenerales = "Contado" };
         await Send(HttpMethod.Post, "api/Proveedores", provider with { Correo = "invalido" }, 400);
         await Send(HttpMethod.Post, "api/Proveedores", provider with { CondicionesGenerales = " " }, 400);

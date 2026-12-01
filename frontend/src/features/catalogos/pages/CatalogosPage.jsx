@@ -17,7 +17,7 @@ import StockBadge from "@/features/catalogos/components/StockBadge"
 import { useConsulta } from "@/hooks/useConsulta"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
 import Cargando from "@/components/shared/Cargando"
-import { especialidadService, repuestoService, tecnicoService } from "@/services/catalogoService"
+import { especialidadService, tecnicoService } from "@/services/catalogoService"
 
 const TAMANO = 10
 
@@ -42,15 +42,14 @@ function Listado({ tipo }) {
   const stockBajo = tipo === "repuestos" && params.get("stock") === "bajo"
   const especialidad = params.get("especialidad") ?? ""
   const disponible = params.get("disponible") ?? ""
-  const consultar = esTecnico ? tecnicoService.buscar : stockBajo ? repuestoService.stockBajo : config.servicio.paginar
+  const consultar = esTecnico ? tecnicoService.buscar : config.servicio.paginar
   const consulta = useConsulta(consultar, esTecnico ? {
     pageNumber: page, pageSize: TAMANO, idEspecialidad: especialidad, disponible,
-  } : { page, pageSize: TAMANO }, revision)
+  } : { page, pageSize: TAMANO, stockBajo }, revision)
   const opciones = useConsulta(esTecnico ? especialidadService.listar : null, null, revision)
-  const datos = consulta.result?.data ?? []
-  const lista = stockBajo ? datos.slice((page - 1) * TAMANO, page * TAMANO) : datos
-  const total = stockBajo ? datos.length : consulta.result?.totalRecords ?? 0
-  const paginas = stockBajo ? Math.ceil(total / TAMANO) : consulta.result?.totalPages ?? 0
+  const lista = consulta.result?.data ?? []
+  const total = consulta.result?.totalRecords ?? 0
+  const paginas = consulta.result?.totalPages ?? 0
   const recargar = useCallback(() => setRevision((prev) => prev + 1), [])
 
   function cambiarParametro(campo, valor) {
