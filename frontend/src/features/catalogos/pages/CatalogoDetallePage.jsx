@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Link, useLocation, useParams } from "react-router"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, CircleCheck } from "lucide-react"
 import { toast } from "sonner"
 import EstadoError from "@/components/shared/EstadoError"
 import NotFound from "@/components/shared/NotFound"
@@ -208,7 +208,9 @@ function ProveedoresRepuesto({ item, admin, consulta, recargar, opciones, onAbri
                     <TableCell>
                       <div className="flex flex-wrap gap-2">
                         <span>{p.nombreProveedor}</span>
-                        {p.posicion === 1 && <Badge variant="secondary">Recomendado</Badge>}
+                        {p.posicion === 1 && (
+                          <Badge variant="secondary"><CircleCheck aria-hidden="true" /> Recomendado</Badge>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>{formatCurrency(p.precioOfrecido)}</TableCell>
