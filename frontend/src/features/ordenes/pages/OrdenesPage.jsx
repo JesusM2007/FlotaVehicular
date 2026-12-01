@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge"
 import { useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 import { Plus } from "lucide-react"
@@ -5,12 +6,14 @@ import { toast } from "sonner"
 import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"
 import Paginacion from "@/components/shared/Paginacion"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import NuevaOrdenDialog from "@/features/ordenes/components/NuevaOrdenDialog"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
+import { activoService } from "@/services/activoService"
+import { catalogoService } from "@/services/catalogoService"
+import { ordenService } from "@/services/ordenService"
 import { ROL_ADMINISTRADOR, ROL_COORDINADOR_TECNICO, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
 import { formatDate } from "@/utils/format"
 
@@ -36,12 +39,12 @@ export default function OrdenesPage() {
   const estado = parametroPositivo(filtroEstado)
   const pendientesGestion = coordinador && !estado && filtroEstado !== "todos"
   const activo = parametroPositivo(params.get("activo"))
-  const ordenes = useConsultaCatalogo("OrdenesMantenimiento/buscar", {
+  const ordenes = useConsulta(ordenService.buscar, {
     pageNumber: page, pageSize: PAGE_SIZE, idEstadoOrden: estado, idActivo: activo,
     pendientesGestion: pendientesGestion || undefined,
   }, revision)
-  const estados = useConsultaCatalogo("EstadosOrden", null, revision)
-  const activos = useConsultaCatalogo("Activos", null, revision)
+  const estados = useConsulta(catalogoService.estadosOrden, null, revision)
+  const activos = useConsulta(activoService.listar, null, revision)
   const reintentar = () => setRevision((anterior) => anterior + 1)
   const filas = ordenes.result?.data ?? []
 

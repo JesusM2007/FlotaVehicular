@@ -7,11 +7,12 @@ import EstadoVacio from "@/components/shared/EstadoVacio"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
 import { cantidad } from "@/features/catalogos/catalogos"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
+import { catalogoService } from "@/services/catalogoService"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
 import { preventivoService } from "@/services/preventivoService"
 
@@ -27,7 +28,7 @@ export default function PreventivoPage() {
   const navigate = useNavigate()
   const admin = usuario.rol === ROL_ADMINISTRADOR
   const [revision, setRevision] = useState(0)
-  const alertas = useConsultaCatalogo("MantenimientoPreventivo/alertas", null, revision)
+  const alertas = useConsulta(preventivoService.alertas, null, revision)
   const [evaluacion, setEvaluacion] = useState(null)
   const [evaluando, setEvaluando] = useState(false)
   const [errorEvaluacion, setErrorEvaluacion] = useState(null)
@@ -146,7 +147,7 @@ function AccionPreventiva({ item, admin, onGenerar }) {
 
 function GenerarOrden({ item, onClose, onSaved }) {
   const [revision, setRevision] = useState(0)
-  const tipos = useConsultaCatalogo("TiposMantenimiento", null, revision)
+  const tipos = useConsulta(catalogoService.tiposMantenimiento, null, revision)
   const opciones = (tipos.result?.data ?? []).filter((tipo) => tipo.modalidad === "Preventivo")
     .map((tipo) => [tipo.idTipoMantenimiento, tipo.nombre])
   return <CatalogoDialog titulo="Generar orden preventiva" descripcion={`${item.codigo} · ${item.nombre}`}

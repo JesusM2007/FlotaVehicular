@@ -7,7 +7,9 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
 import { cantidad } from "@/features/catalogos/catalogos"
 import FiltroPeriodo from "@/features/reportes/components/FiltroPeriodo"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
+import { reporteService } from "@/services/reporteService"
+
 import { cn } from "@/lib/utils"
 
 const colores = new Map([
@@ -21,7 +23,7 @@ export default function DashboardPage() {
   const [revision, setRevision] = useState(0)
   const fechaDesde = params.get("fechaDesde") ?? ""
   const fechaHasta = params.get("fechaHasta") ?? ""
-  const { result, error, loading } = useConsultaCatalogo("Reportes/dashboard", { fechaDesde, fechaHasta }, revision)
+  const { result, error, loading } = useConsulta(reporteService.dashboard, { fechaDesde, fechaHasta }, revision)
   const dashboard = result?.data
 
   function aplicar(desde, hasta) {

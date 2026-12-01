@@ -16,7 +16,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input"
 import { loginSchema } from "@/schemas/authSchemas"
 import { inicioPorRol } from "@/routes/inicioPorRol"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import { applyServerErrors, getErrorMessage } from "@/utils/apiError"
 
 export default function LoginPage() {

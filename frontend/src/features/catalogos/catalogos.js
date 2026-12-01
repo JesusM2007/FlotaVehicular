@@ -1,3 +1,4 @@
+import { categoriaService, especialidadService, proveedorService, repuestoService, tecnicoService } from "@/services/catalogoService"
 import { formatCurrency, formatKilometraje } from "@/utils/format"
 
 export const ROLES_CATALOGOS = ["Administrador", "Coordinador/Técnico"]
@@ -17,7 +18,7 @@ export const cantidad = (valor) => new Intl.NumberFormat("es-CR", { maximumFract
 
 export const catalogos = {
   categorias: {
-    titulo: "Categorías", entidad: "categoría", ruta: "CategoriasActivo", id: "idCategoriaActivo", nombre: "nombre",
+    titulo: "Categorías", entidad: "categoría", servicio: categoriaService, id: "idCategoriaActivo", nombre: "nombre",
     campos: [texto("nombre", "Nombre", 100, 2), descripcion,
       campoNumero("intervaloMantenimientoKilometros", "Intervalo preventivo (km)", 1, 10000),
       campoNumero("margenAvisoKilometros", "Margen de aviso (km)", 0, 1000)],
@@ -26,7 +27,7 @@ export const catalogos = {
       ["margenAvisoKilometros", "Margen de aviso", formatKilometraje], ["cantidadActivos", "Vehículos"]],
   },
   tecnicos: {
-    titulo: "Técnicos", entidad: "técnico", ruta: "Tecnicos", id: "idTecnico", nombre: "nombreCompleto", detalle: true,
+    titulo: "Técnicos", entidad: "técnico", servicio: tecnicoService, id: "idTecnico", nombre: "nombreCompleto", detalle: true,
     campos: [texto("identificacion", "Identificación", 30, 2), texto("nombreCompleto", "Nombre completo", 150, 2),
       ...contacto, campoNumero("tarifaHora", "Tarifa por hora"),
       formCampo("disponible", "Disponible", { type: "checkbox", inicial: true }),
@@ -36,12 +37,12 @@ export const catalogos = {
       ["tarifaHora", "Tarifa por hora", formatCurrency], ["cantidadEspecialidades", "Especialidades"]],
   },
   especialidades: {
-    titulo: "Especialidades", entidad: "especialidad", ruta: "Especialidades", id: "idEspecialidad", nombre: "nombre",
+    titulo: "Especialidades", entidad: "especialidad", servicio: especialidadService, id: "idEspecialidad", nombre: "nombre",
     campos: [texto("nombre", "Nombre", 100, 2), descripcion],
     columnas: [["nombre", "Nombre"], ["descripcion", "Descripción"]],
   },
   repuestos: {
-    titulo: "Repuestos", entidad: "repuesto", ruta: "Repuestos", id: "idRepuesto", nombre: "nombre", detalle: true,
+    titulo: "Repuestos", entidad: "repuesto", servicio: repuestoService, id: "idRepuesto", nombre: "nombre", detalle: true,
     campos: [texto("codigo", "Código", 50, 2), texto("nombre", "Nombre", 100, 2),
       descripcion, texto("unidadMedida", "Unidad de medida", 30),
       campoNumero("stockActual", "Stock actual"), campoNumero("stockMinimo", "Stock mínimo")],
@@ -50,7 +51,7 @@ export const catalogos = {
       ["cantidadFaltante", "Faltante", cantidad], ["stockStatus", "Estado de stock"]],
   },
   proveedores: {
-    titulo: "Proveedores", entidad: "proveedor", ruta: "Proveedores", id: "idProveedor", nombre: "nombre",
+    titulo: "Proveedores", entidad: "proveedor", servicio: proveedorService, id: "idProveedor", nombre: "nombre",
     campos: [texto("nombre", "Nombre", 150, 2), texto("contacto", "Contacto", 150), ...contacto,
       texto("direccion", "Dirección", 250), formCampo("condicionesGenerales", "Condiciones generales", { type: "textarea", maxLength: 1000 })],
     columnas: [["nombre", "Nombre"], ["contacto", "Contacto"], ["telefono", "Teléfono"], ["correo", "Correo"]],

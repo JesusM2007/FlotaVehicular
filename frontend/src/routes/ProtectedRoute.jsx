@@ -1,5 +1,5 @@
 import { Link, Navigate, Outlet, useLocation } from "react-router"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import { Button } from "@/components/ui/button"
 import EstadoError from "@/components/shared/EstadoError"
 

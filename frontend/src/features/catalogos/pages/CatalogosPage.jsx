@@ -9,15 +9,15 @@ import Paginacion from "@/components/shared/Paginacion"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import { catalogos } from "@/features/catalogos/catalogos"
 import CatalogoConfirmar from "@/features/catalogos/components/CatalogoConfirmar"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import StockBadge from "@/features/catalogos/components/StockBadge"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
 import { useAlertasStock } from "@/hooks/useAlertasStock"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
-import { catalogoService } from "@/services/catalogoService"
+import { especialidadService, repuestoService, tecnicoService } from "@/services/catalogoService"
 
 const TAMANO = 10
 
@@ -42,12 +42,11 @@ function Listado({ tipo }) {
   const stockBajo = tipo === "repuestos" && params.get("stock") === "bajo"
   const especialidad = params.get("especialidad") ?? ""
   const disponible = params.get("disponible") ?? ""
-  const ruta = esTecnico ? "Tecnicos/search" : stockBajo ? "Repuestos/stock-bajo"
-    : `${config.ruta}/pagination/${page}/${TAMANO}`
-  const consulta = useConsultaCatalogo(ruta, esTecnico ? {
+  const consultar = esTecnico ? tecnicoService.buscar : stockBajo ? repuestoService.stockBajo : config.servicio.paginar
+  const consulta = useConsulta(consultar, esTecnico ? {
     pageNumber: page, pageSize: TAMANO, idEspecialidad: especialidad, disponible,
-  } : null, revision)
-  const opciones = useConsultaCatalogo(esTecnico ? "Especialidades" : null, null, revision)
+  } : { page, pageSize: TAMANO }, revision)
+  const opciones = useConsulta(esTecnico ? especialidadService.listar : null, null, revision)
   const datos = consulta.result?.data ?? []
   const lista = stockBajo ? datos.slice((page - 1) * TAMANO, page * TAMANO) : datos
   const total = stockBajo ? datos.length : consulta.result?.totalRecords ?? 0
@@ -156,8 +155,7 @@ function Listado({ tipo }) {
         <CatalogoDialog titulo={formulario.fila ? `Editar ${config.entidad}` : `Agregar ${config.entidad}`}
           descripcion="Complete los campos del registro."
           campos={config.campos} inicial={formulario.fila}
-          guardar={(body) => catalogoService.guardar(
-            formulario.fila ? `${config.ruta}/${formulario.fila[config.id]}` : config.ruta, body, Boolean(formulario.fila))}
+          guardar={(body) => config.servicio.guardar(formulario.fila?.[config.id], body)}
           onClose={() => setFormulario(null)}
           onSaved={() => {
             setFormulario(null)
@@ -167,7 +165,7 @@ function Listado({ tipo }) {
       )}
       {eliminar && (
         <CatalogoConfirmar titulo={`Eliminar ${config.entidad}`} descripcion={`Se eliminará «${eliminar[config.nombre]}».`}
-          accion={() => catalogoService.eliminar(`${config.ruta}/${eliminar[config.id]}`)}
+          accion={() => config.servicio.eliminar(eliminar[config.id])}
           onClose={() => setEliminar(null)}
           onSaved={() => {
             setEliminar(null)

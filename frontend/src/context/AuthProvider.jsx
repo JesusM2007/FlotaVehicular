@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { AuthContext } from "@/context/authSession"
+import { AuthContext } from "@/context/authContext"
 import { authService } from "@/services/authService"
 import { SESSION_ENDED, tokenStorage } from "@/utils/tokenStorage"
 

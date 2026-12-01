@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge"
 import { useState } from "react"
 import { Link, useLocation, useParams } from "react-router"
 import { toast } from "sonner"
@@ -5,16 +6,15 @@ import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"
 import NotFound from "@/components/shared/NotFound"
 import Paginacion from "@/components/shared/Paginacion"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import { cantidad } from "@/features/catalogos/catalogos"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import { accionesOrden } from "@/features/ordenes/accionesOrden"
 import OperacionOrdenDialog from "@/features/ordenes/components/OperacionOrdenDialog"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
 import { ROL_COORDINADOR_TECNICO } from "@/schemas/usuarioSchema"
 import { ordenService } from "@/services/ordenService"
 import { formatCurrency, formatDate } from "@/utils/format"
@@ -49,8 +49,7 @@ function Detalle({ id, regreso }) {
   const [revision, setRevision] = useState(0)
   const [accion, setAccion] = useState(null)
   const [operacion, setOperacion] = useState(null)
-  const ruta = `OrdenesMantenimiento/${id}`
-  const consulta = useConsultaCatalogo(ruta, null, revision)
+  const consulta = useConsulta(ordenService.detalle, { id }, revision)
   const orden = consulta.result?.data
   const disponibles = (orden?.accionesDisponibles ?? []).filter((nombre) => accionesOrden.has(nombre))
   const puedeEjecutar = usuario.rol === ROL_COORDINADOR_TECNICO && orden?.nombreEstadoOrden === "En Ejecución"
@@ -136,7 +135,7 @@ function Detalle({ id, regreso }) {
             ["Subtotal de repuestos", formatCurrency(orden.subtotalRepuestos)],
             ["Mano de obra", formatCurrency(orden.costoManoObra)], ["Costo total", formatCurrency(orden.costoTotal)],
           ]} />
-          <HistorialOrden ruta={`${ruta}/historial`} />
+          <HistorialOrden id={id} />
           {accion && <AccionOrdenDialog orden={orden} accion={accion} onClose={() => setAccion(null)}
             onSaved={(actualizada) => {
               setAccion(null)
@@ -228,10 +227,10 @@ function TablaDetalle({ titulo, columnas, filas, vacio, accion, resumen }) {
   )
 }
 
-function HistorialOrden({ ruta }) {
+function HistorialOrden({ id }) {
   const [pagina, setPagina] = useState(1)
   const [revision, setRevision] = useState(0)
-  const { result, loading, error } = useConsultaCatalogo(ruta, { pageNumber: pagina, pageSize: 10 }, revision)
+  const { result, loading, error } = useConsulta(ordenService.historial, { id, pageNumber: pagina, pageSize: 10 }, revision)
   return (
     <Card>
       <CardHeader><CardTitle>Historial de estados</CardTitle></CardHeader>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Plus } from "lucide-react"
 import { toast } from "sonner"
 import {
@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import UsuarioFormDialog from "@/features/usuarios/components/UsuarioFormDialog"
+import { useUsuarios } from "@/hooks/useUsuarios"
 import { usuarioService } from "@/services/usuarioService"
 import { getErrorMessage } from "@/utils/apiError"
 import { formatDate } from "@/utils/format"
@@ -20,35 +21,11 @@ export default function UsuariosPage() {
   const { usuario: cuentaActual } = useAuth()
   const [idRol, setIdRol] = useState("")
   const [activo, setActivo] = useState("")
-  const [revision, setRevision] = useState(0)
-  const [lista, setLista] = useState(null)
-  const [roles, setRoles] = useState([])
+  const { resultado, roles, recargar } = useUsuarios(idRol, activo)
   const [formulario, setFormulario] = useState(null)
   const [confirmar, setConfirmar] = useState(null)
   const [actualizando, setActualizando] = useState(false)
   const [errorEstado, setErrorEstado] = useState(null)
-  const clave = `${idRol}/${activo}/${revision}`
-  const resultado = lista?.clave === clave ? lista : null
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const options = { signal: controller.signal }
-    Promise.all([usuarioService.getAll({ idRol, activo }, options), usuarioService.getRoles(options)])
-      .then(([usuarios, roles]) => {
-        if (controller.signal.aborted) return
-        setRoles(roles)
-        setLista({ clave, usuarios })
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) setLista({ clave, error })
-      })
-    return () => controller.abort()
-  }, [activo, clave, idRol])
-
-  function recargar() {
-    setRevision((anterior) => anterior + 1)
-  }
-
   function esCuentaActual(usuario) {
     return String(usuario.idUsuario) === String(cuentaActual.idUsuario)
   }

@@ -1,16 +1,17 @@
+import { Badge } from "@/components/ui/badge"
 import { useState } from "react"
 import { Link, useLocation, useParams, useSearchParams } from "react-router"
 import { ArrowLeft, ArrowRight, ClipboardList, History } from "lucide-react"
 import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"
 import NotFound from "@/components/shared/NotFound"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cantidad } from "@/features/catalogos/catalogos"
 import FiltroPeriodo from "@/features/reportes/components/FiltroPeriodo"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
+import { reporteService } from "@/services/reporteService"
 import { formatDate } from "@/utils/format"
 
 const fechaHora = new Intl.DateTimeFormat("es-CR", { dateStyle: "medium", timeStyle: "short" })
@@ -28,7 +29,7 @@ function Reporte({ id, desdeActivos }) {
   const [revision, setRevision] = useState(0)
   const fechaDesde = params.get("fechaDesde") ?? ""
   const fechaHasta = params.get("fechaHasta") ?? ""
-  const { result, error, loading } = useConsultaCatalogo(`Reportes/activos/${id}/historial`, { fechaDesde, fechaHasta }, revision)
+  const { result, error, loading } = useConsulta(reporteService.historialActivo, { id, fechaDesde, fechaHasta }, revision)
   const reporte = result?.data
 
   function aplicar(desde, hasta) {

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from "react"
 import { useSearchParams } from "react-router"
 import { Plus } from "lucide-react"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import { Button } from "@/components/ui/button"
 import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"

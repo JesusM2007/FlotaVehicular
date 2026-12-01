@@ -2,7 +2,8 @@ import { useState } from "react"
 import EstadoError from "@/components/shared/EstadoError"
 import { campoNumero, cantidad } from "@/features/catalogos/catalogos"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
+import { repuestoService } from "@/services/catalogoService"
 import { ordenService } from "@/services/ordenService"
 import { formatCurrency } from "@/utils/format"
 
@@ -10,15 +11,15 @@ export default function OperacionOrdenDialog({ id, operacion, onClose, onSaved }
   const [revision, setRevision] = useState(0)
   const asignar = operacion.tipo === "tecnico"
   const agregar = operacion.tipo === "repuesto"
-  const consulta = useConsultaCatalogo(asignar ? `OrdenesMantenimiento/${id}/tecnicos-elegibles` : agregar ? "Repuestos" : null,
-    null, revision)
+  const consulta = useConsulta(asignar ? ordenService.tecnicosElegibles : agregar ? repuestoService.listar : null,
+    { id }, revision)
   const opciones = consulta.result?.data ?? []
 
   if (!asignar && !agregar) {
     const tecnico = operacion.tecnico
     return <CatalogoDialog titulo="Registrar horas" descripcion={`Horas trabajadas por ${tecnico.nombreCompleto}.`}
       campos={[campoNumero("horas", "Horas *", 0.01, 24)]} textoGuardar="Registrar horas"
-      guardar={(datos) => ordenService.ejecutar(id, `tecnicos/${tecnico.idTecnico}/horas`, datos)}
+      guardar={(datos) => ordenService.registrarHoras(id, tecnico.idTecnico, datos)}
       onClose={onClose} onSaved={onSaved} />
   }
 

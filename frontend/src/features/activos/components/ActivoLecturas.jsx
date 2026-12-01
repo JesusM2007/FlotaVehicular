@@ -4,13 +4,14 @@ import EstadoVacio from "@/components/shared/EstadoVacio"
 import Paginacion from "@/components/shared/Paginacion"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
+import { activoService } from "@/services/activoService"
 import { formatDate, formatKilometraje } from "@/utils/format"
 
 export default function ActivoLecturas({ id }) {
   const [pagina, setPagina] = useState(1)
   const [revision, setRevision] = useState(0)
-  const { result, error, loading } = useConsultaCatalogo(`Activos/${id}/lecturas`, { pageNumber: pagina, pageSize: 10 }, revision)
+  const { result, error, loading } = useConsulta(activoService.lecturas, { id, pageNumber: pagina, pageSize: 10 }, revision)
   const lecturas = result?.data ?? []
 
   return <Card>

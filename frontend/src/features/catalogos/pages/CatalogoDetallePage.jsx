@@ -8,14 +8,14 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import { campoNumero, cantidad, catalogos, formCampo } from "@/features/catalogos/catalogos"
 import CatalogoConfirmar from "@/features/catalogos/components/CatalogoConfirmar"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import StockBadge from "@/features/catalogos/components/StockBadge"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
-import { catalogoService } from "@/services/catalogoService"
+import { especialidadService, proveedorService, repuestoService, tecnicoService } from "@/services/catalogoService"
 import { formatCurrency, formatDate } from "@/utils/format"
 
 export default function CatalogoDetallePage() {
@@ -31,14 +31,13 @@ function Detalle({ tipo, id }) {
   const { state } = useLocation()
   const admin = usuario.rol === ROL_ADMINISTRADOR
   const config = catalogos[tipo]
-  const ruta = `${config.ruta}/${id}`
   const [revision, setRevision] = useState(0)
   const [formulario, setFormulario] = useState(null)
   const [certificacion, setCertificacion] = useState(null)
-  const consulta = useConsultaCatalogo(ruta, null, revision)
+  const consulta = useConsulta(config.servicio.detalle, { id }, revision)
   const esTecnico = tipo === "tecnicos"
-  const opciones = useConsultaCatalogo(admin ? esTecnico ? "Especialidades" : "Proveedores" : null, null, revision)
-  const comparacion = useConsultaCatalogo(esTecnico ? null : `${ruta}/proveedores/comparacion`, null, revision)
+  const opciones = useConsulta(admin ? (esTecnico ? especialidadService.listar : proveedorService.listar) : null, null, revision)
+  const comparacion = useConsulta(esTecnico ? null : repuestoService.proveedores, { id }, revision)
   const item = consulta.result?.data
   const recargar = () => setRevision((prev) => prev + 1)
   const volver = `/catalogos/${tipo}${state?.filtros ? "?" + state.filtros : ""}`
@@ -55,7 +54,8 @@ function Detalle({ tipo, id }) {
   }
 
   function editar() {
-    setFormulario({ titulo: `Editar ${config.entidad}`, campos: config.campos, inicial: item, ruta, editar: true })
+    setFormulario({ titulo: `Editar ${config.entidad}`, campos: config.campos, inicial: item,
+      guardar: (datos) => config.servicio.guardar(id, datos) })
   }
 
   function agregarCertificacion(opciones) {
@@ -66,7 +66,7 @@ function Detalle({ tipo, id }) {
         formCampo("nivelCertificacion", "Nivel de certificación", { minLength: 2, maxLength: 100 }),
         formCampo("fechaObtencion", "Fecha de obtención", { type: "date" }),
       ],
-      ruta: `${ruta}/especialidades`,
+      guardar: (datos) => tecnicoService.agregarEspecialidad(id, datos),
     })
   }
 
@@ -81,8 +81,7 @@ function Detalle({ tipo, id }) {
         formCampo("descripcion", "Descripción", { type: "textarea", maxLength: 500, opcional: true }),
       ],
       inicial: proveedor,
-      ruta: `${ruta}/proveedores${editar ? "/" + proveedor.idProveedor : ""}`,
-      editar,
+      guardar: (datos) => repuestoService.guardarProveedor(id, proveedor?.idProveedor, datos),
     })
   }
 
@@ -100,7 +99,7 @@ function Detalle({ tipo, id }) {
               {admin && !esTecnico && <Button onClick={() => setFormulario({
                 titulo: "Registrar entrada de stock",
                 campos: [campoNumero("cantidad", `Cantidad recibida (${item.unidadMedida})`, 0.01)],
-                ruta: `${ruta}/entrada-stock`,
+                guardar: (datos) => repuestoService.registrarEntrada(id, datos),
               })}>Registrar entrada de stock</Button>}
             </div>
           </div>
@@ -133,13 +132,13 @@ function Detalle({ tipo, id }) {
       {formulario && (
         <CatalogoDialog titulo={formulario.titulo} descripcion="Complete los datos para guardar los cambios."
           campos={formulario.campos} inicial={formulario.inicial}
-          guardar={(body) => catalogoService.guardar(formulario.ruta, body, formulario.editar)}
+          guardar={formulario.guardar}
           onClose={cerrar} onSaved={alGuardar} />
       )}
       {certificacion && (
         <CatalogoConfirmar titulo="Quitar especialidad"
           descripcion={`Se quitará la certificación en «${certificacion.nombreEspecialidad}» de este técnico.`}
-          accion={() => catalogoService.eliminar(`${ruta}/especialidades/${certificacion.idEspecialidad}`)}
+          accion={() => tecnicoService.quitarEspecialidad(id, certificacion.idEspecialidad)}
           onClose={cerrar} onSaved={alGuardar} />
       )}
     </section>

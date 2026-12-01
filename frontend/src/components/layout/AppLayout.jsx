@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router"
 import { Car, ClipboardList, House, LayoutDashboard, LogIn, LogOut, Package, Users, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useAuth } from "@/context/authSession"
+import { useAuth } from "@/hooks/useAuth"
 import { cn } from "@/lib/utils"
 import { ROL_ADMINISTRADOR, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
 import { ROLES_CATALOGOS } from "@/features/catalogos/catalogos"

@@ -2,6 +2,13 @@ import { httpClient } from "@/api/httpClient"
 
 // Servicio de Activo: traduce la respuesta de la API al formato de la pantalla.
 export const activoService = {
+  listar(_params, options) {
+    return httpClient.get("Activos", options)
+  },
+  lecturas({ id, ...params }, options) {
+    return httpClient.get(`Activos/${id}/lecturas`, { ...options, params })
+  },
+
   // GET /api/Activos/pagination/{pageNumber}/{pageSize}
   async getAll({ page, pageSize, categoria, estado }, options) {
     if (categoria || estado) {

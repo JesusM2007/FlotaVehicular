@@ -2,13 +2,14 @@ import { useState } from "react"
 import EstadoError from "@/components/shared/EstadoError"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import { prioridadOrden } from "@/features/ordenes/accionesOrden"
-import { useConsultaCatalogo } from "@/hooks/useConsultaCatalogo"
+import { useConsulta } from "@/hooks/useConsulta"
+import { catalogoService } from "@/services/catalogoService"
 import { ordenService } from "@/services/ordenService"
 
 export default function NuevaOrdenDialog({ activos, reintentarActivos, onClose, onSaved }) {
   const [revision, setRevision] = useState(0)
   const [idActivo, setIdActivo] = useState("")
-  const tipos = useConsultaCatalogo("TiposMantenimiento", null, revision)
+  const tipos = useConsulta(catalogoService.tiposMantenimiento, null, revision)
   const vehiculos = (activos.result?.data ?? []).filter((item) => item.nombreEstado !== "Dado de Baja")
   const seleccionado = vehiculos.find((item) => String(item.idActivo) === idActivo)
   const modalidades = (tipos.result?.data ?? []).filter((tipo) => tipo.modalidad !== "Preventivo")
