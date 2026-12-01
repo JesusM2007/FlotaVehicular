@@ -33,12 +33,10 @@ export default function PreventivoPage() {
   const [evaluacion, setEvaluacion] = useState(null)
   const [evaluando, setEvaluando] = useState(false)
   const [errorEvaluacion, setErrorEvaluacion] = useState(null)
-  const [mostrarTodos, setMostrarTodos] = useState(false)
   const [generarPara, setGenerarPara] = useState(null)
   const datos = evaluacion?.datos ?? alertas.result?.data ?? []
   const vencidos = datos.filter((item) => item.estadoPreventivo === "Vencido").length
   const proximos = datos.filter((item) => item.estadoPreventivo === "Próximo").length
-  const filas = mostrarTodos ? datos : datos.filter((item) => ["Vencido", "Próximo"].includes(item.estadoPreventivo))
   const datosDisponibles = Boolean(evaluacion || alertas.result)
 
   async function evaluar() {
@@ -75,17 +73,11 @@ export default function PreventivoPage() {
             <Resumen estado="Vencido" total={vencidos} />
             <Resumen estado="Próximo" total={proximos} />
           </div>
-          {evaluacion && <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-primary" checked={mostrarTodos}
-              onChange={(event) => setMostrarTodos(event.target.checked)} />
-            Mostrar todos los vehículos evaluados
-          </label>}
-          {filas.length === 0 ? <EstadoVacio mensaje={mostrarTodos ? "No hay vehículos evaluados."
-            : "Todos los activos están al día según su uso registrado."} /> : (
+          {datos.length === 0 ? <EstadoVacio mensaje="Todos los activos están al día según su uso registrado." /> : (
             <div className="min-w-0 rounded-lg border bg-card">
               <Table>
                 <TableHeader><TableRow>{columnas.map((columna) => <TableHead key={columna}>{columna}</TableHead>)}</TableRow></TableHeader>
-                <TableBody>{filas.map((item) => (
+                <TableBody>{datos.map((item) => (
                   <TableRow key={item.idActivo}>
                     <TableCell className="min-w-36 whitespace-normal">
                       <Link to={`/activos/${item.idActivo}`} className="font-medium hover:underline">{item.codigo} · {item.nombre}</Link>

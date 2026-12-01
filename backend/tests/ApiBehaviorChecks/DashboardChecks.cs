@@ -94,7 +94,7 @@ public static class DashboardChecks
                 && stock[1].GetProperty("proveedorRecomendado").ValueKind == JsonValueKind.Null, "Dashboard: recomendación o proveedor inexistente.");
             using var scope = services.CreateScope();
             var activos = scope.ServiceProvider.GetRequiredService<IActivoService>();
-            var evaluaciones = (await activos.EvaluarPreventivoAsync(true)).Data!.Take(10).ToArray();
+            var evaluaciones = (await activos.EvaluarPreventivoAsync()).Data!.Take(10).ToArray();
             check(preventivos.Select(e => e.GetProperty("porcentajeConsumido").GetDecimal()).SequenceEqual(evaluaciones.Select(e => e.PorcentajeConsumido!.Value)),
                 "Dashboard: no reutiliza los porcentajes de la evaluación existente.");
             foreach (var (query, total) in new[] { ("?fechaDesde=2026-11-24&fechaHasta=2026-11-24", 2),

@@ -6,7 +6,7 @@ namespace P.Application.Interfaces;
 public interface IActivoService
 {
     Task<Result<IReadOnlyList<EvaluacionPreventivaDto>>> EvaluarPreventivoAsync(
-        bool soloAlertas = false, CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default);
 
     Task<Result<LecturaKilometrajeDto>> RegistrarLecturaAsync(
         int id, LecturaKilometrajeCreateDto dto, int idUsuario, CancellationToken cancellationToken = default);

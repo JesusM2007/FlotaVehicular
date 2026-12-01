@@ -20,7 +20,7 @@ public class ReporteService(IReporteRepository repository, ILogger<ReporteServic
         var hasta = fechaHasta.HasValue && fechaHasta.Value != DateOnly.MaxValue
             ? fechaHasta.Value.AddDays(1).ToDateTime(TimeOnly.MinValue) : (DateTime?)null;
         var (estados, totalOrdenes) = await repository.GetOrdenesPorEstadoAsync(desde, hasta, cancellationToken);
-        var preventivo = await activos.EvaluarPreventivoAsync(true, cancellationToken);
+        var preventivo = await activos.EvaluarPreventivoAsync(cancellationToken);
         if (!preventivo.IsSuccess)
             return Result<DashboardDto>.Failure(preventivo.Status, preventivo.Title, preventivo.Detail, preventivo.Codigo, preventivo.Errores);
         var stock = await repuestos.GetStockBajoAsync(cancellationToken);

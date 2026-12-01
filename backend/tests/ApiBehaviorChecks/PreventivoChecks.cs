@@ -86,7 +86,9 @@ public static class PreventivoChecks
                 check((int)response.StatusCode == expected, $"Preventivo: permisos {role}, evaluar={evaluar}.");
                 if (expected != 200) continue;
                 var data = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("data");
-                check(data.GetArrayLength() == (evaluar ? 4 : 2), "Preventivo: filtros de alertas o vehículos.");
+                check(data.GetArrayLength() == 2 && data[0].GetProperty("estadoPreventivo").GetString() == "Vencido"
+                    && data[1].GetProperty("estadoPreventivo").GetString() == "Próximo",
+                    "Preventivo: la API debe devolver únicamente vehículos próximos o vencidos.");
                 check(data[0].GetProperty("idActivo").GetInt32() == 2 && data[1].GetProperty("idActivo").GetInt32() == 1,
                     "Preventivo: orden descendente por porcentaje.");
                 check(data[1].GetProperty("codigoOrdenPreventivaAbierta").GetString() == "OM-7", "Preventivo: contrato de orden abierta.");

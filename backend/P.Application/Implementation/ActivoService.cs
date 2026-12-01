@@ -24,14 +24,13 @@ public class ActivoService : IActivoService
     private readonly ILogger<ActivoService> _logger;
 
     public async Task<Result<IReadOnlyList<EvaluacionPreventivaDto>>> EvaluarPreventivoAsync(
-        bool soloAlertas = false, CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default)
     {
         var activos = await _repository.GetParaEvaluacionPreventivaAsync(cancellationToken);
         var evaluaciones = activos.Select(CalculadoraPreventivo.Evaluar)
-            .Where(e => !soloAlertas || e.EstadoPreventivo is "Próximo" or "Vencido")
+            .Where(e => e.EstadoPreventivo is "Próximo" or "Vencido")
             .OrderByDescending(e => e.PorcentajeConsumido).ThenBy(e => e.IdActivo).ToArray();
-        _logger.LogInformation("Evaluación preventiva: {Cantidad} vehículos; solo alertas: {SoloAlertas}",
-            evaluaciones.Length, soloAlertas);
+        _logger.LogInformation("Evaluación preventiva: {Cantidad} vehículos próximos o vencidos", evaluaciones.Length);
         return Result<IReadOnlyList<EvaluacionPreventivaDto>>.Success(evaluaciones);
     }
 

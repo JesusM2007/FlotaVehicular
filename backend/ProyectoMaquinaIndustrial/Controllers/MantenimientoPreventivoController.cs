@@ -33,14 +33,14 @@ public class MantenimientoPreventivoController(IActivoService service, IOrdenMan
         return StatusCode(response.Status, response);
     }
 
-    /// <summary>Evalúa los vehículos operativos y en mantenimiento, incluyendo los que no tienen lecturas.</summary>
+    /// <summary>Evalúa los vehículos operativos y en mantenimiento y devuelve los próximos y vencidos, de mayor a menor porcentaje consumido.</summary>
     [HttpPost("evaluar")]
     [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     [EndpointSummary("Evaluar mantenimiento preventivo por kilometraje")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<EvaluacionPreventivaDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EvaluacionPreventivaDto>>>> EvaluarAsync(CancellationToken cancellationToken)
     {
-        var response = await service.EvaluarPreventivoAsync(false, cancellationToken);
+        var response = await service.EvaluarPreventivoAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 
@@ -50,7 +50,7 @@ public class MantenimientoPreventivoController(IActivoService service, IOrdenMan
     [ProducesResponseType(typeof(Result<IReadOnlyList<EvaluacionPreventivaDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<Result<IReadOnlyList<EvaluacionPreventivaDto>>>> GetAlertasAsync(CancellationToken cancellationToken)
     {
-        var response = await service.EvaluarPreventivoAsync(true, cancellationToken);
+        var response = await service.EvaluarPreventivoAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 }
