@@ -4,6 +4,7 @@ import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import { prioridadOrden } from "@/features/ordenes/accionesOrden"
 import { useConsulta } from "@/hooks/useConsulta"
 import { catalogoService } from "@/services/catalogoService"
+import Cargando from "@/components/shared/Cargando"
 import { ordenService } from "@/services/ordenService"
 
 export default function NuevaOrdenDialog({ activos, reintentarActivos, onClose, onSaved }) {
@@ -25,7 +26,7 @@ export default function NuevaOrdenDialog({ activos, reintentarActivos, onClose, 
         { key: "motivo", label: "Motivo *", type: "textarea", minLength: 10, maxLength: 2000 },
       ]} guardar={ordenService.crear} onClose={onClose} onSaved={onSaved}
       deshabilitado={!vehiculos.length || !modalidades.length} textoGuardar="Crear solicitud">
-      {(activos.loading || tipos.loading) && <p role="status">Cargando opciones…</p>}
+      {(activos.loading || tipos.loading) && <Cargando>Cargando opciones…</Cargando>}
       {activos.error && <EstadoError error={activos.error} onRetry={reintentarActivos} />}
       {tipos.error && <EstadoError error={tipos.error} onRetry={() => setRevision((n) => n + 1)} />}
       {activos.result && !vehiculos.length && <p>No hay vehículos disponibles para la solicitud.</p>}

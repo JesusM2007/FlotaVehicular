@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge"
+import EstadoBadge from "@/components/shared/EstadoBadge"
 import { useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 import { Plus } from "lucide-react"
@@ -15,6 +15,7 @@ import { activoService } from "@/services/activoService"
 import { catalogoService } from "@/services/catalogoService"
 import { ordenService } from "@/services/ordenService"
 import { ROL_ADMINISTRADOR, ROL_COORDINADOR_TECNICO, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
+import Cargando from "@/components/shared/Cargando"
 import { formatDate } from "@/utils/format"
 
 const PAGE_SIZE = 10
@@ -77,7 +78,7 @@ export default function OrdenesPage() {
           <Button variant="outline" onClick={() => setParams({})}>Restablecer filtros</Button>}
       </div>
       {(estados.error || activos.error) && <EstadoError error={estados.error ?? activos.error} onRetry={reintentar} />}
-      {ordenes.loading && <p role="status">Cargando órdenes…</p>}
+      {ordenes.loading && <Cargando>Cargando órdenes…</Cargando>}
       {ordenes.error && <EstadoError error={ordenes.error} onRetry={reintentar} />}
       {ordenes.result && (filas.length === 0 ? (
         <EstadoVacio mensaje="No hay órdenes para esta consulta.">
@@ -96,7 +97,7 @@ export default function OrdenesPage() {
                     <TableCell className="whitespace-normal">{orden.nombreTipoMantenimiento}</TableCell>
                     <TableCell>{orden.prioridad}</TableCell>
                     <TableCell>{formatDate(orden.fechaSolicitud)}</TableCell>
-                    <TableCell><Badge variant="secondary">{orden.nombreEstadoOrden}</Badge></TableCell>
+                    <TableCell><EstadoBadge estado={orden.nombreEstadoOrden} /></TableCell>
                     <TableCell>{orden.diasEnEstadoActual}</TableCell>
                     <TableCell><Button variant="outline" size="sm" asChild>
                       <Link to={`/ordenes/${orden.idOrdenMantenimiento}`} state={{ filtros: params.toString() }}

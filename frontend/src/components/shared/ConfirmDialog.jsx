@@ -5,7 +5,9 @@ import {
 } from "@/components/ui/alert-dialog"
 import { getErrorMessage } from "@/utils/apiError"
 
-export default function CatalogoConfirmar({ titulo, descripcion, accion, onClose, onSaved }) {
+export default function ConfirmDialog({
+  titulo, descripcion, accion, onClose, onSaved, texto = "Confirmar", peligro = true,
+}) {
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState(null)
 
@@ -14,8 +16,8 @@ export default function CatalogoConfirmar({ titulo, descripcion, accion, onClose
     setOcupado(true)
     setError(null)
     try {
-      await accion()
-      onSaved()
+      const resultado = await accion()
+      onSaved(resultado)
     } catch (error) {
       setError(getErrorMessage(error))
     } finally {
@@ -33,8 +35,8 @@ export default function CatalogoConfirmar({ titulo, descripcion, accion, onClose
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={ocupado}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={ocupado} onClick={confirmar}>
-            {ocupado ? "Eliminando…" : "Confirmar"}
+          <AlertDialogAction variant={peligro ? "destructive" : "default"} disabled={ocupado} onClick={confirmar}>
+            {ocupado ? "Guardando…" : texto}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -1,9 +1,10 @@
+import EstadoBadge from "@/components/shared/EstadoBadge"
 import { useEffect, useState } from "react"
-import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"
 import Paginacion from "@/components/shared/Paginacion"
+import Cargando from "@/components/shared/Cargando"
 import { activoService } from "@/services/activoService"
 
 const fechaHora = new Intl.DateTimeFormat("es-CR", { dateStyle: "medium", timeStyle: "short" })
@@ -29,7 +30,7 @@ export default function ActivoHistorial({ id }) {
     <Card>
       <CardHeader><CardTitle>Historial de estados</CardTitle></CardHeader>
       <CardContent className="grid gap-4">
-        {!actual && <p role="status">Cargando historial…</p>}
+        {!actual && <Cargando>Cargando historial…</Cargando>}
         {actual?.error && <EstadoError error={actual.error} onRetry={() => setIntento((n) => n + 1)} />}
         {actual?.data?.data?.length === 0 && <EstadoVacio mensaje="No hay cambios de estado registrados." />}
         {actual?.data?.data?.length > 0 && (
@@ -39,9 +40,9 @@ export default function ActivoHistorial({ id }) {
                 <li key={evento.idHistorialEstadoActivo} className="grid gap-2 rounded-md border p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline">{evento.estadoAnterior}</Badge>
+                      <EstadoBadge estado={evento.estadoAnterior} />
                       <span aria-label="a">→</span>
-                      <Badge variant="secondary">{evento.estadoNuevo}</Badge>
+                      <EstadoBadge estado={evento.estadoNuevo} />
                     </div>
                     <time dateTime={evento.fechaCambio} className="text-muted-foreground">
                       {fechaHora.format(new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(evento.fechaCambio) ? evento.fechaCambio : evento.fechaCambio + "Z"))}

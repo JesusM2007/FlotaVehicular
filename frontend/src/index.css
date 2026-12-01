@@ -2,8 +2,6 @@
 @import "tw-animate-css";
 @import "./styles/shadcn.css";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -77,40 +75,6 @@
   --sidebar-ring: oklch(0.58 0.08 58);
 }
  
-.dark {
-  --background: oklch(0.17 0.022 48);
-  --foreground: oklch(0.95 0.018 78);
-  --card: oklch(0.22 0.028 50);
-  --card-foreground: oklch(0.95 0.018 78);
-  --popover: oklch(0.22 0.028 50);
-  --popover-foreground: oklch(0.95 0.018 78);
-  --primary: oklch(0.58 0.085 60);
-  --primary-foreground: oklch(0.98 0.012 80);
-  --secondary: oklch(0.32 0.045 58);
-  --secondary-foreground: oklch(0.92 0.03 75);
-  --muted: oklch(0.26 0.028 52);
-  --muted-foreground: oklch(0.7 0.035 68);
-  --accent: oklch(0.48 0.09 70);
-  --accent-foreground: oklch(0.96 0.03 82);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.62 0.075 62);
-  --chart-1: oklch(0.64 0.1 58);
-  --chart-2: oklch(0.72 0.105 75);
-  --chart-3: oklch(0.54 0.075 42);
-  --chart-4: oklch(0.78 0.075 88);
-  --chart-5: oklch(0.68 0.08 35);
-  --sidebar: oklch(0.2 0.025 50);
-  --sidebar-foreground: oklch(0.95 0.018 78);
-  --sidebar-primary: oklch(0.58 0.085 60);
-  --sidebar-primary-foreground: oklch(0.98 0.012 80);
-  --sidebar-accent: oklch(0.32 0.045 58);
-  --sidebar-accent-foreground: oklch(0.92 0.03 75);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.62 0.075 62);
-}
-
 
 @layer base {
   * {

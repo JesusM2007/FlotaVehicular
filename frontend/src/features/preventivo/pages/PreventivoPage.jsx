@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useAuth } from "@/hooks/useAuth"
-import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
+import EstadoBadge from "@/components/shared/EstadoBadge"
 import { cantidad } from "@/features/catalogos/catalogos"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import { useConsulta } from "@/hooks/useConsulta"
 import { catalogoService } from "@/services/catalogoService"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
+import Cargando from "@/components/shared/Cargando"
 import { preventivoService } from "@/services/preventivoService"
 
 const formatoFecha = new Intl.DateTimeFormat("es-CR", { dateStyle: "medium", timeStyle: "short" })
@@ -64,9 +65,9 @@ export default function PreventivoPage() {
           <RefreshCw className={evaluando ? "animate-spin" : undefined} /> {evaluando ? "Evaluando…" : "Evaluar"}
         </Button>}
       </header>
-      {evaluando && <p role="status">Evaluando el kilometraje registrado…</p>}
+      {evaluando && <Cargando>Evaluando el kilometraje registrado…</Cargando>}
       {errorEvaluacion && <EstadoError error={errorEvaluacion} onRetry={evaluar} />}
-      {!evaluacion && alertas.loading && <p role="status">Cargando alertas preventivas…</p>}
+      {!evaluacion && alertas.loading && <Cargando>Cargando alertas preventivas…</Cargando>}
       {!evaluacion && alertas.error && <EstadoError error={alertas.error} onRetry={() => setRevision((n) => n + 1)} />}
       {datosDisponibles && (
         <>
@@ -96,7 +97,7 @@ export default function PreventivoPage() {
                     <TableCell>{lectura(item.kilometrajeAcumulado, item.unidad)}</TableCell>
                     <TableCell>{lectura(item.intervaloMantenimientoKilometros, item.unidad)}</TableCell>
                     <TableCell><Porcentaje item={item} /></TableCell>
-                    <TableCell><EstadoPreventivoBadge estado={item.estadoPreventivo} conIcono /></TableCell>
+                    <TableCell><EstadoBadge estado={item.estadoPreventivo} /></TableCell>
                     <TableCell><AccionPreventiva item={item} admin={admin} onGenerar={setGenerarPara} /></TableCell>
                   </TableRow>
                 ))}</TableBody>
@@ -117,7 +118,7 @@ export default function PreventivoPage() {
 
 function Resumen({ estado, total }) {
   return <Card>
-    <CardHeader><CardTitle><EstadoPreventivoBadge estado={estado} conIcono /></CardTitle></CardHeader>
+    <CardHeader><CardTitle><EstadoBadge estado={estado} /></CardTitle></CardHeader>
     <CardContent><p className="text-2xl font-semibold">{total}</p></CardContent>
   </Card>
 }
@@ -154,7 +155,7 @@ function GenerarOrden({ item, onClose, onSaved }) {
     campos={[{ key: "idTipoMantenimiento", label: "Tipo de mantenimiento *", type: "select", opciones }]}
     deshabilitado={!opciones.length} textoGuardar="Generar orden"
     guardar={(datos) => preventivoService.generarOrden(item.idActivo, datos)} onClose={onClose} onSaved={onSaved}>
-    {tipos.loading && <p role="status">Cargando tipos de mantenimiento…</p>}
+    {tipos.loading && <Cargando>Cargando tipos de mantenimiento…</Cargando>}
     {tipos.error && <EstadoError error={tipos.error} onRetry={() => setRevision((n) => n + 1)} />}
     {tipos.result && !opciones.length && <p>No hay tipos de mantenimiento preventivo configurados.</p>}
   </CatalogoDialog>

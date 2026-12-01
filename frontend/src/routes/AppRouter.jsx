@@ -8,6 +8,7 @@ import RoleRoute from "@/routes/RoleRoute"
 import RootLayout from "@/routes/RootLayout"
 import SinPermisosPage from "@/features/auth/pages/SinPermisosPage"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
+import Cargando from "@/components/shared/Cargando"
 import { ROLES_CATALOGOS } from "@/features/catalogos/catalogos"
 
 const cargarCatalogos = async () => ({ Component: (await import("@/features/catalogos/pages/CatalogosPage")).default })
@@ -17,7 +18,7 @@ const cargarCatalogos = async () => ({ Component: (await import("@/features/cata
 // - El resto vive dentro de AppLayout (menú + contenido).
 export const router = createBrowserRouter([{
   element: <RootLayout />,
-  hydrateFallbackElement: <p role="status" className="p-4">Cargando página…</p>,
+  hydrateFallbackElement: <Cargando className="p-4">Cargando página…</Cargando>,
   children: [
     { path: "/login", element: <LoginPage /> },
     {
@@ -52,6 +53,13 @@ export const router = createBrowserRouter([{
             {
               element: <RoleRoute roles={ROLES_CATALOGOS} />,
               children: [
+                {
+                  path: "reportes/historial",
+                  lazy: async () => {
+                    const { default: ActivosPage } = await import("@/features/activos/pages/ActivosPage")
+                    return { element: <ActivosPage paraHistorial /> }
+                  },
+                },
                 {
                   path: "preventivo",
                   lazy: async () => ({ Component: (await import("@/features/preventivo/pages/PreventivoPage")).default }),

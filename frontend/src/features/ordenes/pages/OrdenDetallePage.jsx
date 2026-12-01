@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge"
+import EstadoBadge from "@/components/shared/EstadoBadge"
 import { useState } from "react"
 import { Link, useLocation, useParams } from "react-router"
 import { toast } from "sonner"
@@ -17,6 +17,7 @@ import OperacionOrdenDialog from "@/features/ordenes/components/OperacionOrdenDi
 import { useConsulta } from "@/hooks/useConsulta"
 import { ROL_COORDINADOR_TECNICO } from "@/schemas/usuarioSchema"
 import { ordenService } from "@/services/ordenService"
+import Cargando from "@/components/shared/Cargando"
 import { formatCurrency, formatDate } from "@/utils/format"
 
 const fechaHora = new Intl.DateTimeFormat("es-CR", { dateStyle: "medium", timeStyle: "short" })
@@ -37,7 +38,7 @@ export default function OrdenDetallePage() {
       to: vieneDelHistorial
         ? { pathname: `/activos/${vehiculo.idActivo}/historial`, search: vehiculo.search }
         : `/activos/${vehiculo.idActivo}`,
-      state: { from: vehiculo.desdeActivos },
+      state: { from: vehiculo.desdeActivos, desdeReportes: vehiculo.desdeReportes },
       texto: vieneDelHistorial ? "Volver al historial" : "Volver al vehículo",
     }
   }
@@ -75,14 +76,14 @@ function Detalle({ id, regreso }) {
           {regreso.texto}
         </Link>
       </Button>
-      {consulta.loading && <p role="status">Cargando orden…</p>}
+      {consulta.loading && <Cargando>Cargando orden…</Cargando>}
       {consulta.error && <EstadoError error={consulta.error}
         onRetry={consulta.error.status === 404 || consulta.error.status === 403 ? undefined : recargar} />}
       {orden && (
         <>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold">{orden.codigo}</h1>
-            <Badge variant="secondary">{orden.nombreEstadoOrden}</Badge>
+            <EstadoBadge estado={orden.nombreEstadoOrden} />
           </div>
           <ProgresoOrden estado={orden.nombreEstadoOrden} />
           {disponibles.length > 0 && (
@@ -126,8 +127,7 @@ function Detalle({ id, regreso }) {
                 item.codigo, item.nombre, cantidad(item.cantidad), cantidad(item.stockDisponible),
                 item.costoUnitarioAplicado == null ? "—" : formatCurrency(item.costoUnitarioAplicado),
                 pendiente ? "—" : formatCurrency(item.subtotal),
-                <Badge key="estado" variant={pendiente ? "outline" : "secondary"}
-                  className={pendiente ? "border-amber-300 bg-amber-50 text-amber-950" : undefined}>{item.estado}</Badge>,
+                <EstadoBadge key="estado" estado={item.estado} />,
               ] }
             })} vacio="No hay repuestos en esta orden."
             resumen={{ etiqueta: "Subtotal de repuestos", colSpan: 5, valores: [formatCurrency(orden.subtotalRepuestos)] }} />
@@ -151,7 +151,6 @@ function Detalle({ id, regreso }) {
 
 function ProgresoOrden({ estado }) {
   const actual = pasosOrden.indexOf(estado)
-  const requiereRepuesto = estado === "En Espera de Repuesto"
   return (
     <div className="grid gap-2 rounded-lg border bg-card p-3">
       <ol aria-label="Progreso de la orden" className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
@@ -162,8 +161,7 @@ function ProgresoOrden({ estado }) {
           </li>
         ))}
       </ol>
-      {actual < 0 && estado && <Badge variant={requiereRepuesto ? "outline" : "destructive"}
-        className={requiereRepuesto ? "border-amber-300 bg-amber-50 text-amber-950" : undefined}>{estado}</Badge>}
+      {actual < 0 && estado && <EstadoBadge estado={estado} />}
     </div>
   )
 }
@@ -235,7 +233,7 @@ function HistorialOrden({ id }) {
     <Card>
       <CardHeader><CardTitle>Historial de estados</CardTitle></CardHeader>
       <CardContent className="grid gap-4">
-        {loading && <p role="status">Cargando historial…</p>}
+        {loading && <Cargando>Cargando historial…</Cargando>}
         {error && <EstadoError error={error} onRetry={() => setRevision((n) => n + 1)} />}
         {result?.data.length === 0 && <EstadoVacio mensaje="No hay cambios de estado registrados." />}
         {result?.data.length > 0 && (
@@ -244,8 +242,8 @@ function HistorialOrden({ id }) {
               <li key={evento.idHistorialEstadoOrden} className="grid gap-2 rounded-md border p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    {evento.estadoAnterior && <><Badge variant="outline">{evento.estadoAnterior}</Badge><span aria-label="a">→</span></>}
-                    <Badge variant="secondary">{evento.estadoNuevo}</Badge>
+                    {evento.estadoAnterior && <><EstadoBadge estado={evento.estadoAnterior} /><span aria-label="a">→</span></>}
+                    <EstadoBadge estado={evento.estadoNuevo} />
                   </div>
                   <time dateTime={evento.fechaCambio} className="text-muted-foreground">
                     {fechaHora.format(new Date(/(?:Z|[+-]\d\d:\d\d)$/i.test(evento.fechaCambio) ? evento.fechaCambio : evento.fechaCambio + "Z"))}

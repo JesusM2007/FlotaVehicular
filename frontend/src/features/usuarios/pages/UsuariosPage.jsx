@@ -1,21 +1,16 @@
 import { useState } from "react"
 import { Plus } from "lucide-react"
 import { toast } from "sonner"
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Badge } from "@/components/ui/badge"
+import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import { Button } from "@/components/ui/button"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import EstadoError from "@/components/shared/EstadoError"
 import EstadoVacio from "@/components/shared/EstadoVacio"
 import { useAuth } from "@/hooks/useAuth"
 import UsuarioFormDialog from "@/features/usuarios/components/UsuarioFormDialog"
+import UsuariosTabla from "@/features/usuarios/components/UsuariosTabla"
 import { useUsuarios } from "@/hooks/useUsuarios"
+import Cargando from "@/components/shared/Cargando"
 import { usuarioService } from "@/services/usuarioService"
-import { getErrorMessage } from "@/utils/apiError"
-import { formatDate } from "@/utils/format"
 
 export default function UsuariosPage() {
   const { usuario: cuentaActual } = useAuth()
@@ -24,25 +19,9 @@ export default function UsuariosPage() {
   const { resultado, roles, recargar } = useUsuarios(idRol, activo)
   const [formulario, setFormulario] = useState(null)
   const [confirmar, setConfirmar] = useState(null)
-  const [actualizando, setActualizando] = useState(false)
-  const [errorEstado, setErrorEstado] = useState(null)
+
   function esCuentaActual(usuario) {
     return String(usuario.idUsuario) === String(cuentaActual.idUsuario)
-  }
-
-  async function cambiarEstado() {
-    setActualizando(true)
-    setErrorEstado(null)
-    try {
-      const guardado = await usuarioService.cambiarEstado(confirmar.idUsuario, !confirmar.activo)
-      toast.success(guardado.activo ? "Usuario activado." : "Usuario desactivado.")
-      setConfirmar(null)
-      recargar()
-    } catch (error) {
-      setErrorEstado(getErrorMessage(error))
-    } finally {
-      setActualizando(false)
-    }
   }
 
   return (
@@ -72,44 +51,12 @@ export default function UsuariosPage() {
           </select>
         </div>
       </div>
-      {!resultado && <p role="status">Cargando usuarios…</p>}
+      {!resultado && <Cargando>Cargando usuarios…</Cargando>}
       {resultado?.error && <EstadoError error={resultado.error} onRetry={recargar} />}
       {resultado?.usuarios?.length === 0 && <EstadoVacio mensaje="No hay usuarios para estos filtros." />}
       {resultado?.usuarios?.length > 0 && (
-        <div className="rounded-lg border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nombre completo</TableHead><TableHead>Usuario</TableHead><TableHead>Rol</TableHead>
-                <TableHead>Estado</TableHead><TableHead>Último acceso</TableHead><TableHead>Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {resultado.usuarios.map((usuario) => (
-                <TableRow key={usuario.idUsuario}>
-                  <TableCell className="font-medium">{usuario.nombreCompleto}</TableCell>
-                  <TableCell>{usuario.login}</TableCell>
-                  <TableCell>{usuario.rol}</TableCell>
-                  <TableCell><Badge variant={usuario.activo ? "secondary" : "outline"}>{usuario.activo ? "Activo" : "Inactivo"}</Badge></TableCell>
-                  <TableCell>{formatDate(usuario.fechaUltimoAcceso)}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setFormulario({ usuario })}>Editar</Button>
-                      {!esCuentaActual(usuario) && (
-                        <Button variant="outline" size="sm" onClick={() => {
-                          setErrorEstado(null)
-                          setConfirmar(usuario)
-                        }}>
-                          {usuario.activo ? "Desactivar" : "Activar"}
-                        </Button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <UsuariosTabla usuarios={resultado.usuarios} esCuentaActual={esCuentaActual}
+          onEditar={(usuario) => setFormulario({ usuario })} onCambiarEstado={setConfirmar} />
       )}
       {formulario && (
         <UsuarioFormDialog usuario={formulario.usuario} roles={roles}
@@ -122,26 +69,16 @@ export default function UsuariosPage() {
           }} />
       )}
       {confirmar && (
-        <AlertDialog open onOpenChange={(open) => { if (!open && !actualizando) setConfirmar(null) }}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{confirmar.activo ? "Desactivar usuario" : "Activar usuario"}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {confirmar.activo ? "Se bloqueará" : "Se habilitará"} el acceso de {confirmar.nombreCompleto}.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            {errorEstado && <p role="alert" className="text-sm text-destructive">{errorEstado}</p>}
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={actualizando}>Cancelar</AlertDialogCancel>
-              <AlertDialogAction disabled={actualizando} onClick={(event) => {
-                event.preventDefault()
-                cambiarEstado()
-              }}>
-                {actualizando ? "Guardando…" : confirmar.activo ? "Desactivar" : "Activar"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog titulo={confirmar.activo ? "Desactivar usuario" : "Activar usuario"}
+          descripcion={`${confirmar.activo ? "Se bloqueará" : "Se habilitará"} el acceso de ${confirmar.nombreCompleto}.`}
+          texto={confirmar.activo ? "Desactivar" : "Activar"} peligro={confirmar.activo}
+          accion={() => usuarioService.cambiarEstado(confirmar.idUsuario, !confirmar.activo)}
+          onClose={() => setConfirmar(null)}
+          onSaved={(guardado) => {
+            toast.success(guardado.activo ? "Usuario activado." : "Usuario desactivado.")
+            setConfirmar(null)
+            recargar()
+          }} />
       )}
     </section>
   )

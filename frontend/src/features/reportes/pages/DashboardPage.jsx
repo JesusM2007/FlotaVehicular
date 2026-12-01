@@ -4,19 +4,12 @@ import { ArrowRight } from "lucide-react"
 import EstadoError from "@/components/shared/EstadoError"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
+import EstadoBadge from "@/components/shared/EstadoBadge"
 import { cantidad } from "@/features/catalogos/catalogos"
 import FiltroPeriodo from "@/features/reportes/components/FiltroPeriodo"
 import { useConsulta } from "@/hooks/useConsulta"
+import Cargando from "@/components/shared/Cargando"
 import { reporteService } from "@/services/reporteService"
-
-import { cn } from "@/lib/utils"
-
-const colores = new Map([
-  ["Solicitada", "bg-slate-500"], ["Diagnosticada", "bg-violet-500"], ["Aprobada", "bg-sky-500"],
-  ["En Ejecución", "bg-blue-600"], ["En Espera de Repuesto", "bg-amber-500"], ["Completada", "bg-emerald-600"],
-  ["Rechazada", "bg-red-600"], ["Cancelada", "bg-stone-500"],
-])
 
 export default function DashboardPage() {
   const [params, setParams] = useSearchParams()
@@ -38,7 +31,7 @@ export default function DashboardPage() {
       <h1 className="text-2xl font-semibold">Dashboard general</h1>
       <FiltroPeriodo key={`${fechaDesde}/${fechaHasta}`} fechaDesde={fechaDesde} fechaHasta={fechaHasta} onAplicar={aplicar}
         nota="El período filtra las órdenes por fecha de solicitud. Las alertas muestran la situación actual." />
-      {loading && <p role="status">Cargando dashboard…</p>}
+      {loading && <Cargando>Cargando dashboard…</Cargando>}
       {error && <EstadoError error={error} onRetry={() => setRevision((n) => n + 1)} />}
       {dashboard && <>
         <section aria-labelledby="ordenes-estado" className="grid gap-3">
@@ -50,10 +43,7 @@ export default function DashboardPage() {
             {dashboard.ordenesPorEstado.map((estado) => (
               <Link key={estado.idEstadoOrden} to={`/ordenes?estado=${estado.idEstadoOrden}`}
                 className="grid gap-2 rounded-lg border bg-card px-3 py-2.5 hover:border-primary hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="flex items-center gap-2 text-sm font-medium">
-                  <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", colores.get(estado.nombre) ?? "bg-primary")} />
-                  {estado.nombre}
-                </span>
+                <EstadoBadge estado={estado.nombre} />
                 <span className="text-xl font-semibold tabular-nums">{cantidad(estado.cantidad)}</span>
               </Link>
             ))}
@@ -85,7 +75,7 @@ function AlertasPreventivo({ alertas }) {
               <Link to={`/activos/${item.idActivo}`} className="text-sm font-medium hover:underline">{item.codigo} · {item.nombre}</Link>
               <p className="text-xs text-muted-foreground">{item.categoria}{item.porcentajeConsumido != null && ` · ${cantidad(item.porcentajeConsumido)} % consumido`}</p>
             </div>
-            <EstadoPreventivoBadge estado={item.estadoPreventivo} conIcono />
+            <EstadoBadge estado={item.estadoPreventivo} />
           </li>)}
         </ul>
       )}

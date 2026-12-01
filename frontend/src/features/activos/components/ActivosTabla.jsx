@@ -1,6 +1,5 @@
 import { Link, useLocation } from "react-router"
 import { Eye } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -12,10 +11,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import ImagenVehiculo from "@/features/activos/components/ImagenVehiculo"
-import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
+import EstadoBadge from "@/components/shared/EstadoBadge"
 
 // Componente de presentación: recibe los activos y los dibuja.
-export default function ActivosTabla({ activos, loading, rows = 5 }) {
+export default function ActivosTabla({ activos, loading, rows = 5, paraHistorial = false }) {
   const location = useLocation()
 
   return (
@@ -59,17 +58,17 @@ export default function ActivosTabla({ activos, loading, rows = 5 }) {
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">{activo.nombreCategoria}</TableCell>
                   <TableCell className="hidden text-right lg:table-cell">
-                    <EstadoPreventivoBadge estado={activo.estadoPreventivo} />
+                    <EstadoBadge estado={activo.estadoPreventivo} />
                   </TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{activo.nombreEstado}</Badge>
+                    <EstadoBadge estado={activo.nombreEstado} />
                   </TableCell>
                   <TableCell>
                     <Button asChild variant="ghost" size="icon-sm">
                       <Link
-                        to={`/activos/${activo.idActivo}`}
-                        state={{ from: location.search }}
-                        aria-label={`Ver ${activo.nombre}`}
+                        to={`/activos/${activo.idActivo}${paraHistorial ? "/historial" : ""}`}
+                        state={paraHistorial ? { desdeReportes: location.search } : { from: location.search }}
+                        aria-label={`Ver ${paraHistorial ? "historial de " : ""}${activo.nombre}`}
                       >
                         <Eye />
                       </Link>

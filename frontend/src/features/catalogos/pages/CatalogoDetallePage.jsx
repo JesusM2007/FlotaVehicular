@@ -10,12 +10,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useAuth } from "@/hooks/useAuth"
 import { campoNumero, cantidad, catalogos, formCampo } from "@/features/catalogos/catalogos"
-import CatalogoConfirmar from "@/features/catalogos/components/CatalogoConfirmar"
+import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import StockBadge from "@/features/catalogos/components/StockBadge"
 import { useConsulta } from "@/hooks/useConsulta"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
 import { especialidadService, proveedorService, repuestoService, tecnicoService } from "@/services/catalogoService"
+import Cargando from "@/components/shared/Cargando"
 import { formatCurrency, formatDate } from "@/utils/format"
 
 export default function CatalogoDetallePage() {
@@ -88,7 +89,7 @@ function Detalle({ tipo, id }) {
   return (
     <section className="grid gap-5">
       <Button asChild variant="ghost" className="w-fit"><Link to={volver}><ArrowLeft /> Volver al listado</Link></Button>
-      {consulta.loading && <p role="status">Cargando detalle…</p>}
+      {consulta.loading && <Cargando>Cargando detalle…</Cargando>}
       {consulta.error && <EstadoError error={consulta.error} onRetry={recargar} />}
       {item && (
         <>
@@ -136,7 +137,7 @@ function Detalle({ tipo, id }) {
           onClose={cerrar} onSaved={alGuardar} />
       )}
       {certificacion && (
-        <CatalogoConfirmar titulo="Quitar especialidad"
+        <ConfirmDialog titulo="Quitar especialidad"
           descripcion={`Se quitará la certificación en «${certificacion.nombreEspecialidad}» de este técnico.`}
           accion={() => tecnicoService.quitarEspecialidad(id, certificacion.idEspecialidad)}
           onClose={cerrar} onSaved={alGuardar} />
@@ -192,7 +193,7 @@ function ProveedoresRepuesto({ item, admin, consulta, recargar, opciones, onAbri
         {admin && <Button variant="outline" disabled={!disponibles.length} onClick={() => onAbrir(null, disponibles)}>Agregar proveedor</Button>}
       </CardHeader>
       <CardContent className="grid gap-3">
-        {consulta.loading ? <p role="status">Cargando comparación…</p>
+        {consulta.loading ? <Cargando>Cargando comparación…</Cargando>
           : consulta.error ? <EstadoError error={consulta.error} onRetry={recargar} />
           : proveedores.length === 0 ? <p className="text-sm text-muted-foreground">Sin proveedores asociados.</p> : (
             <>

@@ -9,6 +9,7 @@ import Paginacion from "@/components/shared/Paginacion"
 import ActivosTabla from "@/features/activos/components/ActivosTabla"
 import { useActivos } from "@/hooks/useActivos"
 import { useCatalogosActivo } from "@/hooks/useCatalogosActivo"
+import Cargando from "@/components/shared/Cargando"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
 
 const ActivoFormDialog = lazy(() => import("@/features/activos/components/ActivoFormDialog"))
@@ -22,7 +23,7 @@ function enteroPositivo(value) {
 
 // Página contenedora: lee la página desde la URL, llama al hook y decide
 // cuál de los cuatro estados de la interfaz debe mostrar.
-export default function ActivosPage() {
+export default function ActivosPage({ paraHistorial = false }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [nuevo, setNuevo] = useState(false)
   const { usuario } = useAuth()
@@ -58,10 +59,10 @@ export default function ActivosPage() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Vehículos</h1>
-          <p className="text-muted-foreground">Consulta de la flota vehicular institucional.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{paraHistorial ? "Historial de vehículos" : "Vehículos"}</h1>
+          <p className="text-muted-foreground">{paraHistorial ? "Seleccioná el vehículo que querés consultar." : "Consulta de la flota vehicular institucional."}</p>
         </div>
-        {usuario.rol === ROL_ADMINISTRADOR && (
+        {!paraHistorial && usuario.rol === ROL_ADMINISTRADOR && (
           <Button disabled={!catalogos.categorias?.length} onClick={() => setNuevo(true)}><Plus /> Nuevo vehículo</Button>
         )}
       </div>
@@ -93,7 +94,7 @@ export default function ActivosPage() {
         </EstadoVacio>
       ) : (
         <>
-          <ActivosTabla activos={activos} loading={loading} />
+          <ActivosTabla activos={activos} loading={loading} paraHistorial={paraHistorial} />
           {!loading && (
             <Paginacion
               page={data.page}
@@ -105,7 +106,7 @@ export default function ActivosPage() {
         </>
       )}
       {nuevo && (
-        <Suspense fallback={<p role="status">Cargando formulario…</p>}>
+        <Suspense fallback={<Cargando>Cargando formulario…</Cargando>}>
           <ActivoFormDialog categorias={catalogos.categorias} onClose={() => setNuevo(false)}
             onSaved={() => {
               setNuevo(false)

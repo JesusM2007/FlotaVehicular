@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useConsulta } from "@/hooks/useConsulta"
 import { activoService } from "@/services/activoService"
+import Cargando from "@/components/shared/Cargando"
 import { formatDate, formatKilometraje } from "@/utils/format"
 
 export default function ActivoLecturas({ id }) {
@@ -17,7 +18,7 @@ export default function ActivoLecturas({ id }) {
   return <Card>
     <CardHeader><CardTitle>Lecturas de kilometraje</CardTitle></CardHeader>
     <CardContent className="grid gap-4">
-      {loading && <p role="status">Cargando lecturas…</p>}
+      {loading && <Cargando>Cargando lecturas…</Cargando>}
       {error && <EstadoError error={error} onRetry={() => setRevision((n) => n + 1)} />}
       {result && lecturas.length === 0 && <EstadoVacio mensaje="No hay lecturas de kilometraje registradas." />}
       {lecturas.length > 0 && <Table>

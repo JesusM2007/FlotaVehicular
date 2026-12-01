@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuth } from "@/hooks/useAuth"
+import Cargando from "@/components/shared/Cargando"
 import { inicioPorRol } from "@/routes/inicioPorRol"
 
 const features = [
@@ -26,7 +27,7 @@ const features = [
 
 export default function HomePage() {
   const { usuario, cargando } = useAuth()
-  if (cargando) return <p role="status">Verificando sesión…</p>
+  if (cargando) return <Cargando>Verificando sesión…</Cargando>
   if (usuario) return <Navigate to={inicioPorRol(usuario.rol)} replace />
 
   return (

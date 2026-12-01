@@ -5,6 +5,7 @@ import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import { useConsulta } from "@/hooks/useConsulta"
 import { repuestoService } from "@/services/catalogoService"
 import { ordenService } from "@/services/ordenService"
+import Cargando from "@/components/shared/Cargando"
 import { formatCurrency } from "@/utils/format"
 
 export default function OperacionOrdenDialog({ id, operacion, onClose, onSaved }) {
@@ -39,7 +40,7 @@ export default function OperacionOrdenDialog({ id, operacion, onClose, onSaved }
     campos={campos} deshabilitado={opciones.length === 0} textoGuardar={asignar ? "Asignar" : "Agregar repuesto"}
     guardar={(datos) => ordenService.ejecutar(id, asignar ? "tecnicos" : "repuestos", datos)}
     onClose={onClose} onSaved={onSaved}>
-    {consulta.loading && <p role="status">Cargando opciones…</p>}
+    {consulta.loading && <Cargando>Cargando opciones…</Cargando>}
     {consulta.error && <EstadoError error={consulta.error} onRetry={() => setRevision((n) => n + 1)} />}
     {consulta.result && opciones.length === 0 && <p>{asignar ? "No hay técnicos elegibles para esta orden." : "No hay repuestos en el catálogo."}</p>}
   </CatalogoDialog>

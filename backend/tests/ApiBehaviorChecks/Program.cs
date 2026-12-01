@@ -54,7 +54,6 @@ builder.Services.AddProblemDetails();
 MapsterConfig.Configure();
 builder.Services.AddSingleton(TypeAdapterConfig.GlobalSettings);
 builder.Services.AddScoped<IMapper, ServiceMapper>();
-builder.Services.AddSingleton<INotificadorStock, NotificadorStockPrueba>();
 foreach (var contract in typeof(IActivoRepository).Assembly.GetTypes()
     .Where(type => type.IsInterface && !type.ContainsGenericParameters && type.Name.EndsWith("Repository")))
     builder.Services.AddSingleton(contract, DispatchProxy.Create(contract, typeof(FakeRepository)));

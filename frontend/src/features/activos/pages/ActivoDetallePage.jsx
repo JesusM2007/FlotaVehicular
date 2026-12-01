@@ -16,12 +16,13 @@ import EstadoError from "@/components/shared/EstadoError"
 import ActivoHistorial from "@/features/activos/components/ActivoHistorial"
 import ActivoLecturas from "@/features/activos/components/ActivoLecturas"
 import ActivoOperacionDialog from "@/features/activos/components/ActivoOperacionDialog"
-import EstadoPreventivoBadge from "@/features/activos/components/EstadoPreventivoBadge"
+import EstadoBadge from "@/components/shared/EstadoBadge"
 import ImagenVehiculo from "@/features/activos/components/ImagenVehiculo"
 import { useAuth } from "@/hooks/useAuth"
 import { useActivo } from "@/hooks/useActivo"
 import { useCatalogosActivo } from "@/hooks/useCatalogosActivo"
 import { ROL_ADMINISTRADOR, ROL_SOLICITANTE } from "@/schemas/usuarioSchema"
+import Cargando from "@/components/shared/Cargando"
 import {
   formatCurrency,
   formatDate,
@@ -76,7 +77,7 @@ export default function ActivoDetallePage() {
           <CardHeader>
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-2xl">{activo.nombre}</CardTitle>
-              <Badge variant="secondary">{activo.nombreEstado}</Badge>
+              <EstadoBadge estado={activo.nombreEstado} />
               {activo.criticidad && <Badge variant="outline">{activo.criticidad}</Badge>}
             </div>
             <CardDescription>
@@ -125,7 +126,7 @@ export default function ActivoDetallePage() {
                           <span className="text-muted-foreground">{formatDate(orden.fechaSolicitud)}</span>
                           <span>{orden.tipoMantenimiento}</span>
                           <span>{orden.prioridad}</span>
-                          <Badge variant="outline">{orden.estado}</Badge>
+                          <EstadoBadge estado={orden.estado} />
                         </li>
                       ))}
                     </ul>
@@ -138,7 +139,7 @@ export default function ActivoDetallePage() {
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Uso y mantenimiento preventivo</CardTitle>
-            <EstadoPreventivoBadge estado={activo.estadoPreventivo} />
+            <EstadoBadge estado={activo.estadoPreventivo} />
           </CardHeader>
           <CardContent>
             <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
@@ -173,9 +174,9 @@ function EditarActivo({ activo, rol, onClose, onSaved }) {
       <Button variant="ghost" onClick={onClose}>Cancelar edición</Button>
     </div>
   )
-  if (catalogos.loading) return <p role="status">Cargando categorías…</p>
+  if (catalogos.loading) return <Cargando>Cargando categorías…</Cargando>
   return (
-    <Suspense fallback={<p role="status">Cargando formulario…</p>}>
+    <Suspense fallback={<Cargando>Cargando formulario…</Cargando>}>
       <ActivoFormDialog activo={activo} categorias={catalogos.categorias} onClose={onClose} onSaved={onSaved} />
     </Suspense>
   )

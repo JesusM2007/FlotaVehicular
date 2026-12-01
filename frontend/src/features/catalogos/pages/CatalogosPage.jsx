@@ -11,12 +11,12 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useAuth } from "@/hooks/useAuth"
 import { catalogos } from "@/features/catalogos/catalogos"
-import CatalogoConfirmar from "@/features/catalogos/components/CatalogoConfirmar"
+import ConfirmDialog from "@/components/shared/ConfirmDialog"
 import CatalogoDialog from "@/features/catalogos/components/CatalogoDialog"
 import StockBadge from "@/features/catalogos/components/StockBadge"
 import { useConsulta } from "@/hooks/useConsulta"
-import { useAlertasStock } from "@/hooks/useAlertasStock"
 import { ROL_ADMINISTRADOR } from "@/schemas/usuarioSchema"
+import Cargando from "@/components/shared/Cargando"
 import { especialidadService, repuestoService, tecnicoService } from "@/services/catalogoService"
 
 const TAMANO = 10
@@ -52,7 +52,6 @@ function Listado({ tipo }) {
   const total = stockBajo ? datos.length : consulta.result?.totalRecords ?? 0
   const paginas = stockBajo ? Math.ceil(total / TAMANO) : consulta.result?.totalPages ?? 0
   const recargar = useCallback(() => setRevision((prev) => prev + 1), [])
-  const { estado: estadoAlertas, avisos, cerrarAvisos } = useAlertasStock(admin && tipo === "repuestos", recargar)
 
   function cambiarParametro(campo, valor) {
     const siguiente = new URLSearchParams(params)
@@ -88,26 +87,12 @@ function Listado({ tipo }) {
         </div>
       )}
       {tipo === "repuestos" && (
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap gap-3">
           <Filtro id="stock" label="Estado del stock" value={stockBajo ? "bajo" : ""} onChange={cambiarParametro}
             opciones={[["bajo", "Stock bajo el mínimo"]]} />
-          {estadoAlertas && <p role="status" className="text-sm text-muted-foreground">{estadoAlertas}</p>}
         </div>
       )}
-      {estadoAlertas && avisos.length > 0 && (
-        <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
-          <div role="alert">
-            <h2 className="font-semibold">Alertas de stock bajo</h2>
-            <ul className="mt-1 grid gap-1">
-              {avisos.map(({ codigo, nombre, actual, minimo }) => (
-                <li key={codigo}>{codigo} · {nombre}. Existencias: {actual}. Mínimo: {minimo}.</li>
-              ))}
-            </ul>
-          </div>
-          <Button type="button" variant="outline" size="sm" onClick={cerrarAvisos}>Cerrar alertas</Button>
-        </div>
-      )}
-      {consulta.loading ? <p role="status">Cargando {config.titulo.toLowerCase()}…</p>
+      {consulta.loading ? <Cargando>Cargando {config.titulo.toLowerCase()}…</Cargando>
         : consulta.error ? <EstadoError error={consulta.error} onRetry={recargar} />
         : lista.length === 0 ? (
           <EstadoVacio mensaje="No hay registros para esta página.">
@@ -164,7 +149,7 @@ function Listado({ tipo }) {
           }} />
       )}
       {eliminar && (
-        <CatalogoConfirmar titulo={`Eliminar ${config.entidad}`} descripcion={`Se eliminará «${eliminar[config.nombre]}».`}
+        <ConfirmDialog titulo={`Eliminar ${config.entidad}`} descripcion={`Se eliminará «${eliminar[config.nombre]}».`}
           accion={() => config.servicio.eliminar(eliminar[config.id])}
           onClose={() => setEliminar(null)}
           onSaved={() => {
