@@ -214,8 +214,8 @@ public static class SeguridadChecks
             catch (CapturedCommandException) { }
             var sql = capture.Sql ?? "";
             check(sql.Contains("[EstadoOrden]") && sql.Contains("[OrdenMantenimiento]")
-                && sql.Contains("LEFT JOIN") && sql.Contains("GROUP BY") && sql.Contains("COUNT(*)"),
-                "Dashboard: debe agrupar órdenes en SQL y conservar los estados sin órdenes mediante LEFT JOIN.");
+                && sql.Contains("LEFT JOIN") && sql.Contains("GROUP BY") && sql.Contains("COUNT(*)") && sql.Contains("SUM("),
+                "Dashboard: debe agrupar, contar y sumar órdenes en SQL conservando los estados en cero.");
             check(Regex.IsMatch(sql, @"\[FechaSolicitud\]\s*>=\s*@") == filtrar
                 && Regex.IsMatch(sql, @"\[FechaSolicitud\]\s*<\s*@") == filtrar,
                 "Dashboard: límites de fecha de solicitud incorrectos en SQL.");
@@ -243,12 +243,12 @@ public static class SeguridadChecks
         foreach (var owner in new int?[] { null, 3 })
         {
             capture.Sql = null;
-            try { await repository.GetResumenPorTipoAsync(41, desde, hasta, owner); }
+            try { await repository.GetResumenHistorialAsync(41, desde, hasta, owner); }
             catch (CapturedCommandException) { }
             var sql = capture.Sql ?? "";
-            check(sql.Contains("GROUP BY") && Regex.Matches(sql, @"COUNT\(").Count >= 2
+            check(sql.Contains("UNION ALL") && Regex.Matches(sql, "GROUP BY").Count == 2 && Regex.Matches(sql, @"COUNT\(").Count >= 4
                 && sql.Contains("[OrdenesCompletadas]") && sql.Contains("Completada"),
-                "Reporte B2: totales y completadas deben agregarse por tipo en SQL.");
+                "Reporte B2: los totales generales y por tipo deben agregarse en la misma consulta SQL.");
             check(capture.Values.Contains(41) && capture.Values.Contains(desde) && capture.Values.Contains(hasta)
                 && Regex.IsMatch(sql, @"\[FechaSolicitud\]\s*>=\s*@") && Regex.IsMatch(sql, @"\[FechaSolicitud\]\s*<\s*@"),
                 "Reporte B2: estadísticas sin límites de fecha de solicitud o vehículo.");

@@ -4,7 +4,7 @@ public record DashboardDto
 {
     public DateOnly? FechaDesde { get; init; }
     public DateOnly? FechaHasta { get; init; }
-    public int TotalOrdenes => OrdenesPorEstado.Sum(e => e.Cantidad);
+    public int TotalOrdenes { get; init; }
     public IReadOnlyList<OrdenesPorEstadoDashboardDto> OrdenesPorEstado { get; init; } = [];
     public IReadOnlyList<AlertaPreventivaDashboardDto> AlertasPreventivo { get; init; } = [];
     public IReadOnlyList<AlertaStockDashboardDto> AlertasStockBajo { get; init; } = [];

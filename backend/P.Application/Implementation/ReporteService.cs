@@ -19,7 +19,7 @@ public class ReporteService(IReporteRepository repository, ILogger<ReporteServic
         var desde = fechaDesde?.ToDateTime(TimeOnly.MinValue);
         var hasta = fechaHasta.HasValue && fechaHasta.Value != DateOnly.MaxValue
             ? fechaHasta.Value.AddDays(1).ToDateTime(TimeOnly.MinValue) : (DateTime?)null;
-        var estados = await repository.GetOrdenesPorEstadoAsync(desde, hasta, cancellationToken);
+        var (estados, totalOrdenes) = await repository.GetOrdenesPorEstadoAsync(desde, hasta, cancellationToken);
         var preventivo = await activos.EvaluarPreventivoAsync(true, cancellationToken);
         if (!preventivo.IsSuccess)
             return Result<DashboardDto>.Failure(preventivo.Status, preventivo.Title, preventivo.Detail, preventivo.Codigo, preventivo.Errores);
@@ -39,7 +39,7 @@ public class ReporteService(IReporteRepository repository, ILogger<ReporteServic
         }
         var dashboard = new DashboardDto
         {
-            FechaDesde = fechaDesde, FechaHasta = fechaHasta, OrdenesPorEstado = estados,
+            FechaDesde = fechaDesde, FechaHasta = fechaHasta, TotalOrdenes = totalOrdenes, OrdenesPorEstado = estados,
             AlertasPreventivo = mapper.Map<List<AlertaPreventivaDashboardDto>>(preventivo.Data!.Take(10).ToArray()),
             AlertasStockBajo = alertasStock
         };
@@ -71,16 +71,12 @@ public class ReporteService(IReporteRepository repository, ILogger<ReporteServic
         // Límite exclusivo para incluir el día final completo, sin desbordar DateOnly.MaxValue.
         var hasta = fechaHasta.HasValue && fechaHasta.Value != DateOnly.MaxValue
             ? fechaHasta.Value.AddDays(1).ToDateTime(TimeOnly.MinValue) : (DateTime?)null;
-        var grupos = await repository.GetResumenPorTipoAsync(idActivo, desde, hasta, idUsuarioSolicitante, cancellationToken);
+        var resumen = await repository.GetResumenHistorialAsync(idActivo, desde, hasta, idUsuarioSolicitante, cancellationToken);
         var eventos = await repository.GetEventosAsync(idActivo, desde, hasta, idUsuarioSolicitante, cancellationToken);
         var reporte = new ReporteHistorialActivoDto
         {
             Vehiculo = vehiculo, FechaDesde = fechaDesde, FechaHasta = fechaHasta,
-            Resumen = new ResumenHistorialActivoDto
-            {
-                TotalOrdenes = grupos.Sum(g => g.TotalOrdenes), OrdenesCompletadas = grupos.Sum(g => g.OrdenesCompletadas),
-                OrdenesPorTipo = grupos
-            },
+            Resumen = resumen,
             LineaTiempo = eventos.OrderBy(e => e.FechaEvento).ThenBy(e => e.TipoEvento, StringComparer.Ordinal)
                 .ThenBy(e => e.IdHistorialEstadoActivo ?? e.IdOrdenMantenimiento).ToArray()
         };

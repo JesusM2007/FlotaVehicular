@@ -9,7 +9,7 @@ namespace P.Infraestructure.Implementation;
 
 public class ReporteRepository(AppDbContext context) : IReporteRepository
 {
-    public async Task<IReadOnlyList<OrdenesPorEstadoDashboardDto>> GetOrdenesPorEstadoAsync(
+    public async Task<(IReadOnlyList<OrdenesPorEstadoDashboardDto> Estados, int TotalOrdenes)> GetOrdenesPorEstadoAsync(
         DateTime? desde, DateTime? hastaExclusiva, CancellationToken cancellationToken = default)
     {
         var conteos = context.OrdenMantenimiento.AsNoTracking()
@@ -18,15 +18,20 @@ public class ReporteRepository(AppDbContext context) : IReporteRepository
             .GroupBy(o => o.IdEstadoOrden)
             .Select(g => new { IdEstadoOrden = g.Key, Cantidad = (int?)g.Count() });
         // El LEFT JOIN produce NULL para los estados sin órdenes, incluso si COUNT(*) nunca es NULL.
-        return await (from estado in context.EstadoOrden.AsNoTracking()
-                      join conteo in conteos on estado.IdEstadoOrden equals conteo.IdEstadoOrden into grupo
-                      from conteo in grupo.DefaultIfEmpty()
-                      orderby estado.IdEstadoOrden
-                      select new OrdenesPorEstadoDashboardDto
-                      {
-                          IdEstadoOrden = estado.IdEstadoOrden, Nombre = estado.Nombre,
-                          Cantidad = conteo.Cantidad ?? 0
-                      }).ToListAsync(cancellationToken);
+        var filas = await (from estado in context.EstadoOrden.AsNoTracking()
+                           join conteo in conteos on estado.IdEstadoOrden equals conteo.IdEstadoOrden into grupo
+                           from conteo in grupo.DefaultIfEmpty()
+                           orderby estado.IdEstadoOrden
+                           select new
+                           {
+                               Estado = new OrdenesPorEstadoDashboardDto
+                               {
+                                   IdEstadoOrden = estado.IdEstadoOrden, Nombre = estado.Nombre,
+                                   Cantidad = conteo.Cantidad ?? 0
+                               },
+                               TotalOrdenes = conteos.Sum(c => c.Cantidad) ?? 0
+                           }).ToListAsync(cancellationToken);
+        return (filas.Select(f => f.Estado).ToArray(), filas.FirstOrDefault()?.TotalOrdenes ?? 0);
     }
 
     // Un reporte histórico también permite consultar vehículos dados de baja lógica.
@@ -51,15 +56,46 @@ public class ReporteRepository(AppDbContext context) : IReporteRepository
             && (!desde.HasValue || o.FechaSolicitud >= desde.Value)
             && (!hastaExclusiva.HasValue || o.FechaSolicitud < hastaExclusiva.Value));
 
-    public async Task<IReadOnlyList<OrdenesPorTipoHistorialDto>> GetResumenPorTipoAsync(int idActivo,
+    public async Task<ResumenHistorialActivoDto> GetResumenHistorialAsync(int idActivo,
         DateTime? desde, DateTime? hastaExclusiva, int? idUsuario, CancellationToken cancellationToken = default)
-        => await OrdenesPeriodo(idActivo, desde, hastaExclusiva, idUsuario)
-            .GroupBy(o => new { o.IdTipoMantenimiento, o.TipoMantenimiento.Nombre })
-            .Select(g => new OrdenesPorTipoHistorialDto
+    {
+        var ordenes = OrdenesPeriodo(idActivo, desde, hastaExclusiva, idUsuario);
+        var porTipo = ordenes.GroupBy(o => new { o.IdTipoMantenimiento, o.TipoMantenimiento.Nombre })
+            .Select(g => new
             {
-                IdTipoMantenimiento = g.Key.IdTipoMantenimiento, TipoMantenimiento = g.Key.Nombre,
-                TotalOrdenes = g.Count(), OrdenesCompletadas = g.Count(o => o.EstadoOrden.Nombre == EstadosOrden.Completada)
-            }).OrderBy(g => g.TipoMantenimiento).ThenBy(g => g.IdTipoMantenimiento).ToListAsync(cancellationToken);
+                IdTipoMantenimiento = (int?)g.Key.IdTipoMantenimiento,
+                TipoMantenimiento = (string?)g.Key.Nombre,
+                TotalOrdenes = g.Count(),
+                OrdenesCompletadas = g.Count(o => o.EstadoOrden.Nombre == EstadosOrden.Completada)
+            });
+        var totales = ordenes.GroupBy(o => o.IdActivo)
+            .Select(g => new
+            {
+                IdTipoMantenimiento = (int?)null,
+                TipoMantenimiento = (string?)null,
+                TotalOrdenes = g.Count(),
+                OrdenesCompletadas = g.Count(o => o.EstadoOrden.Nombre == EstadosOrden.Completada)
+            });
+
+        // La fila de totales no tiene tipo. UNION ALL mantiene ambos niveles en una sola consulta SQL.
+        var filas = await porTipo.Concat(totales)
+            .OrderBy(f => f.TipoMantenimiento).ThenBy(f => f.IdTipoMantenimiento)
+            .ToListAsync(cancellationToken);
+        var total = filas.SingleOrDefault(f => f.IdTipoMantenimiento is null);
+        return new ResumenHistorialActivoDto
+        {
+            TotalOrdenes = total?.TotalOrdenes ?? 0,
+            OrdenesCompletadas = total?.OrdenesCompletadas ?? 0,
+            OrdenesPorTipo = filas.Where(f => f.IdTipoMantenimiento.HasValue)
+                .Select(f => new OrdenesPorTipoHistorialDto
+                {
+                    IdTipoMantenimiento = f.IdTipoMantenimiento!.Value,
+                    TipoMantenimiento = f.TipoMantenimiento!,
+                    TotalOrdenes = f.TotalOrdenes,
+                    OrdenesCompletadas = f.OrdenesCompletadas
+                }).ToArray()
+        };
+    }
 
     public async Task<IReadOnlyList<EventoHistorialActivoDto>> GetEventosAsync(int idActivo,
         DateTime? desde, DateTime? hastaExclusiva, int? idUsuario, CancellationToken cancellationToken = default)
