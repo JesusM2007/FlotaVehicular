@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 
+using P.Domain.Entities;
+
 namespace P.Domain.DTO;
 
 /// <summary>
@@ -16,6 +18,10 @@ public record class CategoriaActivoCreateDto
     [StringLength(500, ErrorMessage = "La descripción no puede exceder 500 caracteres.")]
     [RegularExpression(@"^[^<>]*$", ErrorMessage = "No se permiten los caracteres < y >.")]
     public string Descripcion { get; set; } = "";
+
+    [Required(ErrorMessage = "Seleccione la variable de control.")]
+    [RegularExpression(CategoriaActivo.VariableControlKilometraje, ErrorMessage = "La variable de control de la flota debe ser Kilometraje.")]
+    public string VariableControl { get; set; } = CategoriaActivo.VariableControlKilometraje;
 
     [Range(1, 10000, ErrorMessage = "El intervalo de mantenimiento preventivo debe estar entre 1 y 10000 kilómetros.")]
     public decimal IntervaloMantenimientoKilometros { get; set; }

@@ -138,7 +138,7 @@ function Listado({ tipo }) {
       {formulario && (
         <CatalogoDialog titulo={formulario.fila ? `Editar ${config.entidad}` : `Agregar ${config.entidad}`}
           descripcion="Complete los campos del registro."
-          campos={config.campos} inicial={formulario.fila}
+          campos={config.campos} seccion={config.seccion} inicial={formulario.fila}
           guardar={(body) => config.servicio.guardar(formulario.fila?.[config.id], body)}
           onClose={() => setFormulario(null)}
           onSaved={() => {

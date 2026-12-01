@@ -1,3 +1,5 @@
+using P.Domain.Entities;
+
 namespace P.Domain.DTO;
 
 public record EvaluacionPreventivaDto
@@ -7,7 +9,7 @@ public record EvaluacionPreventivaDto
     public string Nombre { get; init; } = "";
     public string Categoria { get; init; } = "";
     public string EstadoActivo { get; init; } = "";
-    public string VariableControl { get; init; } = "Kilometraje";
+    public string VariableControl { get; init; } = CategoriaActivo.VariableControlKilometraje;
     public string Unidad { get; init; } = "km";
     public decimal LecturaBase { get; init; }
     public decimal? LecturaActual { get; init; }

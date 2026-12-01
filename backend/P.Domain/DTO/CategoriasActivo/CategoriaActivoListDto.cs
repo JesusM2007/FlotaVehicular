@@ -1,3 +1,5 @@
+using P.Domain.Entities;
+
 namespace P.Domain.DTO;
 
 /// <summary>
@@ -9,6 +11,7 @@ public record class CategoriaActivoListDto
     public int IdCategoriaActivo { get; set; }
     public string? Nombre { get; set; }
     public string? Descripcion { get; set; }
+    public string VariableControl => CategoriaActivo.VariableControlKilometraje;
     public decimal IntervaloMantenimientoKilometros { get; set; }
     public decimal MargenAvisoKilometros { get; set; }
 

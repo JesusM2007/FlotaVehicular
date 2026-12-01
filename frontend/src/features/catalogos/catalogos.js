@@ -19,11 +19,19 @@ export const cantidad = (valor) => new Intl.NumberFormat("es-CR", { maximumFract
 export const catalogos = {
   categorias: {
     titulo: "Categorías", entidad: "categoría", servicio: categoriaService, id: "idCategoriaActivo", nombre: "nombre",
-    campos: [texto("nombre", "Nombre", 100, 2), descripcion,
-      campoNumero("intervaloMantenimientoKilometros", "Intervalo preventivo (km)", 1, 10000),
-      campoNumero("margenAvisoKilometros", "Margen de aviso (km)", 0, 1000)],
-    columnas: [["nombre", "Nombre"], ["descripcion", "Descripción"],
-      ["intervaloMantenimientoKilometros", "Intervalo", formatKilometraje],
+    campos: [texto("nombre", "Nombre", 100, 2), descripcion],
+    seccion: {
+      titulo: "Regla de mantenimiento preventivo",
+      campos: [
+        formCampo("variableControl", "Variable de control", {
+          type: "select", valorTexto: true, inicial: "Kilometraje", opciones: [["Kilometraje", "Kilometraje (km)"]],
+        }),
+        campoNumero("intervaloMantenimientoKilometros", "Umbral preventivo (km)", 1, 10000),
+        campoNumero("margenAvisoKilometros", "Margen de aviso (km)", 0, 1000),
+      ],
+    },
+    columnas: [["nombre", "Nombre"], ["descripcion", "Descripción"], ["variableControl", "Variable de control"],
+      ["intervaloMantenimientoKilometros", "Umbral", formatKilometraje],
       ["margenAvisoKilometros", "Margen de aviso", formatKilometraje], ["cantidadActivos", "Vehículos"]],
   },
   tecnicos: {

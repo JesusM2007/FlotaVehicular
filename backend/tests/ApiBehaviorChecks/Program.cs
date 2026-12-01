@@ -492,8 +492,15 @@ try
         Nombre = " A ", Descripcion = "Nombre demasiado corto", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 400);
     await Write(HttpMethod.Post, "api/CategoriasActivo", new {
         Nombre = "Sin descripción", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 400);
+    var variableInvalida = new { Nombre = "Prueba", Descripcion = "Regla inválida", VariableControl = "Horas",
+        IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 };
+    foreach (var (metodo, ruta) in new[] { (HttpMethod.Post, "api/CategoriasActivo"), (HttpMethod.Put, "api/CategoriasActivo/1") })
+    {
+        var invalida = await Write(metodo, ruta, variableInvalida, 400);
+        Check(invalida.GetProperty("errores").TryGetProperty("VariableControl", out _), "Falta validar la variable de control.");
+    }
     var created = await Write(HttpMethod.Post, "api/CategoriasActivo", new {
-        Nombre = "  Pickups  ", Descripcion = "Tipos de vehículo", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 201);
+        VariableControl = "Kilometraje", Nombre = "  Pickups  ", Descripcion = "Tipos de vehículo", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 201);
     Check(created.GetProperty("data").GetProperty("nombre").GetString() == "Pickups", "Nombre no normalizado");
     var categoryId = created.GetProperty("data").GetProperty("idCategoriaActivo").GetInt32();
     await Write(HttpMethod.Post, "api/CategoriasActivo", new {
@@ -503,6 +510,9 @@ try
     Check(categoryDetail.GetProperty("data").GetProperty("activos")[0].GetProperty("estado").GetString() == "Operativo", "Falta estado del activo");
     var categoryList = await Get("api/CategoriasActivo", 200);
     Check(categoryList.GetProperty("data")[0].GetProperty("cantidadActivos").GetInt32() == 1, "No se utilizó el conteo agregado");
+    Check(categoryList.GetProperty("data")[0].GetProperty("variableControl").GetString() == "Kilometraje"
+        && categoryDetail.GetProperty("data").GetProperty("variableControl").GetString() == "Kilometraje",
+        "Categorías: falta el kilometraje en el listado o detalle.");
     Check(categoryDetail.GetProperty("data").GetProperty("cantidadActivos").GetInt32() == 1, "Conteo incorrecto en detalle");
     var updated = await Write(HttpMethod.Put, $"api/CategoriasActivo/{categoryId}", new {
         IdCategoriaActivo = 999, Nombre = "Pickups", Descripcion = "Descripción actualizada", IntervaloMantenimientoKilometros = 200, MargenAvisoKilometros = 20 }, 200);
@@ -510,6 +520,10 @@ try
     Check(updated.GetProperty("data").GetProperty("activos").GetArrayLength() == 1, "El mapeo eliminó relaciones");
     var readUpdated = await Get($"api/CategoriasActivo/{categoryId}", 200);
     Check(readUpdated.GetProperty("data").GetProperty("descripcion").GetString() == "Descripción actualizada", "No se guardó la actualización");
+    Check(readUpdated.GetProperty("data").GetProperty("variableControl").GetString() == "Kilometraje"
+        && readUpdated.GetProperty("data").GetProperty("intervaloMantenimientoKilometros").GetDecimal() == 200
+        && readUpdated.GetProperty("data").GetProperty("margenAvisoKilometros").GetDecimal() == 20,
+        "Categorías: la edición no conservó la variable o no guardó los límites de la regla.");
     await Write(HttpMethod.Delete, $"api/CategoriasActivo/{categoryId}", null, 409);
     await Write(HttpMethod.Put, "api/CategoriasActivo/999", new {
         Nombre = "No existe", Descripcion = "Categoría inexistente", IntervaloMantenimientoKilometros = 100, MargenAvisoKilometros = 10 }, 404);
