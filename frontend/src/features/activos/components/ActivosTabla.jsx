@@ -50,7 +50,7 @@ export default function ActivosTabla({ activos, loading, rows = 5, paraHistorial
                   </TableCell>
                   <TableCell>
                     <div className="font-medium">{activo.nombre}</div>
-                    <div className="text-xs text-muted-foreground">{activo.codigo}</div>
+                    <div className="text-sm text-muted-foreground">{activo.codigo}</div>
                   </TableCell>
                   <TableCell>{activo.placa}</TableCell>
                   <TableCell className="hidden md:table-cell">

@@ -38,6 +38,6 @@ export default function FiltroPeriodo({ fechaDesde, fechaHasta, onAplicar, nota 
       }}>Limpiar</Button>
     </div>
     {error && <p id={`${id}-error-fecha`} role="alert" className="text-sm text-destructive">{error}</p>}
-    {nota && <p className="text-xs text-muted-foreground">{nota}</p>}
+    {nota && <p className="text-sm text-muted-foreground">{nota}</p>}
   </form>
 }
