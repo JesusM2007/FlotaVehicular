@@ -84,7 +84,8 @@ internal static class CatalogSeeder
             Tipo(7, 6, "Servicio de Aire Acondicionado", "Prueba de presión, detección de fugas y recarga de refrigerante.", "Preventivo"),
             Tipo(8, 3, "Reparación de Suspensión", "Sustitución de amortiguadores, bujes, rótulas y dirección.", "Correctivo"),
             Tipo(9, 5, "Sustitución de Llantas", "Reemplazo de neumáticos por desgaste, daño o vencimiento.", "Correctivo"),
-            Tipo(10, 1, "Inspección Técnica de Seguridad", "Revisión integral de luces, frenos, dirección, fluidos y seguridad.", "Preventivo"));
+            Tipo(10, 1, "Inspección Técnica de Seguridad", "Revisión integral de luces, frenos, dirección, fluidos y seguridad.", "Preventivo"),
+            Tipo(11, 1, "Atención de Emergencia", "Atención inmediata de fallas que comprometen la seguridad o la operación del vehículo.", "Emergencia"));
     }
 
     private static TipoMantenimiento Tipo(int id, int especialidad, string nombre, string descripcion, string modalidad) =>

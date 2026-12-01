@@ -26,8 +26,8 @@ export default function ActivosTabla({ activos, loading, rows = 5, paraHistorial
             <TableHead>Vehículo</TableHead>
             <TableHead>Placa</TableHead>
             <TableHead className="hidden md:table-cell">Marca y modelo</TableHead>
-            <TableHead className="hidden lg:table-cell">Categoría</TableHead>
-            <TableHead className="hidden text-right lg:table-cell">
+            <TableHead>Categoría</TableHead>
+            <TableHead className="text-right">
               Preventivo
             </TableHead>
             <TableHead>Estado</TableHead>
@@ -56,8 +56,8 @@ export default function ActivosTabla({ activos, loading, rows = 5, paraHistorial
                   <TableCell className="hidden md:table-cell">
                     {activo.marca} {activo.modelo}
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell">{activo.nombreCategoria}</TableCell>
-                  <TableCell className="hidden text-right lg:table-cell">
+                  <TableCell>{activo.nombreCategoria}</TableCell>
+                  <TableCell className="text-right">
                     <EstadoBadge estado={activo.estadoPreventivo} />
                   </TableCell>
                   <TableCell>

@@ -7,9 +7,22 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { getErrorMessage, getFieldError } from "@/utils/apiError"
 
+function mensajeValidacion(campo) {
+  const { validity, type, min, max, minLength, maxLength } = campo
+  if (validity.valueMissing) return type === "select-one" ? "Seleccione una opción." : "Complete este campo."
+  if (validity.rangeUnderflow) return `El valor mínimo es ${min}.`
+  if (validity.rangeOverflow) return `El valor máximo es ${max}.`
+  if (validity.tooShort) return `Ingrese al menos ${minLength} caracteres.`
+  if (validity.tooLong) return `Ingrese hasta ${maxLength} caracteres.`
+  if (validity.typeMismatch && type === "email") return "Ingrese un correo electrónico válido."
+  if (validity.badInput || validity.stepMismatch) return "Ingrese un número válido."
+  return "Revise el formato de este campo."
+}
+
 export default function CatalogoDialog({ titulo, descripcion, campos, seccion, inicial, guardar, onClose, onSaved,
   children, deshabilitado = false, textoGuardar = "Guardar" }) {
   const [error, setError] = useState(null)
+  const [erroresCampos, setErroresCampos] = useState({})
   const [enviando, setEnviando] = useState(false)
 
   async function enviar(event) {
@@ -23,6 +36,7 @@ export default function CatalogoDialog({ titulo, descripcion, campos, seccion, i
         : type === "number" || (type === "select" && !valorTexto) ? Number(valor) : String(valor ?? "").trim()]
     }))
     setError(null)
+    setErroresCampos({})
     setEnviando(true)
     try {
       const result = await guardar(datos)
@@ -37,8 +51,23 @@ export default function CatalogoDialog({ titulo, descripcion, campos, seccion, i
   function renderCampo({ key, label, type, opciones, inicial: defecto, opcional, valorTexto: _valorTexto, ...restricciones }) {
     const id = `campo-${key}`
     const valor = inicial?.[key] ?? defecto
-    const errorCampo = error && getFieldError(error, key)
-    const props = { name: key, id, required: !opcional, "aria-invalid": Boolean(errorCampo), ...restricciones }
+    const errorCampo = erroresCampos[key] ?? (error && getFieldError(error, key))
+    const errorId = `${id}-error`
+    const props = {
+      ...restricciones,
+      name: key, id, required: !opcional,
+      "aria-invalid": Boolean(errorCampo),
+      "aria-describedby": errorCampo ? errorId : undefined,
+      onInvalid(event) {
+        event.preventDefault()
+        const mensaje = mensajeValidacion(event.currentTarget)
+        setErroresCampos((previos) => ({ ...previos, [key]: mensaje }))
+      },
+      onChange(event) {
+        restricciones.onChange?.(event)
+        setErroresCampos((previos) => previos[key] ? { ...previos, [key]: undefined } : previos)
+      },
+    }
     const clase = "rounded-md border border-input bg-background px-3 py-2"
     if (type === "checkbox") return (
       <div key={key} className="flex items-center gap-2">
@@ -48,7 +77,7 @@ export default function CatalogoDialog({ titulo, descripcion, campos, seccion, i
     )
     return (
       <Field key={key} data-invalid={Boolean(errorCampo)}>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel htmlFor={id}>{label}{!opcional && !label.endsWith("*") && " *"}</FieldLabel>
         {type === "select" ? (
           <select {...props} className={clase} defaultValue={valor ?? ""}>
             <option value="">Seleccione una opción</option>
@@ -57,7 +86,7 @@ export default function CatalogoDialog({ titulo, descripcion, campos, seccion, i
         ) : type === "textarea" ? (
           <textarea {...props} className={clase} rows={2} defaultValue={valor ?? ""} />
         ) : <Input {...props} type={type} defaultValue={valor ?? ""} />}
-        {errorCampo && <FieldError errors={[{ message: errorCampo }]} />}
+        {errorCampo && <FieldError id={errorId} errors={[{ message: errorCampo }]} />}
       </Field>
     )
   }

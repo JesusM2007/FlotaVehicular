@@ -56,8 +56,8 @@ export default function ActivoOperacionDialog({ activo, accion, onClose, onSaved
           {esLectura ? (
             <>
               <Field data-invalid={Boolean(errors.kilometrajeAcumulado)}>
-                <FieldLabel htmlFor="lectura-km">Kilometraje acumulado (km)</FieldLabel>
-                <Input id="lectura-km" type="number" min={0} step="0.01"
+                <FieldLabel htmlFor="lectura-km">Kilometraje acumulado (km) *</FieldLabel>
+                <Input id="lectura-km" type="number" required min={0} step="0.01"
                   aria-invalid={Boolean(errors.kilometrajeAcumulado)}
                   {...register("kilometrajeAcumulado", {
                     required: "Ingrese el kilometraje.",

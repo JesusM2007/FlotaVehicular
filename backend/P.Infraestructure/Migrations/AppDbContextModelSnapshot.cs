@@ -1020,6 +1020,14 @@ namespace P.Infraestructure.Migrations
                             IdEspecialidadRequerida = 1,
                             Modalidad = "Preventivo",
                             Nombre = "Inspección Técnica de Seguridad"
+                        },
+                        new
+                        {
+                            IdTipoMantenimiento = 11,
+                            Descripcion = "Atención inmediata de fallas que comprometen la seguridad o la operación del vehículo.",
+                            IdEspecialidadRequerida = 1,
+                            Modalidad = "Emergencia",
+                            Nombre = "Atención de Emergencia"
                         });
                 });
 

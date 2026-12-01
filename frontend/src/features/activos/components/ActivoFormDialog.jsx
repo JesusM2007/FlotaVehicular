@@ -86,11 +86,11 @@ export default function ActivoFormDialog({ activo, categorias, onClose, onSaved 
 
   function campo({ name, label, type, min, step, multiline }) {
     const id = `activo-${name}`
-    const props = { id, ...register(name), "aria-invalid": Boolean(errors[name]) }
+    const props = { id, required: true, ...register(name), "aria-invalid": Boolean(errors[name]) }
     const inputClass = "rounded-md border border-input bg-background px-3 py-2 text-sm"
     return (
       <Field key={name} data-invalid={Boolean(errors[name])} className={multiline ? "sm:col-span-2" : undefined}>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel htmlFor={id}>{label} *</FieldLabel>
         {opciones[name] ? (
           <select {...props} className={inputClass}>
             <option value="">Seleccione una opción</option>

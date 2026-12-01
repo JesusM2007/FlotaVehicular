@@ -63,7 +63,7 @@ export function createApiError(status, data) {
     problem.message ||
     (typeof data === "string" && data.trim()) ||
     DEFAULT_MESSAGES[status] ||
-    `Error HTTP ${status}`
+    "No se pudo completar la solicitud."
 
   return new ApiError(status, message, {
     title: problem.title,

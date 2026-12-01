@@ -5,6 +5,7 @@ using P.Domain.DTO;
 using Microsoft.Extensions.Logging;
 using P.Domain.DTO.PatternResult;
 using P.Domain.Entities;
+using P.Domain.Exceptions;
 using P.Domain.MaintenanceOrders;
 using P.Infraestructure.Interfaces;
 
@@ -320,8 +321,8 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
                 500, "Internal Server Error", "El tipo de mantenimiento no tiene configurada la especialidad requerida.", "ESPECIALIDAD_REQUERIDA_INVALIDA");
         }
         if (!await _tecnicos.TieneEspecialidadAsync(dto.IdTecnico, orden.TipoMantenimiento.IdEspecialidadRequerida, cancellationToken))
-            return Result<OrdenTecnicoDto>.Failure(
-                409, "Conflict", "El técnico no tiene la especialidad requerida por la orden.", "ESPECIALIDAD_INCOMPATIBLE");
+            throw new ConflictException(
+                "El técnico no tiene la especialidad requerida por la orden.", "ESPECIALIDAD_INCOMPATIBLE");
 
         var asignacion = await _repository.AsignarTecnicoAsync(new OrdenTecnico
         {
@@ -1107,7 +1108,7 @@ public class OrdenMantenimientoService : IOrdenMantenimientoService
             return Result<OrdenMantenimientoDetailDto>.Failure(
                 404, "Not Found", $"El tipo de mantenimiento {solicitud.IdTipoMantenimiento} no existe.", "TIPO_NO_EXISTE");
         if (estadoActivo == "En Mantenimiento" && tipo.Modalidad != "Emergencia")
-            return Result<OrdenMantenimientoDetailDto>.Failure(409, "Conflict",
+            throw new ConflictException(
                 "Este activo está en mantenimiento; solo se permiten órdenes de emergencia.", "ACTIVO_EN_MANTENIMIENTO");
         if (tipo.Modalidad == "Preventivo" && !generadaDesdePreventivo)
             return Result<OrdenMantenimientoDetailDto>.Failure(409, "Conflict",

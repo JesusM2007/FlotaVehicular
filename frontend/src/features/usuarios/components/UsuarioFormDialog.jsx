@@ -18,6 +18,7 @@ const campos = [
 
 export default function UsuarioFormDialog({ usuario, esCuentaActual, roles, onClose, onSaved }) {
   const esEdicion = usuario != null
+  const rolesDisponibles = esCuentaActual ? roles.filter((rol) => rol.nombre === ROL_ADMINISTRADOR) : roles
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(usuarioSchema(esEdicion)),
     defaultValues: {
@@ -58,19 +59,20 @@ export default function UsuarioFormDialog({ usuario, esCuentaActual, roles, onCl
           <FieldGroup>
             {campos.map(({ name, label, type, autoComplete }) => (
               <Field key={name} data-invalid={Boolean(errors[name])}>
-                <FieldLabel htmlFor={`usuario-${name}`}>{label}</FieldLabel>
+                <FieldLabel htmlFor={`usuario-${name}`}>{label}{(name !== "password" || !esEdicion) && " *"}</FieldLabel>
                 <Input id={`usuario-${name}`} type={type} autoComplete={autoComplete}
+                  required={name !== "password" || !esEdicion}
                   {...register(name)} aria-invalid={Boolean(errors[name])} />
                 {errors[name] && <FieldError errors={[errors[name]]} />}
               </Field>
             ))}
             <Field data-invalid={Boolean(errors.idRol)}>
-              <FieldLabel htmlFor="usuario-rol">Rol</FieldLabel>
-              <select id="usuario-rol" {...register("idRol")} aria-invalid={Boolean(errors.idRol)}
+              <FieldLabel htmlFor="usuario-rol">Rol *</FieldLabel>
+              <select id="usuario-rol" {...register("idRol")} required aria-invalid={Boolean(errors.idRol)}
                 className="h-9 rounded-md border border-input bg-background px-3">
-                <option value="">Seleccione un rol</option>
-                {roles.map((rol) => (
-                  <option key={rol.idRol} value={rol.idRol} disabled={esCuentaActual && rol.nombre !== ROL_ADMINISTRADOR}>
+                {!esCuentaActual && <option value="">Seleccione un rol</option>}
+                {rolesDisponibles.map((rol) => (
+                  <option key={rol.idRol} value={rol.idRol}>
                     {rol.nombre}
                   </option>
                 ))}
