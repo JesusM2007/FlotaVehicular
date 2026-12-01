@@ -24,7 +24,11 @@ public interface IActivoService
 
     Task<Result<IReadOnlyList<ActivoListDto>>> GetAllOrderDescAsync(CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
 
-    Task<Result<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null);
+    Task<Result<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null,
+        int? idCategoriaActivo = null, int? idEstadoActivo = null);
+
+    Task<Result<IReadOnlyList<CategoriaFiltroActivoDto>>> GetCategoriasDisponiblesAsync(CancellationToken cancellationToken = default);
 
     Task<Result<int>> CountAsync(CancellationToken cancellationToken = default);
 

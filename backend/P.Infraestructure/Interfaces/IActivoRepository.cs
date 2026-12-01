@@ -1,3 +1,4 @@
+using P.Domain.DTO;
 using P.Domain.Entities;
 
 namespace P.Infraestructure.Interfaces;
@@ -24,7 +25,10 @@ public interface IActivoRepository : IRepository<Activo, int>
 
     Task<IReadOnlyList<Activo>> GetAllOrderDescAsync(CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<Activo>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default);
+    Task<(IReadOnlyList<Activo> Activos, int Total)> GetPaginationAsync(int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, int? idCategoriaActivo = null, int? idEstadoActivo = null);
+
+    Task<IReadOnlyList<CategoriaFiltroActivoDto>> GetCategoriasDisponiblesAsync(CancellationToken cancellationToken = default);
 
     Task<int> CountAsync(CancellationToken cancellationToken = default);
 

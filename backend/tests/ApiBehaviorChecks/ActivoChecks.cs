@@ -99,6 +99,32 @@ public static class ActivoChecks
             check(list[0].GetProperty("antiguedadAnios").GetInt32() == 2, "Listado sin antigüedad");
         }
 
+        var vehiculos = FakeActivoRepository.Data;
+        vehiculos.Add(activo with { IdActivo = id + 1, IdCategoriaActivo = 2, IdEstadoActivo = 3 });
+        vehiculos.Add(activo with { IdActivo = id + 2, IdCategoriaActivo = 1, IdEstadoActivo = 1 });
+        vehiculos.Add(activo with { IdActivo = id + 3, IdCategoriaActivo = 1, IdEstadoActivo = 3 });
+        vehiculos.Add(activo with { IdActivo = id + 4, IdCategoriaActivo = 1, IdEstadoActivo = 3, Eliminado = true });
+        try
+        {
+            const string filtros = "?idCategoriaActivo=1&idEstadoActivo=3";
+            var paginados = await Send(HttpMethod.Get, "api/Activos/pagination/2/1" + filtros, null, 200);
+            check(paginados.GetProperty("totalRecords").GetInt32() == 2
+                && paginados.GetProperty("totalPages").GetInt32() == 2
+                && paginados.GetProperty("data")[0].GetProperty("idActivo").GetInt32() == id + 3,
+                "Activos: ambos filtros deben aplicarse antes de contar y paginar.");
+            var fueraDeRango = await Send(HttpMethod.Get, "api/Activos/pagination/3/1" + filtros, null, 200);
+            check(fueraDeRango.GetProperty("data").GetArrayLength() == 0
+                && fueraDeRango.GetProperty("totalRecords").GetInt32() == 2, "Activos: total incorrecto fuera de rango.");
+            foreach (var filtro in new[] { "?idCategoriaActivo=0", "?idEstadoActivo=-1", "?idEstadoActivo=invalido" })
+                await Send(HttpMethod.Get, "api/Activos/pagination/1/10" + filtro, null, 400);
+            var categorias = (await Send(HttpMethod.Get, "api/Activos/categorias", null, 200)).GetProperty("data");
+            check(categorias.GetArrayLength() == 2, "Activos: el filtro debe listar categorías sin duplicados.");
+        }
+        finally
+        {
+            vehiculos.RemoveRange(1, 4);
+        }
+
         activo.OrdenesMantenimiento.First().EstadoOrden.Nombre = EstadosOrden.Completada;
         await Send(HttpMethod.Put, path + "/estado", new { Estado = "Dado de Baja" }, 200);
         check(!activo.Eliminado && activo.FechaBaja is null && activo.IdEstadoActivo == 4, "El cambio administrativo ejecutó una baja lógica");

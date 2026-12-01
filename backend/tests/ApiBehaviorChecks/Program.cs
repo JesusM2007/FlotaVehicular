@@ -283,7 +283,7 @@ try
     var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
         .OfType<ControllerActionDescriptor>().Where(a => a.ControllerTypeInfo.Assembly == typeof(ActivoController).Assembly).ToArray();
     var getActions = actions.Where(a => a.MethodInfo.IsDefined(typeof(HttpGetAttribute))).ToArray();
-    Check(getActions.Length == 94, $"Cambió el número de consultas: {getActions.Length}");
+    Check(getActions.Length == 95, $"Cambió el número de consultas: {getActions.Length}");
     Check(actions.Length - getActions.Length == 44, "Cambió el número de operaciones de escritura");
 
     var policyProvider = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();

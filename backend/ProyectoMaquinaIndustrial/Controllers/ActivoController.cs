@@ -110,18 +110,32 @@ public class ActivoController : ApiControllerBase<ActivoController>
         return StatusCode(response.Status, response);
     }
 
-    /// <summary>Lista activos de forma paginada.</summary>
+    /// <summary>Filtra por categoría y estado antes de contar y paginar activos.</summary>
     /// <param name="pagination" example="{ &quot;pageNumber&quot;: 1, &quot;pageSize&quot;: 20 }">Página y tamaño solicitado.</param>
     /// <param name="cancellationToken">Token para cancelar la operación.</param>
-    /// <response code="200">Devuelve la página solicitada.</response>
-    /// <response code="400">Los parámetros de paginación no son válidos.</response>
-    [EndpointSummary("Listar activos con paginación")]
+    /// <param name="idCategoriaActivo">Identificador opcional de la categoría.</param>
+    /// <param name="idEstadoActivo">Identificador opcional del estado.</param>
+    /// <response code="200">Devuelve la página solicitada y el total con los filtros aplicados.</response>
+    /// <response code="400">Los filtros o la paginación no son válidos.</response>
+    [EndpointSummary("Listar activos con filtros y paginación")]
     [HttpGet("pagination/{pageNumber:int}/{pageSize:int}")]
     [ProducesResponseType(typeof(Result<IReadOnlyList<ActivoListDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Result<Dictionary<string, string[]>>), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetPaginationAsync([FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<Result<IReadOnlyList<ActivoListDto>>>> GetPaginationAsync(
+        [FromRoute] PaginationDto pagination, CancellationToken cancellationToken = default,
+        [FromQuery] int? idCategoriaActivo = null, [FromQuery] int? idEstadoActivo = null)
     {
-        var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken, IdUsuarioSolicitante);
+        var response = await _service.GetPaginationAsync(pagination.PageNumber, pagination.PageSize, cancellationToken,
+            IdUsuarioSolicitante, idCategoriaActivo, idEstadoActivo);
+        return StatusCode(response.Status, response);
+    }
+
+    [HttpGet("categorias")]
+    [EndpointSummary("Listar categorías de vehículos disponibles para el filtro")]
+    [ProducesResponseType(typeof(Result<IReadOnlyList<CategoriaFiltroActivoDto>>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<Result<IReadOnlyList<CategoriaFiltroActivoDto>>>> GetCategoriasDisponiblesAsync(CancellationToken cancellationToken)
+    {
+        var response = await _service.GetCategoriasDisponiblesAsync(cancellationToken);
         return StatusCode(response.Status, response);
     }
 

@@ -11,17 +11,10 @@ export const activoService = {
 
   // GET /api/Activos/pagination/{pageNumber}/{pageSize}
   async getAll({ page, pageSize, categoria, estado }, options) {
-    if (categoria || estado) {
-      const ruta = categoria ? `Activos/by-categoria-activo/${categoria}` : `Activos/by-estado-activo/${estado}`
-      const result = await httpClient.get(ruta, options)
-      const filtrados = (result.data ?? []).filter((activo) =>
-        !estado || activo.idEstadoActivo === estado)
-      return {
-        items: filtrados.slice((page - 1) * pageSize, page * pageSize),
-        page, pageSize, totalCount: filtrados.length, totalPages: Math.ceil(filtrados.length / pageSize),
-      }
-    }
-    const result = await httpClient.get(`Activos/pagination/${page}/${pageSize}`, options)
+    const result = await httpClient.get(`Activos/pagination/${page}/${pageSize}`, {
+      ...options,
+      params: { idCategoriaActivo: categoria, idEstadoActivo: estado },
+    })
 
     return {
       items: result.data ?? [],
@@ -39,11 +32,8 @@ export const activoService = {
   },
 
   async getCategorias(puedeConsultarCatalogo, options) {
-    if (puedeConsultarCatalogo) return (await httpClient.get("CategoriasActivo", options)).data
-    const { data } = await httpClient.get("Activos", options)
-    return Array.from(new Map(data.map((a) => [a.idCategoriaActivo, {
-      idCategoriaActivo: a.idCategoriaActivo, nombre: a.nombreCategoria,
-    }])).values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+    const ruta = puedeConsultarCatalogo ? "CategoriasActivo" : "Activos/categorias"
+    return (await httpClient.get(ruta, options)).data
   },
 
   async getEstados(options) {

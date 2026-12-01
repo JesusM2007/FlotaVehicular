@@ -121,13 +121,16 @@ public static class SeguridadChecks
                 check(detail.GetProperty("ordenes").EnumerateArray().Select(o => o.GetProperty("codigo").GetString()).Order().SequenceEqual(codes.Order()),
                     "Seguridad: el detalle expuso órdenes ajenas o perdió órdenes autorizadas");
                 check(detail.GetProperty("cantidadOrdenes").GetInt32() == expected, "Seguridad: conteo del detalle expone órdenes ajenas");
-                foreach (var path in new[] { "api/Activos", "api/Activos/SortDesc", "api/Activos/pagination/1/10", "api/Activos/Vehículo/Name",
+                foreach (var path in new[] { "api/Activos", "api/Activos/SortDesc", "api/Activos/pagination/1/10?idCategoriaActivo=1&idEstadoActivo=1", "api/Activos/Vehículo/Name",
                     "api/Activos/by-categoria-activo/1", "api/Activos/by-estado-activo/1", "api/Activos/0/PriceHigher", "api/Activos/TopPrice" })
                 {
                     var list = (await Send(HttpMethod.Get, path, 200, token)).GetProperty("data");
                     check(list.GetArrayLength() == 1 && list[0].GetProperty("cantidadOrdenes").GetInt32() == expected,
                         $"Seguridad: {path} no respeta el propietario en el conteo");
                 }
+                var categorias = (await Send(HttpMethod.Get, "api/Activos/categorias", 200, token)).GetProperty("data");
+                check(categorias.GetArrayLength() == 1 && categorias[0].GetProperty("idCategoriaActivo").GetInt32() == 1,
+                    "Seguridad: el rol no obtuvo las opciones de categoría del listado de vehículos.");
                 await Send(HttpMethod.Get, "api/Activos/9999", 404, token);
             }
             check(FakeActivoRepository.Data[0].OrdenesMantenimiento.Count == 2, "Seguridad: una lectura modificó las órdenes originales");
@@ -169,6 +172,15 @@ public static class SeguridadChecks
                 check(context.ChangeTracker.Entries().Count() == 0, "Seguridad: la consulta rastrea entidades");
             }
         }
+        capture.Sql = null;
+        try { await repository.GetPaginationAsync(2, 10, idCategoriaActivo: 2, idEstadoActivo: 3); }
+        catch (CapturedCommandException) { }
+        var sqlActivos = capture.Sql ?? "";
+        check(sqlActivos.Contains("COUNT(*)") && sqlActivos.Contains("[Eliminado]")
+            && Regex.IsMatch(sqlActivos, @"\[IdCategoriaActivo\]\s*=\s*@")
+            && Regex.IsMatch(sqlActivos, @"\[IdEstadoActivo\]\s*=\s*@")
+            && capture.Values.Contains(2) && capture.Values.Contains(3),
+            "Activos: el total paginado debe contar en SQL solo los vehículos que cumplen ambos filtros.");
         await CheckTecnicosElegiblesSqlAsync(context, capture, check);
         capture.Sql = null;
         try { await repository.GetParaEvaluacionPreventivaAsync(); }

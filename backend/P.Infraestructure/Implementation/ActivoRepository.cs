@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using P.Domain.DTO;
 using P.Domain.Entities;
 using P.Domain.Exceptions;
 using P.Infraestructure.Data;
@@ -240,20 +241,36 @@ public class ActivoRepository : Repository<Activo, int>, IActivoRepository
         return response;
     }
 
-    public async Task<IReadOnlyList<Activo>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<Activo> Activos, int Total)> GetPaginationAsync(int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, int? idCategoriaActivo = null, int? idEstadoActivo = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(pageNumber, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(pageSize, 100);
         ArgumentOutOfRangeException.ThrowIfGreaterThan((long)(pageNumber - 1) * pageSize, int.MaxValue);
 
-        var response = await ReadQuery
-            .OrderBy(entity => entity.IdActivo)
+        var query = ReadQuery;
+        if (idCategoriaActivo.HasValue)
+            query = query.Where(activo => activo.IdCategoriaActivo == idCategoriaActivo.Value);
+        if (idEstadoActivo.HasValue)
+            query = query.Where(activo => activo.IdEstadoActivo == idEstadoActivo.Value);
+
+        var total = await query.CountAsync(cancellationToken);
+        var activos = await query.OrderBy(activo => activo.IdActivo)
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
-        return response;
+        return (activos, total);
     }
+
+    public async Task<IReadOnlyList<CategoriaFiltroActivoDto>> GetCategoriasDisponiblesAsync(CancellationToken cancellationToken = default)
+        => await _context.Activo.AsNoTracking()
+            .Where(activo => !activo.Eliminado)
+            .Select(activo => new { activo.IdCategoriaActivo, activo.CategoriaActivo.Nombre })
+            .Distinct()
+            .OrderBy(categoria => categoria.Nombre).ThenBy(categoria => categoria.IdCategoriaActivo)
+            .Select(categoria => new CategoriaFiltroActivoDto(categoria.IdCategoriaActivo, categoria.Nombre))
+            .ToListAsync(cancellationToken);
 
     public async Task<int> CountAsync(CancellationToken cancellationToken = default)
     {

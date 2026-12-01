@@ -1,4 +1,5 @@
 using System.Reflection;
+using P.Domain.DTO;
 using P.Domain.Entities;
 using P.Domain.MaintenanceOrders;
 using P.Infraestructure.Interfaces;
@@ -12,10 +13,11 @@ public class FakeActivoRepository : FakeRepository
 
     protected override object? Invoke(MethodInfo? method, object?[]? args)
     {
-        if (!Enabled)
-            return base.Invoke(method, args);
-
         var name = method!.Name;
+        if (!Enabled)
+            return name == "GetPaginationAsync"
+                ? Task.FromResult<(IReadOnlyList<Activo>, int)>(([], 12))
+                : base.Invoke(method, args);
         var id = args?.FirstOrDefault() is int key ? key : 0;
         var entity = Data.SingleOrDefault(a => a.IdActivo == id && !a.Eliminado);
         if (name == "SaveChangesAsync")
@@ -44,6 +46,16 @@ public class FakeActivoRepository : FakeRepository
             return Task.FromResult((pagina, lecturas.Length));
         }
 
+        if (name == "GetPaginationAsync")
+        {
+            var filtrados = Data.Where(a => !a.Eliminado
+                && (args![3] is not int categoria || a.IdCategoriaActivo == categoria)
+                && (args[4] is not int estado || a.IdEstadoActivo == estado)).OrderBy(a => a.IdActivo).ToArray();
+            var pageSize = (int)args![1]!;
+            IReadOnlyList<Activo> pagina = filtrados.Skip((id - 1) * pageSize).Take(pageSize).ToArray();
+            return Task.FromResult((pagina, filtrados.Length));
+        }
+
         object? value = name switch
         {
             "GetParaEvaluacionPreventivaAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado
@@ -59,8 +71,9 @@ public class FakeActivoRepository : FakeRepository
                 .ToDictionary(a => a.IdActivo, a => a.OrdenesMantenimiento.Count(o => args![2] is not int usuario || o.IdUsuarioSolicitante == usuario)),
             "GetAllAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado).ToArray(),
             "GetAllOrderDescAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado).OrderByDescending(a => a.Nombre).ToArray(),
-            "GetPaginationAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado).OrderBy(a => a.IdActivo)
-                .Skip((id - 1) * (int)args![1]!).Take((int)args[1]!).ToArray(),
+            "GetCategoriasDisponiblesAsync" => (IReadOnlyList<CategoriaFiltroActivoDto>)Data.Where(a => !a.Eliminado)
+                .Select(a => new CategoriaFiltroActivoDto(a.IdCategoriaActivo, a.CategoriaActivo.Nombre))
+                .Distinct().OrderBy(c => c.Nombre).ThenBy(c => c.IdCategoriaActivo).ToArray(),
             "CountAsync" => Data.Count(a => !a.Eliminado),
             "FindByNameAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado && a.Nombre.Contains((string)args![0]!)).ToArray(),
             "GetPriceAsync" => (IReadOnlyList<Activo>)Data.Where(a => !a.Eliminado && a.CostoReferencia >= (decimal)args![0]!).ToArray(),

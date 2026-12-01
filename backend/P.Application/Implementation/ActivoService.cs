@@ -150,16 +150,32 @@ public class ActivoService : IActivoService
         return Result<IReadOnlyList<ActivoListDto>>.Success(dto);
     }
 
-    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize, CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null)
+    public async Task<Result<IReadOnlyList<ActivoListDto>>> GetPaginationAsync(int pageNumber, int pageSize,
+        CancellationToken cancellationToken = default, int? idUsuarioSolicitante = null,
+        int? idCategoriaActivo = null, int? idEstadoActivo = null)
     {
-        var errors = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize });
-        if (errors.Count > 0)
-            return Result<IReadOnlyList<ActivoListDto>>.Failure(400, "Bad Request", "La paginación no es válida.", "VALIDACION", errors);
+        var errores = DtoValidator.Validate(new PaginationDto { PageNumber = pageNumber, PageSize = pageSize })
+            .ToDictionary(error => error.Key, error => error.Value);
+        if (idCategoriaActivo <= 0)
+            errores[nameof(idCategoriaActivo)] = ["La categoría debe tener un identificador mayor que cero."];
+        if (idEstadoActivo <= 0)
+            errores[nameof(idEstadoActivo)] = ["El estado debe tener un identificador mayor que cero."];
+        if (errores.Count > 0)
+            return Result<IReadOnlyList<ActivoListDto>>.Failure(400, "Bad Request", "Los filtros o la paginación no son válidos.", "VALIDACION", errores);
 
-        var response = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken);
-        var dto = await MapListAsync(response, cancellationToken, idUsuarioSolicitante);
-        var totalRecords = await _repository.CountAsync(cancellationToken);
-        return Result<IReadOnlyList<ActivoListDto>>.Paged(dto, pageNumber, pageSize, totalRecords);
+        var (activos, total) = await _repository.GetPaginationAsync(pageNumber, pageSize, cancellationToken,
+            idCategoriaActivo, idEstadoActivo);
+        var dto = await MapListAsync(activos, cancellationToken, idUsuarioSolicitante);
+        _logger.LogInformation("Vehículos paginados: {Cantidad} de {Total} en página {Pagina}; categoría {Categoria}, estado {Estado}",
+            dto.Count, total, pageNumber, idCategoriaActivo, idEstadoActivo);
+        return Result<IReadOnlyList<ActivoListDto>>.Paged(dto, pageNumber, pageSize, total);
+    }
+
+    public async Task<Result<IReadOnlyList<CategoriaFiltroActivoDto>>> GetCategoriasDisponiblesAsync(CancellationToken cancellationToken = default)
+    {
+        var categorias = await _repository.GetCategoriasDisponiblesAsync(cancellationToken);
+        _logger.LogInformation("Categorías disponibles para el filtro de vehículos: {Cantidad}", categorias.Count);
+        return Result<IReadOnlyList<CategoriaFiltroActivoDto>>.Success(categorias);
     }
 
     public async Task<Result<int>> CountAsync(CancellationToken cancellationToken = default)
