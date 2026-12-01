@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +10,7 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+        var traceId = httpContext.TraceIdentifier;
         var (status, title, detail, codigo, errores) = exception switch
         {
             BadHttpRequestException badRequest => (badRequest.StatusCode, "Bad Request", badRequest.Message, "ERROR_HTTP", null),

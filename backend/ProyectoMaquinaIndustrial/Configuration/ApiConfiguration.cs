@@ -10,7 +10,44 @@ public static class ApiConfiguration
 {
     public const string FrontendCorsPolicy = "Frontend";
 
-    public static Task ValidateJwtUser(TokenValidatedContext context)
+    public static JwtBearerEvents CreateJwtEvents() => new()
+    {
+        OnTokenValidated = ValidateJwtUser,
+        OnChallenge = context =>
+        {
+            context.HandleResponse();
+            context.Response.Headers.WWWAuthenticate = "Bearer";
+            return EscribirRechazoJwtAsync(context.HttpContext, StatusCodes.Status401Unauthorized,
+                "Debe iniciar sesión: el token no se envió, es inválido o está vencido.", "AUTENTICACION_REQUERIDA");
+        },
+        OnForbidden = context => EscribirRechazoJwtAsync(context.HttpContext, StatusCodes.Status403Forbidden,
+            "Su rol no tiene permiso para realizar esta operación.", "ACCESO_DENEGADO")
+    };
+
+    private static Task EscribirRechazoJwtAsync(HttpContext context, int status, string detalle, string codigo)
+    {
+        context.Response.StatusCode = status;
+        var result = Result<object>.Failure(status, ReasonPhrases.GetReasonPhrase(status), detalle, codigo);
+        result.TraceId = context.TraceIdentifier;
+        context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Api.Autorizacion")
+            .LogWarning("Autorización rechazada {Method} {Path}. Status: {Status}. TraceId: {TraceId}",
+                context.Request.Method, context.Request.Path, status, result.TraceId);
+        return context.Response.WriteAsJsonAsync(result, cancellationToken: context.RequestAborted);
+    }
+
+    public static IApplicationBuilder UseApiRequestStartLogging(this IApplicationBuilder app)
+    {
+        var logger = app.ApplicationServices.GetRequiredService<ILoggerFactory>().CreateLogger("Api");
+        return app.Use(async (context, next) =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+                logger.LogInformation("Inicio {Method} {Path}. TraceId: {TraceId}",
+                    context.Request.Method, context.Request.Path, context.TraceIdentifier);
+            await next();
+        });
+    }
+
+    private static Task ValidateJwtUser(TokenValidatedContext context)
     {
         if (!int.TryParse(context.Principal?.FindFirst("sub")?.Value, out var idUsuario) || idUsuario <= 0)
             context.Fail("El token no identifica al usuario.");

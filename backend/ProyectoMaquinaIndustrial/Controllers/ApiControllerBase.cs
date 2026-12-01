@@ -25,8 +25,6 @@ public abstract class ApiControllerBase<TController>(ILogger<TController> logger
             .Where(item => item.Key.StartsWith("id", StringComparison.OrdinalIgnoreCase))
             .Select(item => $"{item.Key}={item.Value}"));
         var traceId = context.HttpContext.TraceIdentifier;
-        logger.LogInformation("Inicio {Operation}. Recurso: {Ids}. TraceId: {TraceId}", operation, ids, traceId);
-
         var executed = await next();
         if (executed.Exception is not null && !executed.ExceptionHandled)
             return; // El middleware registra la excepción y su stack trace.

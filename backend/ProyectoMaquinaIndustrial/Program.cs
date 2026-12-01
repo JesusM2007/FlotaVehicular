@@ -17,7 +17,6 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
-using P.Domain.DTO.PatternResult;
 using ProyectoMaquinaIndustrial;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -112,34 +111,7 @@ builder.Services
             RoleClaimType = "role"
         };
 
-        options.Events = new JwtBearerEvents
-        {
-            OnTokenValidated = ApiConfiguration.ValidateJwtUser,
-            OnChallenge = async context =>
-            {
-                context.HandleResponse();
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                context.Response.Headers.WWWAuthenticate = "Bearer";
-                var result = Result<object>.Failure(
-                    401,
-                    "Unauthorized",
-                    "Debe iniciar sesión: el token no se envió, es inválido o está vencido.",
-                    "AUTENTICACION_REQUERIDA");
-                result.TraceId = context.HttpContext.TraceIdentifier;
-                await context.Response.WriteAsJsonAsync(result);
-            },
-            OnForbidden = async context =>
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                var result = Result<object>.Failure(
-                    403,
-                    "Forbidden",
-                    "Su rol no tiene permiso para realizar esta operación.",
-                    "ACCESO_DENEGADO");
-                result.TraceId = context.HttpContext.TraceIdentifier;
-                await context.Response.WriteAsJsonAsync(result);
-            }
-        };
+        options.Events = ApiConfiguration.CreateJwtEvents();
     });
 
 builder.Services.AddAuthorization(options =>
@@ -236,6 +208,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseSerilogRequestLogging();
+app.UseApiRequestStartLogging();
 app.UseExceptionHandler();
 
 // Traduce las respuestas HTTP sin cuerpo al contrato Result<T>.

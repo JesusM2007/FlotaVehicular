@@ -29,7 +29,6 @@ using ProyectoMaquinaIndustrial.Configuration;
 using ProyectoMaquinaIndustrial.Controllers;
 using ProyectoMaquinaIndustrial.Handlers;
 using P.Infraestructure.Implementation;
-using P.Domain.DTO.PatternResult;
 using ProyectoMaquinaIndustrial;
 
 // Este host no ejecuta Program.cs de la API ni registra AppDbContext.
@@ -93,32 +92,7 @@ builder.Services
             RoleClaimType = "role"
         };
 
-        options.Events = new JwtBearerEvents
-        {
-            OnTokenValidated = ApiConfiguration.ValidateJwtUser,
-            OnChallenge = async context =>
-            {
-                context.HandleResponse();
-                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                context.Response.Headers.WWWAuthenticate = "Bearer";
-                var result = Result<object>.Failure(
-                    401, "Unauthorized",
-                    "Debe iniciar sesión: el token no se envió, es inválido o está vencido.",
-                    "AUTENTICACION_REQUERIDA");
-                result.TraceId = context.HttpContext.TraceIdentifier;
-                await context.Response.WriteAsJsonAsync(result);
-            },
-            OnForbidden = async context =>
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                var result = Result<object>.Failure(
-                    403, "Forbidden",
-                    "Su rol no tiene permiso para realizar esta operación.",
-                    "ACCESO_DENEGADO");
-                result.TraceId = context.HttpContext.TraceIdentifier;
-                await context.Response.WriteAsJsonAsync(result);
-            }
-        };
+        options.Events = ApiConfiguration.CreateJwtEvents();
     });
 builder.Services.AddAuthorization(options =>
 {
@@ -141,6 +115,7 @@ foreach (var contract in typeof(IActivoService).Assembly.GetTypes()
 }
 await using var app = builder.Build();
 app.UseApiSecurityHeaders();
+app.UseApiRequestStartLogging();
 app.UseExceptionHandler();
 app.UseApiErrorHandling();
 using var imageProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(imageDirectory);
@@ -170,6 +145,14 @@ try
     {
         if (!condition) throw new InvalidOperationException(message);
         checks++;
+    }
+    void CheckLogsCorrelacionados(JsonElement body)
+    {
+        var traceId = body.GetProperty("traceId").GetString()!;
+        Check(logs.Entries.Any(log => log.Level == LogLevel.Information && log.Message.StartsWith("Inicio ")
+            && log.Message.Contains(traceId, StringComparison.Ordinal)), "Falta Information de inicio con el traceId de la respuesta.");
+        Check(logs.Entries.Any(log => log.Level == LogLevel.Warning && log.Message.Contains(traceId, StringComparison.Ordinal)),
+            "Falta Warning con el traceId de la respuesta.");
     }
     if (args.Contains("--entrada-stock"))
     {
@@ -313,6 +296,7 @@ try
         Check(denied.Status == 403, $"Coordinador/Técnico pudo ejecutar {httpMethod} {path}: {denied.Status}");
         Check(denied.Body.GetProperty("codigo").GetString() == "ACCESO_DENEGADO", "El 403 no usa el código esperado");
         Check(!string.IsNullOrWhiteSpace(denied.Body.GetProperty("traceId").GetString()), "El 403 no incluye traceId");
+        CheckLogsCorrelacionados(denied.Body);
         Check(!denied.Body.GetProperty("detail").GetString()!.Contains("Administrador", StringComparison.OrdinalIgnoreCase),
             "El 403 reveló el rol requerido");
     }
@@ -418,6 +402,7 @@ try
         var trace = body.GetProperty("traceId").GetString()!;
         Check(logs.Entries.Any(log => log.Level == (status == 500 ? LogLevel.Error : LogLevel.Warning)
             && log.Exception is not null && log.Message.Contains(trace)), "Excepción sin log correlacionado");
+        if (status == 409) CheckLogsCorrelacionados(body);
         if (status == 500) Check(!body.ToString().Contains("detalle-interno"), "Se filtró información interna");
     }
     await Get("api/ruta-inexistente", 404);
@@ -653,6 +638,7 @@ try
         Check(body.GetProperty("codigo").GetString() == "AUTENTICACION_REQUERIDA",
             "El 401 no usa el código de autenticación");
         Check(!string.IsNullOrWhiteSpace(body.GetProperty("traceId").GetString()), "El 401 no incluye traceId");
+        CheckLogsCorrelacionados(body);
         Check(response.Headers.WwwAuthenticate.Any(value => value.Scheme == "Bearer"),
             "El 401 no incluye WWW-Authenticate: Bearer");
     }
