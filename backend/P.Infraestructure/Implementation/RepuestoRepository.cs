@@ -148,7 +148,7 @@ public class RepuestoRepository : Repository<Repuesto, int>, IRepuestoRepository
         var repuestos = await query.Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
-        return (repuestos, total);
+        return (repuestos, total);//para entrega 
     }
 
     public async Task<int> CountAsync(CancellationToken cancellationToken = default)
